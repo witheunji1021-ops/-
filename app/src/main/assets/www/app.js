@@ -9,8 +9,8 @@
 
 const IS_APK = !!(window.NativeBridge && window.NativeBridge.fetchUrl);
 const FEE_SIDE = { KR: 0.0015, US: 0.0005, CRYPTO: 0.0005 };   // 편도 (왕복 KR 0.30% · US/코인 0.10%)
-const TABS = ['home', 'detail', 'invest', 'strategy'];
-const NAV_TABS = ['home', 'invest', 'strategy'];
+const TABS = ['home', 'detail', 'wallet', 'paper', 'strategy'];
+const NAV_TABS = ['home', 'wallet', 'paper', 'strategy'];
 const PERIODS = [['1M', '1개월', 22], ['3M', '3개월', 66], ['6M', '6개월', 132], ['1Y', '1년', 252], ['ALL', '전체', 100000]];
 const PRESETS = {
   v6r: { name: '초안전 급락줍기 3단 (고승률 기본)', hold: 20, tgtAtr: 0.5, capAtr: 2.5, capPct: 0.10, dropAtr: [1.0, 2.0], w: [0.2, 0.3, 0.5] },
@@ -22,7 +22,59 @@ const POPULAR = [['069500.KS', 'KODEX 200'], ['005930.KS', '삼성전자'], ['00
 /* v8.4.0: 검색창 '인기 국내 ETF' 원탭 + 신호 필터(국내 ETF) 판별 */
 const POPULAR_ETF = [['069500.KS', 'KODEX 200'], ['360750.KS', 'TIGER 미국S&P500'], ['459580.KS', 'KODEX CD금리액티브'], ['148070.KS', 'KOSEF 국고채10년'], ['133690.KS', 'TIGER 미국나스닥100'], ['229200.KS', 'KODEX 코스닥150'], ['161510.KS', 'PLUS 고배당주'], ['418660.KS', 'TIGER 나스닥100 2X']];
 const ETF_BRAND_RE = /^(KODEX|TIGER|PLUS|ACE|KOSEF|SOL|RISE|KBSTAR|ARIRANG|HANARO|TIMEFOLIO|WOORI|히어로즈|마이다스|에셋플러스)/i;
-const SIG_FILTERS = [['all', '전체'], ['p1', '1순위'], ['etf', '국내 ETF'], ['fav', '관심']];
+const SIG_FILTERS = [['all', '전체'], ['p1', '1순위'], ['fav', '관심']];   // v8.5.0: 단기 스윙 전용 필터
+/* v8.5.0 — 🛡 월 1회 ETF(주력 · 블루 #3182F6) / ⚡ 단기 스윙(보조 · 퍼플 #8B5CF6) 두 전략 완전 분리 */
+const STRAT_A = { id: 'etf', icon: '🛡', name: '월 1회 ETF', full: '🛡 월 1회 ETF', role: '주력', color: '#3182F6' };
+const STRAT_B = { id: 'swing', icon: '⚡', name: '단기 스윙', full: '⚡ 단기 스윙', role: '보조', color: '#8B5CF6' };
+const ETF_TAG = { '459580.KS': '예금형', '148070.KS': '안전자산', '133690.KS': '주식', '418660.KS': '레버', '161510.KS': '배당', '411060.KS': '금', '360750.KS': '주식', '069500.KS': '주식', '229200.KS': '주식', '195970.KS': '주식', '195980.KS': '주식', '261240.KS': '안전자산', '308620.KS': '안전자산' };
+/* v8.5.0 — ETF별 예상 수익률·이자·분배율 '참고치' (과장·단정 금지 · 참고 · 변동 가능 · 세전) */
+const ETF_YIELD = {
+  '459580.KS': { kind: 'int', short: '연 ~3.2% 참고', line: '연 ~3.0~3.2% (CD91일 연동, 변동)', note: 'CD91일 연동 · 변동', lo: 3.0, hi: 3.2 },
+  '148070.KS': { kind: 'int', short: '연 ~3.0% 참고', line: '채권 · 쿠폰/이자 참고 연 ~2.8~3.3% (금리 변동 시 가격 출렁임)', note: '쿠폰/이자 참고 · 금리 변동 시 가격 출렁임', lo: 2.8, hi: 3.3 },
+  '161510.KS': { kind: 'int', short: '분배율 ~4.5% 참고', line: '배당 · 연 분배율 참고 ~4~5% (변동)', note: '분배율 참고 · 변동', lo: 4.0, hi: 5.0 },
+  '411060.KS': { kind: 'none', short: '이자 없음', line: '금 · 이자 없음 (인플레·위기 방어 자산)', note: '인플레·위기 방어 자산' },
+  '261240.KS': { kind: 'none', short: '이자 없음', line: '달러 · 이자 없음 (환율 방어 자산)', note: '환율 방어 자산' },
+  '133690.KS': { kind: 'cap', short: '실측 연 ~19.2%', line: '성장주식 · 11.6년 실측 연 ~19.2% (MDD −31%)', note: '11.6년 실측 · MDD −31%' },
+  '360750.KS': { kind: 'cap', short: '실측 연 ~14.7%', line: '주식 · 11.6년 실측 연 ~14.7% (MDD −30%)', note: '11.6년 실측 · MDD −30%' },
+  '418660.KS': { kind: 'cap', short: '고변동 레버2x', line: '레버2x · 고변동 공격형 (추세 ON 시에만 소량)', note: '고변동 공격형 · 추세 ON 시에만 소량' },
+  '069500.KS': { kind: 'cap', short: '실측 연 ~12.5%', line: '국내주식 · 11.6년 실측 연 ~12.5% (MDD −51%)', note: '11.6년 실측 · MDD −51%' }
+};
+const WAL_MAX = 8;
+/* v8.5.0 — 전략 탭 2단 세부 탭 */
+const STG_SUB_ETF = [['sum', '요약'], ['calc', '계산기'], ['perf', '성과'], ['cost', '최저비용']];
+const STG_SUB_SWING = [['how', '원리'], ['perf', '실측 성적'], ['warn', '주의점']];
+/* research/kr-rebound-fix (2015-01-02~2026-12-24 · 비용 차감 · 세전) — rAcc 정직 회계(3단 분할 20/30/50% 계좌 기준) vs 슬롯 자본 대비(rInv) */
+const SWING_RACC = { ret12: -5.07, m6: -9.47, m3: -10.11, trades: 1877 };
+const SWING_SLOTS = [
+  { n: 3, cagr: 45.63, mdd: -35.89, win: 84.2, m6: 12.63, m3: -6.15, util: 54.4, trades: 118.1 },
+  { n: 5, cagr: 40.27, mdd: -32.51, win: 84.4, m6: 12.08, m3: -6.34, util: 43.3, trades: 161.0 },
+  { n: 10, cagr: 33.18, mdd: -29.39, win: 84.2, m6: 12.56, m3: -6.40, util: 28.1, trades: 220.3 }
+];
+const SWING_OTHER = [
+  { n: '강한 시장 갈아타기 (REL)', cagr: 18.85, mdd: -67.09, win: 49.4, m6: -47.96, m3: -37.80, note: '코스피·코스닥·S&P500 120일 1등' },
+  { n: '추세 따라가기 (돈치안)', cagr: 6.61, mdd: -70.30, win: 33.8, m6: -53.65, m3: -35.75, note: '비용 0.30% 기준' }
+];
+const PERF_ROWS = [
+  { n: 'Blend-B', cagr: 15.8, mdd: -23.3, mul: '5.46배', cls: 'etf' },
+  { n: 'Blend-A', cagr: 14.5, mdd: -23.5, mul: '4.80배', cls: 'etf' },
+  { n: 'Blend-C', cagr: 13.0, mdd: -21.9, mul: '4.10배', cls: 'etf' },
+  { n: 'S&P500 (360750)', cagr: 14.7, mdd: -30, mul: '4.87배', cls: 'cmp' },
+  { n: '나스닥100 (133690)', cagr: 19.2, mdd: -31, mul: '~7.7배', cls: 'cmp' },
+  { n: 'KODEX 200', cagr: 12.5, mdd: -51, mul: '3.91배', cls: 'cmp' }
+];
+/* v8.5.0 — 실부담비용(총보수+기타+중개수수료) 2026-12-24 KOFIA·KRX 공시 기준 · 최저비용 대체 안내 (results.json 실측은 그대로) */
+const ETF_COST = {
+  '360750.KS': { ter: '0.095%', alt: 'ACE 미국S&P500(360200)', altTer: '0.0853%', tip: '' },
+  '133690.KS': { ter: '0.142%', alt: 'ACE 미국나스닥100(367380)', altTer: '0.1273%', tip: '' },
+  '459580.KS': { ter: '0.035%', alt: 'TIGER CD금리플러스액티브(499660)', altTer: '0.0301%', tip: '거래대금 1위는 459580' },
+  '148070.KS': { ter: '0.083%', alt: 'KODEX 국고채10년액티브(471230)', altTer: '0.0372%', tip: '절반 이하 절감' },
+  '411060.KS': { ter: '0.394%', alt: 'TIGER KRX금현물(0072R0)', altTer: '0.3899%', tip: 'SOL 국제금 0.2731% 참고' },
+  '069500.KS': { ter: '-', alt: 'SOL 200TR', altTer: '0.0430%', tip: '배당 자동 재투자' }
+};
+function etfCostLine(sym) {
+  const c = ETF_COST[sym]; if (!c) return '';
+  return `실부담 ${c.ter} · 최저비용 대체 ${c.alt} ${c.altTer}${c.tip ? ' (' + c.tip + ')' : ''}`;
+}
 /* v7.2.0 국내 전용: 기본 관심종목 칩 5개 = 국내 핵심 (KODEX 200 · 삼성전자 · SK하이닉스 · KODEX 코스닥150 · 기아).
    관심종목 기본 칩은 네트워크를 기다리지 않고 부팅 즉시 띄운다 (0.00초). */
 const DEFAULT_SYM = '069500.KS';
@@ -30,7 +82,7 @@ const DEFAULT_WATCH = ['069500.KS', '005930.KS', '000660.KS', '229200.KS', '0002
 const DEFAULT_WATCH_NAMES = { '069500.KS': 'KODEX 200', '005930.KS': '삼성전자', '000660.KS': 'SK하이닉스', '229200.KS': 'KODEX 코스닥150', '000270.KS': '기아' };
 /* v7.2.0 국내 전용: Offline-First(0.00초 즉시 오픈) 유지 + 국내 종목은 네이버 금융 한국 서버 직결, 해외만 Yahoo 폴백.
    실시간 갱신은 100% 백그라운드로 돌리고 상단 우측 상태 칩만 갱신한다 (스켈레톤 없음). */
-const APP_VERSION = '8.4.0';
+const APP_VERSION = '8.5.0';
 const CACHE_PREFIX = 'stp_q_v72:';
 const CACHE_IDX_KEY = 'stp_q_v72_idx';
 const CACHE_MAX_SYMS = 5;
@@ -289,14 +341,16 @@ function rebalInfo() {
   const md = (ltd.getMonth() + 1) + '/' + ltd.getDate();
   return { days: days, md: md, dow: dow, dday: days <= 0 ? 'D-DAY' : ('D-' + days), text: (days <= 0 ? 'D-DAY' : 'D-' + days) + ' (' + md + ' ' + dow + ')' };
 }
-/* v8.4.0: 오늘 할 일 배너 — 보유가 있으면 주문서 체크리스트로, 없으면 Blend 계산기로 바로 이동 */
+/* v8.5.0: 리밸런싱 계산·체크리스트 바로가기 — 보유 있으면 주문서 체크리스트, 없으면 Blend 계산기 */
 function rebalGo() {
-  if (S.real && S.real.length) {
+  const hasEtfHold = (S.real || []).some(function (h) { return h && stratOfPreset(h.preset) === 'etf'; });
+  if (hasEtfHold) {
     S.invSeg = 'real'; goTab('invest');
     try { const el = $('#diffCard'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); } catch (e) { }
     return;
   }
-  goTab('strategy');
+  S.stgSeg = 'etf'; S.stgSub.etf = 'calc'; goTab('strategy');
+  try { const el = $('#blendCalcCard'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); } catch (e) { }
 }
 function urgentHoldCount() {
   let n = 0;
@@ -555,7 +609,7 @@ function sigTierRank(kind) { return kind === 'p1' ? 1 : (kind === 'p2' ? 2 : 3);
 function sigTierName(kind) { return kind === 'p1' ? '1순위 급락줍기' : (kind === 'p2' ? '2순위 분산' : '3순위 추세'); }
 function prioModel() {
   const sg = S.signals;
-  const list = (sg && Array.isArray(sg.signals)) ? sg.signals.filter(Boolean) : [];
+  const list = (sg && Array.isArray(sg.signals)) ? sg.signals.filter(Boolean).filter(function (x) { return !isBlendSym(x.symbol); }) : [];   // v8.5.0: Blend ETF 는 스윙 목록에서 제외
   const rel = (sg && sg.rel) || null;
   const all = [];
   list.forEach(x => { all.push({ x: x, kind: /^V6[- ]?R/i.test(x.strategy || '') ? 'p1' : (/^REL/i.test(x.strategy || '') ? 'p3' : 'p2') }); });
@@ -701,7 +755,7 @@ function priorityCardHtml() {
     const on = pf.f === f[0];
     return `<button type="button" role="tab" aria-selected="${on ? 'true' : 'false'}" class="sigf${on ? ' on' : ''}" data-act="sigFilter" data-v="${f[0]}">${esc(f[1])}<b class="num">${pf.counts[f[0]]}</b></button>`;
   }).join('')}</div>`;
-  const title = pf.f === 'all' ? '전체 순위' : (pf.f === 'p1' ? '1순위 신호' : (pf.f === 'etf' ? '국내 ETF 신호' : '관심 신호'));
+  const title = pf.f === 'all' ? '스윙 신호 순위' : (pf.f === 'p1' ? '1순위 신호' : (pf.f === 'etf' ? '국내 ETF 신호' : '관심 신호'));
   return `<div class="card s-list" id="priorityCard">
     <div class="s-list-h"><span>${title}</span><span class="src">${mmdd ? esc(mmdd) + ' 종가' : ''}</span></div>
     ${filters}
@@ -710,25 +764,29 @@ function priorityCardHtml() {
   </div>`;
 }
 /* v8.1.0 홈 최상단 보유 액션 카드 (real_holdings 가 있을 때만) — 팔 때예요 / 더 살 때예요 / 그냥 둬요 */
-function holdingsCardHtml() {
-  const list = S.real || [];
+function holdingsCardHtml(which) {
+  const list = (S.real || []).filter(function (h) { return !which || stratOfPreset(h.preset) === which; });
   if (!list.length) return '';
   let urgent = 0;
   const rows = list.map(h => {
     const q = S.quotes && S.quotes[h.sym];
-    let b = null, sub = '';
+    let b = null, sub = '', sub2 = '';
     if (q) {
       const e = evalHolding(h, q);
-      if (e.ok) { b = holdBadgeOf(e); if (b.c !== 'keep') urgent++; sub = pctS(e.pnlPct, 1) + ' · 평단 ' + money(h.avg, e.cur); }
+      if (e.ok) {
+        if (h.preset === 'blend') { const y = ETF_YIELD[h.sym]; b = { t: '월말 유지', c: 'keep' }; sub = etfTagOf(h.sym) + (y ? ' · ' + y.short : ''); sub2 = '월말 ' + rebalInfo().md + '까지 유지'; }
+        else { b = holdBadgeOf(e); if (b.c !== 'keep') urgent++; sub = pctS(e.pnlPct, 1) + ' · 평단 ' + money(h.avg, e.cur); }
+      }
     }
     if (!b) { b = { t: '확인 중', c: 'keep' }; sub = '시세를 불러오는 중이에요'; }
     return `<button type="button" class="hrow" data-act="invGo" data-v="real" aria-label="${esc(h.name || catalogName(h.sym))} 내 투자에서 보기">
-      ${symBadgeHtml(h.sym, h.name || catalogName(h.sym))}<span class="hinfo"><span class="hname">${esc(h.name || catalogName(h.sym))}</span><span class="hsub num">${esc(sub)}</span></span>
+      ${symBadgeHtml(h.sym, h.name || catalogName(h.sym))}<span class="hinfo"><span class="hname">${esc(h.name || catalogName(h.sym))}</span><span class="hsub num">${esc(sub)}</span>${sub2 ? `<span class="hsub2 num">${esc(sub2)}</span>` : ''}</span>
       <span class="hbadge ${b.c}">${esc(b.t)}</span><span class="hgo">›</span></button>`;
   }).join('');
-  const head = urgent ? ('확인 필요 ' + urgent + '개') : '그냥 둬도 돼요';
-  return `<div class="card holdcard" id="holdingsCard">
-    <div class="s-list-h"><span>내 보유</span><span class="src">${esc(head)} ›</span></div>
+  const head = urgent ? ('확인 필요 ' + urgent + '개') : (which === 'etf' ? '리밸런싱 D-day' : '그냥 둬도 돼요');
+  const lbl = which === 'etf' ? '🛡 내 ETF 보유' : (which === 'swing' ? '⚡ 내 스윙 보유' : '내 보유');
+  return `<div class="card holdcard ${which || ''}" id="holdingsCard">
+    <div class="s-list-h"><span>${lbl}</span><span class="src">${esc(head)} ›</span></div>
     ${rows}</div>`;
 }
 /* v8.1.0 종목을 탭하면 상세 화면을 즉시 연다 (탭 끊김 0) */
@@ -762,7 +820,7 @@ function sigFavToggle(sym) {
   if (S.tab === 'home') renderTab('home');
 }
 function sigFilterGo(v) {
-  S.sigFilter = (v === 'p1' || v === 'etf' || v === 'fav') ? v : 'all';
+  S.sigFilter = (v === 'p1' || v === 'fav' || v === 'etf') ? v : 'all';
   S.sigMore = false;
   markDirty('home');
   if (S.tab === 'home') renderTab('home'); else render();
@@ -820,6 +878,8 @@ const S = {
   paperSym: DEFAULT_SYM, paperSearch: { q: '', res: [], busy: false, seq: 0, timer: null },
   /* v8.2.0: Blend-B/A/C · 투자금 계산기 · 13612W 실시간 · 차트 크로스헤어 */
   blend: 'B', blendAmt: 10000000, blendLive: {}, blendBusy: {}, blendAt: {}, chartGeom: null, chartDrag: false,
+  /* v8.5.0: 홈/전략 세그먼트 · 가상투자 멀티 지갑 · 되돌리기 스냅샷 */
+  homeSeg: 'etf', stgSeg: 'etf', paperBlend: 'B', wallets: [], walletId: 'w1', lastPaperUndo: null, etfHoldOpen: false, stgSub: { etf: 'sum', swing: 'how' },
   /* v8.3.0: 설정 시트 · 네이티브 알림 · 12년 곡선 툴팁 · 당겨서 새로고침 */
   notify: { rebal: false, target: false }, cvGeom: null, cvDrag: false, cvIdx: -1, sheetKind: '', pullBusy: false,
   chart: { period: '3M', ma: true, bb: true, kc: false, ref: false, zoom: 1, pan: 0 },
@@ -860,7 +920,7 @@ function apiGet(path) {
   return fetch(p).then(r => r.json().then(j => ({ ok: r.ok, status: r.status, json: j })).catch(() => ({ ok: r.ok, status: r.status, json: null })))
     .catch(() => ({ ok: false, status: 0, json: null }));
 }
-function markDirty(t) { if (Array.isArray(t)) t.forEach(x => { S.dirty[x] = true; }); else if (t) S.dirty[t] = true; else TABS.forEach(x => { S.dirty[x] = true; }); }
+function markDirty(t) { const add = function (x) { S.dirty[x] = true; if (x === 'invest') { S.dirty.wallet = true; S.dirty.paper = true; } }; if (Array.isArray(t)) t.forEach(add); else if (t) add(t); else TABS.forEach(x => { S.dirty[x] = true; }); }
 function renderIfActive(tab) { markDirty(tab); if (S.tab === tab) { renderTab(tab); renderAppbar(); } }
 /* coalesce several background invalidations into one paint */
 function scheduleRender() {
@@ -896,9 +956,10 @@ function dropBtCache(sym) {
 }
 function loadPrefs() {
   try { const r = JSON.parse(lget('recentV7') || '[]'); if (Array.isArray(r)) S.recent = r.slice(0, 6); } catch (e) { S.recent = []; }
-  const last = lget('lastTab'); if (NAV_TABS.indexOf(last) >= 0) S.tab = last;
+  const last = lget('lastTab'); if (NAV_TABS.indexOf(last) >= 0) S.tab = last; else if (last === 'invest') S.tab = 'wallet';
+  try { const hs = lget('homeSegDef_v85'); S.homeSeg = (hs === 'swing') ? 'swing' : 'etf'; } catch (e) { S.homeSeg = 'etf'; }
   try { const c = JSON.parse(lget('chartV7') || 'null'); if (c && typeof c === 'object') S.chart = Object.assign(S.chart, c); } catch (e) { }
-  try { const p = JSON.parse(lget('paper_v1') || 'null'); S.paper = normalizePaper(p); } catch (e) { S.paper = normalizePaper(null); }
+  try { loadWallets(); } catch (e) { S.wallets = []; S.walletId = 'w1'; S.paper = null; loadWallets(); }
   try { const h = JSON.parse(lget('real_holdings') || '[]'); S.real = Array.isArray(h) ? h : []; } catch (e) { S.real = []; }
   try { const bl = JSON.parse(lget('blendV82') || 'null'); if (bl) { if (BLENDS[bl.b]) S.blend = bl.b; if (isNum(bl.amt) && Number(bl.amt) > 0) S.blendAmt = Math.floor(Number(bl.amt)); } } catch (e) { }
   notifyLoad();
@@ -909,7 +970,106 @@ function loadPrefs() {
 function realCash() { const v = Number(S.realCash); return isFinite(v) ? Math.round(v) : 0; }
 function saveRealCash() { try { lset('real_cash_v84', String(realCash())); } catch (e) { } }
 function saveDiffChk() { try { lset('diffChk_v84', JSON.stringify(S.diffChk || { sig: '', map: {} })); } catch (e) { } }
-function savePaper() { lset('paper_v1', JSON.stringify(S.paper)); }
+/* v8.5.0 — 가상투자 멀티 지갑 (지갑 1 · 2 · 3 … 독립 현금·보유·거래·수익률) · 기존 단일 데이터는 자동으로 지갑 1 */
+function walletNewObj(name, cash) {
+  const w = normalizePaper(null);
+  w.id = 'w' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+  w.name = name; w.cash = Math.max(0, Math.floor(Number(cash) || 10000000)); w.start = w.cash;
+  return w;
+}
+function activeWallet() {
+  if (!S.wallets || !S.wallets.length) { S.wallets = [walletNewObj('지갑 1', 10000000)]; S.wallets[0].id = 'w1'; S.walletId = 'w1'; }
+  let w = S.wallets.find(function (x) { return x.id === S.walletId; });
+  if (!w) { w = S.wallets[0]; S.walletId = w.id; }
+  return w;
+}
+function walletSync() {
+  const w = activeWallet();
+  if (S.paper !== w) {
+    if (S.paper && typeof S.paper === 'object') { const n = normalizePaper(S.paper); w.cash = n.cash; w.start = n.start; w.pos = n.pos; w.trades = n.trades; w.feeOn = n.feeOn; w.createdAt = n.createdAt; }
+    S.paper = w;
+  }
+  return w;
+}
+function loadWallets() {
+  let list = null, active = '';
+  try { const o = JSON.parse(lget('wallets_v85') || 'null'); if (o && Array.isArray(o.wallets) && o.wallets.length) { list = o.wallets; active = String(o.active || ''); } } catch (e) { }
+  if (!list) {
+    let old = null; try { old = JSON.parse(lget('paper_v1') || 'null'); } catch (e) { }
+    const w = normalizePaper(old); w.id = 'w1'; w.name = '지갑 1';
+    S.wallets = [w]; S.walletId = 'w1'; S.paper = w;
+    savePaper();
+    return;
+  }
+  S.wallets = list.map(function (w, i) { const n = normalizePaper(w); n.id = String(w.id || ('w' + (i + 1))); n.name = String(w.name || ('지갑 ' + (i + 1))); return n; });
+  S.walletId = S.wallets.some(function (x) { return x.id === active; }) ? active : S.wallets[0].id;
+  S.paper = activeWallet();
+}
+function savePaper() {
+  const w = walletSync();
+  try { lset('paper_v1', JSON.stringify(w)); } catch (e) { }
+  try { lset('wallets_v85', JSON.stringify({ v: 1, active: S.walletId, wallets: S.wallets })); } catch (e) { }
+}
+function walletNextName() {
+  let mx = 0;
+  (S.wallets || []).forEach(function (w) { const m = /^지갑\s*(\d+)/.exec(String(w.name || '')); if (m) mx = Math.max(mx, Number(m[1])); });
+  return '지갑 ' + Math.max(mx + 1, (S.wallets || []).length + 1);
+}
+function walletTotalsOf(w) {
+  let evalKrw = 0;
+  Object.keys(w.pos || {}).forEach(function (sym) {
+    const ps = w.pos[sym];
+    const q = walQuoteOf(sym);
+    const px = (q && q.quote && isNum(q.quote.price)) ? Number(q.quote.price) : ps.avg;
+    evalKrw += toKrw(ps.qty * px, ps.cur);
+  });
+  const total = w.cash + evalKrw;
+  const pnl = total - w.start;
+  return { total: total, pnl: pnl, pnlPct: w.start ? pnl / w.start * 100 : 0 };
+}
+function walletSelect(id) {
+  if (!id || !(S.wallets || []).some(function (x) { return x.id === id; })) return;
+  if (S.walletId === id) return;
+  walletSync(); S.walletId = id; S.paper = activeWallet(); savePaper();
+  markDirty('invest'); if (S.tab === 'wallet' || S.tab === 'paper') renderTab(S.tab);
+}
+function walletCreate(name, cash) {
+  if ((S.wallets || []).length >= WAL_MAX) { toast('가상 지갑은 최대 ' + WAL_MAX + '개까지 만들 수 있어요'); return null; }
+  const nm = String(name || '').trim() || walletNextName();
+  const w = walletNewObj(nm, isNum(cash) ? cash : 10000000);
+  walletSync();
+  S.wallets.push(w); S.walletId = w.id; S.paper = w; savePaper();
+  markDirty('invest');
+  return w;
+}
+function walletTemplateGo(tpl) {
+  const nmEl = $('#walName'), cashEl = $('#walCash');
+  const nm = nmEl ? nmEl.value : '';
+  const cash = cashEl ? parseNumInput(cashEl.value) : 10000000;
+  const w = walletCreate(nm, cash > 0 ? cash : 10000000);
+  if (!w) return;
+  S.invSeg = 'paper';
+  if (S.tab !== 'paper') goTab('paper'); else renderTab('paper');
+  if (tpl === 'B' || tpl === 'A' || tpl === 'C') { S.paperBlend = tpl; openPaperBlendSheet(tpl, w.cash); return; }
+  if (tpl === 'swing') { closeSheet(); paperSwingTopGo(); return; }
+  closeSheet(); toast(w.name + '을 만들었어요 · 현금 ' + money(w.cash, 'KRW'));
+}
+function swingTopOne() {
+  if (!S.signals) return null;
+  try { const md = prioModel(); const all = md.p1.concat(md.p2, md.p3).sort(function (a, b) { return a.rank - b.rank; }); return all.length ? all[0] : null; } catch (e) { return null; }
+}
+function walQuoteOf(sym) {
+  const q = S.quotes && S.quotes[sym] ? S.quotes[sym] : ((S.quote && S.quote.symbol === sym) ? S.quote : null);
+  if (q && q.quote && isNum(q.quote.price)) return q;
+  const m = BLEND_ETFS[sym];
+  if (m && isNum(m.px)) return { symbol: sym, name: m.nm, ticker: m.code, currency: 'KRW', market: 'KR', quote: { price: Number(m.px), changePct: 0 }, snapshot: true, vendor: 'bundle' };
+  const sg = sigFor(sym);
+  if (sg && sg.x && isNum(sg.x.price)) {
+    const isKR = sg.x.market !== 'US';
+    return { symbol: sym, name: sg.x.name || sym, ticker: sym, currency: isKR ? 'KRW' : 'USD', market: isKR ? 'KR' : 'US', quote: { price: Number(sg.x.price), changePct: 0 }, snapshot: true, vendor: 'bundle' };
+  }
+  return null;
+}
 function saveReal() { lset('real_holdings', JSON.stringify(S.real)); lset('real_holdings_updated', new Date().toISOString()); }
 function saveChart() { lset('chartV7', JSON.stringify(S.chart)); }
 function pushRecent(sym, name) {
@@ -1457,15 +1617,218 @@ function holdBadgeOf(e) {
   if (k === 'keep') return { t: '그냥 둬요', c: 'keep' };
   return { t: '팔 때예요', c: 'sell' };   // sell / stop / time
 }
+/* =====================================================================
+   v8.5.0 — 홈: 🛡 월 1회 ETF(주력) | ⚡ 단기 스윙(보조) 완전 분리
+   ===================================================================== */
+function stratOfPreset(preset) { return preset === 'blend' ? 'etf' : 'swing'; }
+function stratBadgeHtml(strat, big) {
+  if (strat === 'etf') return `<span class="strat-ch etf${big ? ' big' : ''}">🛡 ETF</span>`;
+  return `<span class="strat-ch swing${big ? ' big' : ''}">⚡ 스윙</span>`;
+}
+function etfTagOf(sym) { return ETF_TAG[String(sym || '')] || '주식'; }
+function isBlendSym(sym) {
+  const bs = [BLENDS.B, BLENDS.A, BLENDS.C];
+  for (let i = 0; i < bs.length; i++) { const rows = (bs[i] && bs[i].rows) || []; for (let j = 0; j < rows.length; j++) if (rows[j][0] === sym) return true; }
+  return false;
+}
+function etfTagKey(tag) { return ({ '예금형': 'dep', '안전자산': 'safe', '주식': 'stock', '레버': 'lev', '금': 'gold', '배당': 'div' })[tag] || 'stock'; }
+function blendDefenseModel(b) {
+  const rows = (b && b.rows) || []; let dep = 0, safe = 0, stock = 0, lev = 0, gold = 0, div = 0;
+  rows.forEach(function (r) { const w = Number(r[1]) || 0; const t = etfTagOf(r[0]);
+    if (t === '예금형') dep += w; else if (t === '안전자산') safe += w; else if (t === '레버') lev += w; else if (t === '금') gold += w; else if (t === '배당') div += w; else stock += w; });
+  return { dep: dep, safe: safe, stock: stock, lev: lev, gold: gold, div: div, defP: Math.round((dep + safe) * 100) / 100, riskP: Math.round((stock + lev + gold + div) * 100) / 100 };
+}
+function etfModeText() {
+  const m = macroState();
+  if (!m) return { ok: null, txt: '확인 중', sub: '시장 상태를 불러오는 중이에요' };
+  if (m.investOk) return { ok: true, txt: '투자 OK', sub: '지금은 주식을 더 많이 들고 있어요' };
+  return { ok: false, txt: '방어 중', sub: '지금은 예금·국채처럼 안전한 자산을 많이 들고 있어요' };
+}
+function homeSegGo(v) { S.homeSeg = (v === 'swing') ? 'swing' : 'etf'; markDirty('home'); if (S.tab === 'home') renderTab('home'); }
+function stgSegGo(v) { S.stgSeg = (v === 'swing') ? 'swing' : 'etf'; markDirty('strategy'); if (S.tab === 'strategy') renderTab('strategy'); }
+function homeSegHtml() {
+  const onEtf = S.homeSeg !== 'swing';
+  return `<div class="seg home-seg ${onEtf ? 'for-etf' : 'for-swing'}" id="homeSeg" role="tablist" aria-label="전략 선택" style="--bi:${onEtf ? 0 : 1}">
+    <span class="seg-ind" aria-hidden="true"></span>
+    <button type="button" role="tab" aria-selected="${onEtf ? 'true' : 'false'}" class="${onEtf ? 'on' : ''}" data-act="homeSeg" data-v="etf"><span class="hs-ic" aria-hidden="true">🛡</span><span class="hs-t">월 1회 ETF</span><span class="hs-r">주력</span></button>
+    <button type="button" role="tab" aria-selected="${!onEtf ? 'true' : 'false'}" class="${!onEtf ? 'on' : ''}" data-act="homeSeg" data-v="swing"><span class="hs-ic" aria-hidden="true">⚡</span><span class="hs-t">단기 스윙</span><span class="hs-r">보조</span></button>
+  </div>`;
+}
+/* ---------- 예상 연 이자·분배금 (참고 추정치 · 예금·채권·배당만) ---------- */
+function etfYieldSummary(b, amt) {
+  const rows = (b && b.rows) || []; let lo = 0, hi = 0, cdLo = 0, cdHi = 0, cdAmt = 0;
+  rows.forEach(function (r) {
+    const y = ETF_YIELD[r[0]]; if (!y || y.kind !== 'int') return;
+    const a = amt * (Number(r[1]) || 0) / 100;
+    lo += a * y.lo / 100; hi += a * y.hi / 100;
+    if (r[0] === '459580.KS') { cdLo = a * y.lo / 100; cdHi = a * y.hi / 100; cdAmt = a; }
+  });
+  return { lo: lo, hi: hi, mid: (lo + hi) / 2, mLo: lo / 12, mHi: hi / 12, mMid: (lo + hi) / 24, cdLo: cdLo, cdHi: cdHi, cdMid: (cdLo + cdHi) / 2, cdAmt: cdAmt };
+}
+/* ---------- v8.5.0 핵심 KPI 3칸: 투자원금 · 현재 수익 · 예상 연 수익(참고) ---------- */
+function kpiOfReal() {
+  const sm = realSummaryModel();
+  let intLo = 0, intHi = 0;
+  (sm.items || []).forEach(function (it) { const y = ETF_YIELD[it.sym]; if (y && y.kind === 'int') { intLo += it.ev * y.lo / 100; intHi += it.ev * y.hi / 100; } });
+  const intMid = (intLo + intHi) / 2;
+  return { has: sm.has, total: sm.total, investV: sm.investV, cash: sm.cash, cost: sm.cost, pnl: sm.pnl, pnlPct: sm.pnlPct,
+    intMid: intMid, intLo: intLo, intHi: intHi, stratLo: sm.investV * 0.08, stratHi: sm.investV * 0.13 };
+}
+function kpi3Html(o) {
+  const cl = dirCls(o.pnl);
+  const intTxt = o.intMid > 0 ? ('연 약 +' + wonMan(o.intMid)) : '이자형 없음';
+  return `<div class="kpi3" role="group" aria-label="투자 핵심 지표">
+    <div class="k3"><span class="k3-k">투자원금</span><b class="k3-v num">${nf(o.cost, 0)}원</b><span class="k3-s">매수 원가</span></div>
+    <div class="k3"><span class="k3-k">현재 수익</span><b class="k3-v num ${cl}">${o.pnl === 0 ? '0원' : (arrow(o.pnl) + ' ' + signed(o.pnl, 0) + '원')}</b><span class="k3-s num ${cl}">${pctS(o.pnlPct, 2)}</span></div>
+    <button type="button" class="k3 k3y" data-act="yieldInfo" data-v="${esc(o.mode || 'real')}" aria-label="예상 연 수익 자세히 보기"><span class="k3-k">예상 연 수익</span><b class="k3-v num">${esc(intTxt)}</b><span class="k3-s">기대 8~13% ›</span></button>
+  </div>
+  <div class="k3-line">① 이자·배당형 <b class="num">${esc(intTxt)}</b>${o.intMid > 0 ? ' (월 약 +' + esc(wonMan(o.intMid / 12)) + ')' : ''} · ② 전략 전체 기대 <b class="num">연 8~13%</b>${o.investV > 0 ? ' (연 약 +' + esc(wonMan(o.stratLo)) + '~' + esc(wonMan(o.stratHi)) + ')' : ''} · 참고</div>`;
+}
+function kpiHeroHtml() {
+  const k = kpiOfReal();
+  if (!k.has) {
+    return `<div class="card kpi-hero" id="kpiHero">
+      <div class="kh-k">실전 계좌 · 총자산</div>
+      <div class="kh-v num">투자 전</div>
+      <div class="kh-empty"><span>아직 실전 보유가 없어요 — <b>1,000만 원</b>이면 6개 ETF 비중을 바로 계산해 드려요</span><button type="button" class="btn primary block kh-cta" data-act="simGo">1,000만 원으로 시뮬레이션 보기 ›</button></div>
+    </div>`;
+  }
+  return `<div class="card kpi-hero" id="kpiHero">
+    <div class="kh-k">실전 계좌 · 총자산</div>
+    <div class="kh-v num">${nf(k.total, 0)}원</div>
+    <div class="kh-split"><span>투자 <b class="num">${nf(k.investV, 0)}원</b></span><i>+</i><span>현금 <b class="num">${nf(k.cash, 0)}원</b></span></div>
+    ${kpi3Html({ cost: k.cost, pnl: k.pnl, pnlPct: k.pnlPct, intMid: k.intMid, stratLo: k.stratLo, stratHi: k.stratHi, investV: k.investV, mode: 'real' })}
+  </div>`;
+}
+function simGo() { S.stgSeg = 'etf'; goTab('strategy'); toast('1,000만 원 기준 Blend 계산기를 열었어요'); }
+function yieldInfoSheet(mode) {
+  const k = kpiOfReal();
+  let intMid = k.intMid, stratLo = k.stratLo, stratHi = k.stratHi, basis = '실전 보유 기준';
+  if (mode === 'paper') { const pk = paperKpiOf(paperTotals()); intMid = pk.intMid; stratLo = pk.stratLo; stratHi = pk.stratHi; basis = activeWallet().name + ' 기준'; }
+  openSheet(`<div class="head"><div class="t">예상 연 수익이란? <span class="vd-yn">참고</span></div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
+    <div class="sub" style="margin-bottom:10px">${esc(basis)} · 세전 · 참고 추정치</div>
+    <div class="card tight" style="margin-bottom:10px"><div class="h3">① 이자·배당형 <b class="num up">${intMid > 0 ? '연 약 +' + wonMan(intMid) : '—'}</b></div>
+      <div class="sub" style="line-height:1.6;margin-top:4px">CD금리 연 3.0~3.2%(CD91일 연동) · 국고채 2.8~3.3% · 고배당 분배율 4~5% <b>참고 범위</b>로만 계산했어요. 금리·분배율은 변동될 수 있어요.</div></div>
+    <div class="card tight" style="margin-bottom:10px"><div class="h3">② 전략 전체 기대치 <b class="num up">${stratLo > 0 ? '연 약 +' + wonMan(stratLo) + '~' + wonMan(stratHi) : '—'}</b></div>
+      <div class="sub" style="line-height:1.6;margin-top:4px">Blend-B 2015~2026 실측 연 15.8%를 그대로 쓰지 않고, 보수적으로 낮춘 <b>연 8~13%</b>를 참고 기준으로 잡았어요.</div></div>
+    <div class="ap-warn">과거 실측 기반 참고 추정치이며 원금 손실이 가능해요 · 미래 수익을 보장하지 않아요.</div>`);
+}
+function etfHeroHtml() {
+  const b = BLENDS.B, rb = rebalInfo(), dm = blendDefenseModel(b), md = etfModeText();
+  const cls = md.ok === true ? 'on' : 'def';
+  return `<div class="card etf-hero" id="etfHero">
+    <div class="eh-top"><span class="strat-ch etf big">🛡 월 1회 ETF</span><span class="eh-role">주력</span><span class="eh-blend">Blend-B</span></div>
+    <div class="eh-mode"><span class="eh-mk">오늘 시장 모드</span><b class="eh-mv ${cls}">${esc(md.txt)} · 예금형 ${fx(dm.defP, 1)}%</b></div>
+    <div class="eh-mdesc">${esc(md.sub)} — CD금리 ${fx(dm.dep, 1)}% + 국고채 ${fx(dm.safe, 1)}%</div>
+    <div class="eh-dday">
+      <div class="eh-dd-l"><span class="eh-dd-k">다음 리밸런싱</span><b class="num">${esc(rb.md)}(${esc(rb.dow)})</b></div>
+      <span class="eh-dd-b num">${esc(rb.dday)}</span>
+    </div>
+    <button type="button" class="btn primary block etf-cta" data-act="rebalGo">리밸런싱 계산·체크리스트 바로가기</button>
+    <div class="eh-note">한 달에 한 번, 이 6개 ETF 비중만 다시 맞추면 끝나요</div>
+  </div>`;
+}
+const DONUT_COL = { dep: '#5BD6F0', safe: '#4FD1A5', stock: '#3182F6', lev: '#FF7A59', gold: '#FFD166', div: '#B8A1FF', single: '#F5A524' };
+function donutHtml(items, centerTop, centerBig, centerBot, aria) {
+  const cx = 90, cy = 90, r = 62, sw = 26, C = 2 * Math.PI * r;
+  let off = 0, segs = '';
+  items.forEach(function (it) {
+    if (!(it.pct > 0)) return;
+    const len = C * it.pct / 100;
+    segs += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${it.col}" stroke-width="${sw}" stroke-dasharray="${Math.max(0, len - 1.5).toFixed(2)} ${(C - len + 1.5).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"/>`;
+    off += len;
+  });
+  return `<div class="donut-wrap"><svg class="donut" viewBox="0 0 180 180" role="img" aria-label="${esc(aria || '자산 비중 도넛')}">
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#2C2C35" stroke-width="${sw}"/>${segs}
+    </svg><div class="donut-c"><span class="dc-top">${esc(centerTop || '')}</span><b class="dc-big num">${esc(centerBig || '')}</b><span class="dc-bot">${esc(centerBot || '')}</span></div></div>`;
+}
+function etfShortName(sym, nm) {
+  return String(nm || sym).replace(/^(KODEX|KOSEF|TIGER|PLUS|ACE|SOL|KBSTAR|ARIRANG|HANARO|TIMEFOLIO|WON)\s+/i, '');
+}
+function etfWeightsHtml() {
+  const b = BLENDS.B, rows = blendRowsOf(b), dm = blendDefenseModel(b);
+  const groups = [
+    { key: 'dep', label: '예금·CD금리', pct: dm.dep },
+    { key: 'safe', label: '국고채', pct: dm.safe },
+    { key: 'stock', label: '주식', pct: dm.stock },
+    { key: 'lev', label: '레버리지', pct: dm.lev },
+    { key: 'gold', label: '금', pct: dm.gold },
+    { key: 'div', label: '배당', pct: dm.div }
+  ].filter(function (g) { return g.pct > 0; }).map(function (g) { return { key: g.key, label: g.label, pct: g.pct, col: DONUT_COL[g.key] }; });
+  const amt = blendAmtSafe();
+  const legend = groups.map(function (g) {
+    return `<div class="dl-i"><i class="dl-d" style="background:${g.col}"></i><span class="dl-b"><span class="dl-t"><span class="dl-l">${esc(g.label)}</span><b class="dl-p num">${wPctTxt(g.pct)}</b></span><span class="dl-a num">${esc(wonMan(amt * g.pct / 100))}</span></span></div>`;
+  }).join('');
+  const ys = etfYieldSummary(b, amt);
+  return `<div class="card etf-weights" id="etfWeights">
+    <div class="sec-title"><span>이번 달 ETF 비중</span><span class="sp"></span><span class="src nw">${esc(BLEND_BUNDLE_ASOF.slice(5).replace('-', '/'))} 종가 · 6개</span></div>
+    ${donutHtml(groups, '안전한 곳', fx(dm.defP, 1) + '%', '예금형 + 국고채', '이번 달 ETF 자산 비중 도넛')}
+    <div class="dl-grid">${legend}</div>
+    <div class="ew-yield" id="etfYield"><span class="ey-k">예상 연 이자·분배금</span><b class="num">약 ${esc(wonMan(ys.mid))}</b><span class="ey-m num">월 약 ${esc(wonMan(ys.mMid))}</span><span class="ey-c">참고 · 변동 가능</span></div>
+    <div class="ew-list">
+      ${rows.map(function (r) {
+        const m = r.m, tag = etfTagOf(r.sym), tk = etfTagKey(tag), safe = (tk === 'dep' || tk === 'safe');
+        const y = ETF_YIELD[r.sym];
+        return `<button type="button" class="ew-row" data-act="openDetail" data-sym="${esc(r.sym)}" aria-label="${esc(m.nm)} 상세 보기">
+          ${symBadgeHtml(r.sym, m.nm)}
+          <span class="ew-main">
+            <span class="ew-l1"><span class="ew-nm">${esc(etfShortName(r.sym, m.nm))}</span><span class="ew-tag ${safe ? 'safe' : 'risk'}">${esc(tag)}</span><b class="ew-w num">${wPctTxt(r.w)}</b></span>
+            <span class="ew-bar"><i class="${safe ? 'safe' : 'risk'}" style="width:${clamp(r.w, 0, 100).toFixed(1)}%"></i></span>
+            <span class="ew-l2 num">${esc(wonMan(r.alloc))}${y ? ` · <b class="${y.kind === 'int' ? 'yint' : ''}">${esc(y.short)}</b>` : ''}</span>
+          </span><span class="ew-go" aria-hidden="true">›</span>
+        </button>`;
+      }).join('')}
+    </div>
+    <div class="note">예금·채권·배당만 이자·분배금 참고치로 계산했어요 (CD금리 ${esc(wonMan(ys.cdAmt))} 기준 연 약 ${esc(wonMan(ys.cdMid))}) · 주식·레버·금은 시세 차익형이라 제외 · 참고 추정치 · 세전</div>
+  </div>`;
+}
+function honestSwingHtml() {
+  return `<div class="honest-line" id="swingHonest"><span class="hl-ic" aria-hidden="true">⚡</span><span class="hl-t"><b>실제 계좌 기준 최근 성적 주의</b> · 지난 성적이 앞으로 수익을 보장하지 않아요</span></div>`;
+}
+function etfHomeHoldingsHtml() {
+  const list = (S.real || []).filter(function (h) { return h && stratOfPreset(h.preset) === 'etf'; });
+  if (!list.length) return '';
+  const sm = realSummaryModel();
+  const etfVal = sm.items.filter(function (it) { return isBlendSym(it.sym); }).reduce(function (a, it) { return a + it.ev; }, 0);
+  const rb = rebalInfo();
+  const rows = list.map(function (h) {
+    const q = S.quotes && S.quotes[h.sym]; const y = ETF_YIELD[h.sym];
+    const sub = etfTagOf(h.sym) + (y ? ' · ' + y.short.replace(' 참고', '') : '');
+    const sub2 = '월말 ' + rb.md + '까지 유지';
+    let pnlTxt = '';
+    if (q) { const e = evalHolding(h, q); if (e.ok) pnlTxt = pctS(e.pnlPct, 1) + ' · ' + money(e.evalV, e.cur); }
+    return `<button type="button" class="hrow" data-act="invGo" data-v="real" aria-label="${esc(h.name || catalogName(h.sym))} 내 투자에서 보기">
+      ${symBadgeHtml(h.sym, h.name || catalogName(h.sym))}<span class="hinfo"><span class="hname">${esc((BLEND_ETFS[h.sym] || {}).short || h.name || catalogName(h.sym))}</span><span class="hsub num">${esc(sub)}</span><span class="hsub2 num">${esc(sub2)}${pnlTxt ? ' · ' + esc(pnlTxt) : ''}</span></span>
+      <span class="hbadge keep">월말 유지</span><span class="hgo">›</span></button>`;
+  }).join('');
+  return `<div class="card holdcard etf compact" id="holdingsCard">
+    <div class="s-list-h"><span>🛡 내 ETF 보유 <b class="num">${list.length}</b></span><button type="button" class="lnk hhd-tog" data-act="etfHoldToggle" aria-expanded="${S.etfHoldOpen ? 'true' : 'false'}">${S.etfHoldOpen ? '접기' : '펼치기'}</button></div>
+    <div class="ehh-sum"><span>ETF 평가금 <b class="num">${nf(etfVal, 0)}원</b></span><span>현금 <b class="num">${nf(sm.cash, 0)}원</b></span><span>합계 <b class="num">${nf(etfVal + sm.cash, 0)}원</b></span></div>
+    ${S.etfHoldOpen ? `<div class="ehh-list">${rows}</div>` : `<div class="ehh-grid">${list.map(function (h) { const y = ETF_YIELD[h.sym]; return `<button type="button" class="ehh-chip" data-act="openDetail" data-sym="${esc(h.sym)}"><span class="ehh-n">${esc((BLEND_ETFS[h.sym] || {}).short || h.name || h.sym)}</span><span class="ehh-s num">${esc(etfTagOf(h.sym))}${y ? ' · ' + esc(y.short.replace(' 참고', '')) : ''}</span></button>`; }).join('')}</div>`}
+  </div>`;
+}
+function etfHoldToggleGo() { S.etfHoldOpen = !S.etfHoldOpen; markDirty('home'); if (S.tab === 'home') renderTab('home'); }
+function homeEtfViewHtml() {
+  let h = '';
+  h += etfHeroHtml();
+  h += etfWeightsHtml();
+  h += etfHomeHoldingsHtml();
+  h += `<div class="note home-note">참고용 정보예요 · 투자 판단은 본인 몫이에요</div>`;
+  return h;
+}
+function homeSwingViewHtml() {
+  let h = '';
+  h += honestSwingHtml();
+  h += holdingsCardHtml('swing');
+  h += heroCardHtml();
+  h += priorityCardHtml();
+  h += `<div class="note home-note">참고용 정보예요 · 투자 판단은 본인 몫이에요</div>`;
+  return h;
+}
 function renderHome() {
   const host = $('#pg-home'); if (!host) return;
-  let html = '';
-  html += holdingsCardHtml();
-  html += heroCardHtml();
-  html += rebalPillHtml();
-  html += priorityCardHtml();
-  html += `<div class="note home-note">참고용 정보예요 · 투자 판단은 본인 몫이에요</div>`;
-  host.innerHTML = html;
+  const seg = S.homeSeg === 'swing' ? 'swing' : 'etf';
+  host.innerHTML = homeSegHtml() + `<div id="homeBody" class="hb-${seg}">${kpiHeroHtml()}${seg === 'swing' ? homeSwingViewHtml() : homeEtfViewHtml()}</div>`;
 }
 function marketStateOf(q) {
   if (!q) return '—';
@@ -1668,15 +2031,22 @@ function renderDetail() {
      v8.2.0: 이번 달 Blend에 담긴 ETF면 Blend 맥락으로 판정 카드·3숫자를 바꿔 보여준다 (단기 스윙 신호와 혼동 방지) */
   const bp = blendWeightOf(sym);
   const bRow = bp ? (blendRowsOf(blendOf()).find(r => r.sym === sym) || { alloc: 0, qty: 0, w: bp.w }) : null;
+  const yd = ETF_YIELD[sym] || null;
+  const stratD = bp ? 'etf' : (V.hasSignal ? 'swing' : (yd ? 'etf' : ''));
+  if (stratD) html += `<div class="d-strat">${stratBadgeHtml(stratD)}<span class="d-strat-t">${bp ? ('월 1회 ETF · 이번 달 ' + wPctTxt(bp.w) + ' 목표') : (V.hasSignal ? ('단기 스윙 · ' + esc(V.tier) + ' 신호') : '월 1회 ETF 후보')}</span></div>`;
   if (bp) {
     html += `<div class="card vcard2 sig" id="detailVerdict">
       <div class="vd-t">${esc(bp.label + ' · 이번 달 ' + wPctTxt(bp.w) + ' 담기')}</div>
       <div class="vd-r">월말 리밸런싱 목표 비중이에요 · 매월 마지막 거래일 종가에 다시 계산해요</div>
+      ${yd ? `<div class="vd-y"><b>${esc(etfTagOf(sym))}</b> · ${esc(yd.line)} <span class="vd-yn">참고 · 변동 가능</span></div>` : ''}
+      ${ETF_COST[sym] ? `<div class="vd-c"><b>실부담비용 ${esc(ETF_COST[sym].ter)}</b> · 최저비용 대체 ${esc(ETF_COST[sym].alt)} <b class="num">${esc(ETF_COST[sym].altTer)}</b>${ETF_COST[sym].tip ? ' · ' + esc(ETF_COST[sym].tip) : ''}</div>` : ''}
     </div>`;
   } else {
     html += `<div class="card vcard2 ${V.hasSignal ? 'sig' : 'wait'}" id="detailVerdict">
       <div class="vd-t">${esc(V.title)}</div>
       <div class="vd-r">${esc(V.reason)}</div>
+      ${yd && !bp ? `<div class="vd-y"><b>${esc(etfTagOf(sym))}</b> · ${esc(yd.line)} <span class="vd-yn">참고 · 변동 가능</span></div>` : ''}
+      ${ETF_COST[sym] && !bp ? `<div class="vd-c"><b>실부담비용 ${esc(ETF_COST[sym].ter)}</b> · 최저비용 대체 ${esc(ETF_COST[sym].alt)} <b class="num">${esc(ETF_COST[sym].altTer)}</b>${ETF_COST[sym].tip ? ' · ' + esc(ETF_COST[sym].tip) : ''}</div>` : ''}
     </div>`;
   }
 
@@ -1806,7 +2176,7 @@ function updatePaperBuySheet() {
   const cost = qty * price, fee = cost * feeSide, total = toKrw(cost + fee, cur), left = p.cash - total;
   box.innerHTML = `<div><span>예상 주수</span><b class="num">${qty > 0 ? fmtQty(qty) + '주' : '0주 · 금액이 부족해요'}</b></div><div><span>총 차감</span><b class="num">${money(total, 'KRW')}</b></div><div><span>매수 후 잔여 현금</span><b class="num ${left < 0 ? 'down' : ''}">${money(Math.max(0, left), 'KRW')}${left < 0 ? ' 부족' : ''}</b></div>`;
 }
-function openPaperBuySheet(sym) {
+function openPaperBuySheet(sym, tag) {
   sym = sym || S.sym; if (!sym) return;
   const q = S.quotes[sym] || (S.quote && S.quote.symbol === sym ? S.quote : null);
   const name = (q && q.name) || catalogName(sym) || sym;
@@ -1815,6 +2185,7 @@ function openPaperBuySheet(sym) {
   const defAmt = Math.min(Math.max(0, Math.floor(p.cash)), 1000000);
   openSheet(`<div class="head"><div class="t">${esc(name)} 가상매수</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
     <input type="hidden" id="pbSym" value="${esc(sym)}">
+    ${tag ? `<div class="pb-tag"><span class="strat-ch swing">⚡ 스윙</span><span>${esc(tag)} · 지금 1순위 종목</span></div>` : ''}
     <div class="sub" style="margin-bottom:10px">현재가 ${price != null ? money(price, q.currency) : '—'} · 가상 현금 ${money(p.cash, 'KRW')}</div>
     <div class="field"><label for="pbAmt">매수 금액 (원)</label><input class="input num" id="pbAmt" type="text" inputmode="numeric" autocomplete="off" value="${nf(defAmt, 0)}"></div>
     <div class="qrow" style="margin-bottom:12px">
@@ -1933,7 +2304,7 @@ function evalHolding(h, q) {
 }
 
 function renderReal() {
-  const host = $('#investBody'); if (!host) return;
+  const host = $('#pg-wallet'); if (!host) return;
   const list = S.real || [];
   const sm = realSummaryModel();
   let html = '';
@@ -1951,9 +2322,13 @@ function renderReal() {
   if (!list.length) {
     /* 빈 상태: 위 안내 카드에서 등록·추천·검색 액션을 모두 제공 */
   } else {
-    list.forEach(h => {
+    [['etf', '🛡 월 1회 ETF 보유', '월말 리밸런싱으로 비중을 맞춰요'], ['swing', '⚡ 단기 스윙 보유', '손절·목표가를 확인해요']].forEach(function (grp) {
+      const gl = list.filter(function (h) { return stratOfPreset(h.preset) === grp[0]; });
+      if (!gl.length) return;
+      html += `<div class="grp-h ${grp[0]}"><span class="grp-t">${grp[1]}</span><span class="grp-c num">${gl.length}종목</span><span class="grp-s">${grp[2]}</span></div>`;
+      gl.forEach(h => {
       const q = S.quotes[h.sym];
-      const head = `<div class="top">${symBadgeHtml(h.sym, h.name || catalogName(h.sym))}<div><div class="nm">${esc(h.name || catalogName(h.sym))}</div><div class="tk">${esc(h.sym)} · 평단 ${money(h.avg, q ? q.currency : (h.cur || 'KRW'))} × ${Number(h.qty).toLocaleString('ko-KR')}주</div></div>`;
+      const head = `<div class="top"><span class="hold-sb">${stratBadgeHtml(stratOfPreset(h.preset))}</span>${symBadgeHtml(h.sym, h.name || catalogName(h.sym))}<div><div class="nm">${esc(h.name || catalogName(h.sym))}</div><div class="tk">${esc(h.sym)} · 평단 ${money(h.avg, q ? q.currency : (h.cur || 'KRW'))} × ${Number(h.qty).toLocaleString('ko-KR')}주</div></div>`;
       if (!q) {
         html += `<div class="hold">${head}<div style="margin-left:auto" class="sub">시세 불러오는 중…</div></div></div>`;
         return;
@@ -1966,7 +2341,7 @@ function renderReal() {
         <div class="badge ${e.sig.key}"><i></i>${esc(e.sig.badge)}</div>
         <div class="msg">${esc(e.sig.msg)}</div>
         ${e.sig.sub ? `<div class="submsg">${esc(e.sig.sub)}</div>` : ''}
-        ${holdGaugeHtml(h, e, sm.total)}
+        ${holdGaugeHtml(h, e, sm.investV || sm.total)}
         ${priceGaugeHtml(e, h.avg)}
         <div class="grid2" style="margin-top:12px">
           <div class="stat"><div class="k">현재가</div><div class="v num">${money(e.price, cur)}</div><div class="s">20일 변동폭 ${e.atr == null ? '—' : fx(e.atr, cur === 'KRW' ? 0 : 2)}</div></div>
@@ -1979,8 +2354,10 @@ function renderReal() {
           <div class="stat"><div class="k">수수료 반영 예상 손익 ${gb('fee')}</div><div class="v num ${dirCls(e.netPnl)}">${arrow(e.netPnl)} ${signed(e.netPnl, cur === 'KRW' ? 0 : 2)}</div><div class="s">지금 다 팔면 · 전일고가 ${money(e.prevHigh, cur)}</div></div>
         </div>
         <div class="note" style="margin-top:8px">${esc(e.note)}${e.hold != null ? ' · 최대 보유 ' + e.hold + '거래일' : ''}</div>
+        ${ETF_YIELD[h.sym] ? `<div class="hold-y"><b>${esc(etfTagOf(h.sym))}</b> · ${esc(ETF_YIELD[h.sym].line)} <span class="vd-yn">참고 · 변동 가능</span>${(ETF_YIELD[h.sym].kind === 'int' && e.evalV > 0) ? ` · 보유 ${esc(wonMan(e.evalV))} 기준 <b class="num">연 약 ${esc(wonMan(e.evalV * (ETF_YIELD[h.sym].lo + ETF_YIELD[h.sym].hi) / 200))}</b> 참고` : ''}</div>` : ''}
         <div class="acts"><button type="button" class="btn sm" data-act="holdEdit" data-id="${esc(h.id)}">수정</button><button type="button" class="btn sm" data-act="holdSell" data-id="${esc(h.id)}">일부매도</button><button type="button" class="btn sm ghost down" data-act="holdDel" data-id="${esc(h.id)}">전량삭제</button></div>
       </div>`;
+      });
     });
   }
 
@@ -2092,9 +2469,9 @@ function holdSellSave() {
    TAB: PAPER (가상투자 — 1,000만 원 모의투자)
    ===================================================================== */
 function normalizePaper(p) {
-  const base = { cash: 10000000, start: 10000000, pos: {}, trades: [], feeOn: true, createdAt: Date.now() };
+  const base = { cash: 10000000, start: 10000000, pos: {}, trades: [], feeOn: true, createdAt: Date.now(), id: '', name: '' };
   if (!p || typeof p !== 'object') return base;
-  return { cash: isNum(p.cash) ? Number(p.cash) : base.cash, start: isNum(p.start) ? Number(p.start) : base.start, pos: (p.pos && typeof p.pos === 'object') ? p.pos : {}, trades: Array.isArray(p.trades) ? p.trades : [], feeOn: p.feeOn !== false, createdAt: p.createdAt || Date.now() };
+  return { cash: isNum(p.cash) ? Number(p.cash) : base.cash, start: isNum(p.start) ? Number(p.start) : base.start, pos: (p.pos && typeof p.pos === 'object') ? p.pos : {}, trades: Array.isArray(p.trades) ? p.trades : [], feeOn: p.feeOn !== false, createdAt: p.createdAt || Date.now(), id: p.id ? String(p.id) : '', name: p.name ? String(p.name) : '' };
 }
 function fxRate() {
   const k = S.market && S.market.macro && S.market.macro.krw;
@@ -2106,7 +2483,7 @@ function fmtQty(qty) { return Number(qty).toLocaleString('ko-KR', { maximumFract
 function paperTotals() {
   const p = S.paper; let evalKrw = 0, costKrw = 0;
   Object.keys(p.pos).forEach(sym => {
-    const ps = p.pos[sym]; const q = S.quotes[sym];
+    const ps = p.pos[sym]; const q = walQuoteOf(sym);
     const px = q && q.quote && isNum(q.quote.price) ? q.quote.price : ps.avg;
     evalKrw += toKrw(ps.qty * px, ps.cur); costKrw += ps.costKrw;
   });
@@ -2118,9 +2495,9 @@ function paperTotals() {
   const realized = sells.reduce((a, t) => a + t.realizedKrw, 0);
   return { total: total, evalKrw: evalKrw, costKrw: costKrw, pnl: pnl, pnlPct: p.start ? pnl / p.start * 100 : 0, sells: sells.length, wins: wins, winRate: winRate, realized: realized, unreal: evalKrw - costKrw };
 }
-function paperBuy(sym, krwAmount) {
-  const q = S.quotes[sym] || (S.quote && S.quote.symbol === sym ? S.quote : null);
-  if (!q) { toast('시세를 불러오는 중이에요'); return; }
+function paperBuy(sym, krwAmount, silent, exactQty) {
+  const q = walQuoteOf(sym);
+  if (!q) { if (!silent) toast('시세를 불러오는 중이에요'); return false; }
   const p = S.paper, price = q.quote.price, cur = q.currency, mkt = q.market;
   const fxr = fxRate();
   let nativeBudget = cur === 'KRW' ? krwAmount : krwAmount / fxr;
@@ -2128,9 +2505,10 @@ function paperBuy(sym, krwAmount) {
   const unit = price * (1 + feeSide);
   let qty = nativeBudget / unit;
   qty = roundQty(qty, mkt);
-  if (!(qty > 0)) { toast('금액이 너무 작아요'); return; }
+  if (exactQty != null && Number(exactQty) > 0) qty = exactQty;
+  if (!(qty > 0)) { if (!silent) toast('금액이 너무 작아요'); return false; }
   const costNative = qty * price, feeNative = costNative * feeSide, totalKrw = toKrw(costNative + feeNative, cur);
-  if (totalKrw > p.cash + 0.5) { toast('현금이 부족해요 (필요 ' + money(totalKrw, 'KRW') + ')'); return; }
+  if (totalKrw > p.cash + 0.5) { if (!silent) toast('현금이 부족해요 (필요 ' + money(totalKrw, 'KRW') + ')'); return false; }
   p.cash -= totalKrw;
   const old = p.pos[sym];
   if (old) {
@@ -2141,11 +2519,12 @@ function paperBuy(sym, krwAmount) {
     p.pos[sym] = { sym: sym, name: q.name, cur: cur, market: mkt, qty: qty, avg: price, costKrw: totalKrw, openedAt: Date.now() };
   }
   p.trades.unshift({ ts: Date.now(), sym: sym, name: q.name, side: 'buy', qty: qty, price: price, cur: cur, krw: totalKrw, fee: toKrw(feeNative, cur), realizedKrw: null, realizedPct: null });
-  savePaper(); toast(q.name + ' ' + fmtQty(qty) + '주 가상 매수'); render();
+  savePaper(); if (!silent) { toast(q.name + ' ' + fmtQty(qty) + '주 가상 매수'); render(); }
+  return true;
 }
 function paperSell(sym, qty, ratio) {
   const p = S.paper, ps = p.pos[sym]; if (!ps) { toast('이 종목은 보유 중이 아니에요 · 먼저 매수하세요'); return; }
-  const q = S.quotes[sym]; const price = q && q.quote && isNum(q.quote.price) ? q.quote.price : ps.avg;
+  const q = walQuoteOf(sym); const price = q && q.quote && isNum(q.quote.price) ? q.quote.price : ps.avg;
   const cur = ps.cur, mkt = ps.market;
   if (ratio != null) qty = mkt === 'KR' ? Math.floor(ps.qty * ratio) : Math.floor(ps.qty * ratio * 1e4) / 1e4;
   if (ratio === 1) qty = ps.qty;
@@ -2217,21 +2596,102 @@ function paperPick(sym) {
   S.paperSearch = { q: '', res: [], busy: false, seq: 0, timer: null };
   paperEnsureQuote(sym);
   markDirty('invest');
-  if (S.tab === 'invest') renderTab('invest');
+  if (S.tab === 'wallet' || S.tab === 'paper') renderTab(S.tab);
+}
+/* =====================================================================
+   v8.5.0 — 가상투자: 멀티 지갑(지갑 1·2·3…) + 전략 원탭 담기 + 배지/게이지
+   ===================================================================== */
+function paperStratOf(sym) { return isBlendSym(sym) ? 'etf' : 'swing'; }
+function paperBlendSel() { const v = S.paperBlend || S.blend || 'B'; return BLENDS[v] ? v : 'B'; }
+function walletBarHtml() {
+  const ws = S.wallets || []; const w = activeWallet();
+  return `<div class="wallets" role="tablist" aria-label="가상 지갑 선택">${ws.map(function (x) {
+    const on = x.id === S.walletId;
+    return `<button type="button" role="tab" aria-selected="${on ? 'true' : 'false'}" class="wchip${on ? ' on' : ''}" data-act="walletSel" data-id="${esc(x.id)}">${esc(x.name)}</button>`;
+  }).join('')}<button type="button" class="wchip add" data-act="walletNew" aria-label="새 지갑 만들기">＋ 새 지갑</button></div>
+  <div class="wmanage"><span class="wm-cur">${esc(w.name)} · 현금 <b class="num">${money(w.cash, 'KRW')}</b></span><button type="button" class="btn xs" data-act="walletManage">지갑 관리</button></div>`;
+}
+function walletCompareCardHtml() {
+  if ((S.wallets || []).length < 2) return '';
+  const rows = S.wallets.map(function (w) { const t = walletTotalsOf(w); return { id: w.id, name: w.name, total: t.total, pnl: t.pnl, pnlPct: t.pnlPct, active: w.id === S.walletId }; })
+    .sort(function (a, b) { return b.pnlPct - a.pnlPct; });
+  return `<div class="card wcmp" id="walletCompare">
+    <div class="sec-title"><span>🏆 지갑 수익률 비교</span><span class="sp"></span><span class="src">${rows.length}개 지갑</span></div>
+    ${rows.map(function (r, i) {
+      const crown = i === 0 ? '<span class="wc-crown" aria-label="1등">👑</span>' : `<span class="wc-rank num">${i + 1}</span>`;
+      return `<button type="button" class="wc-row${r.active ? ' on' : ''}" data-act="walletSel" data-id="${esc(r.id)}" aria-label="${esc(r.name)} 지갑으로 전환">
+        ${crown}<span class="wc-nm">${esc(r.name)}${r.active ? '<span class="wc-on">사용 중</span>' : ''}</span>
+        <span class="wc-r"><b class="num ${dirCls(r.pnlPct)}">${pctS(r.pnlPct, 2)}</b><span class="wc-t num">${money(r.total, 'KRW')}</span></span></button>`;
+    }).join('')}
+  </div>`;
+}
+function paperStratCardHtml() {
+  const bid = paperBlendSel(), b = BLENDS[bid], top = swingTopOne(), w = activeWallet();
+  return `<div class="card pstrat" id="paperStrat">
+    <div class="sec-title"><span>전략대로 한 번에 가상 담기</span><span class="sp"></span><span class="src">${esc(w.name)} · 현금 ${money(w.cash, 'KRW')}</span></div>
+    <div class="ps-blk etf">
+      <div class="ps-head"><span class="strat-ch etf">🛡 월 1회 ETF</span><span class="ps-sub">${esc(b.name)} · ${esc(b.sub)}</span></div>
+      <div class="pbsel" role="tablist" aria-label="Blend 선택">${BLEND_ORDER.map(function (k) { const lb = String(BLENDS[k].tab).split('·').pop().trim(); return `<button type="button" role="tab" aria-selected="${k === bid ? 'true' : 'false'}" class="pbsel-b${k === bid ? ' on' : ''}" data-act="paperBlendSel" data-v="${k}">${esc(lb)}</button>`; }).join('')}</div>
+      <div class="ps-rows">${(b.rows || []).slice(0, 3).map(function (r) { const m = BLEND_ETFS[r[0]]; return `<span class="ps-chip"><i class="sc-dot t-${m.tone}"></i>${esc(m.short)} <b class="num">${wPctTxt(r[1])}</b></span>`; }).join('')}${(b.rows || []).length > 3 ? `<span class="ps-chip more">외 ${(b.rows || []).length - 3}개</span>` : ''}</div>
+      <button type="button" class="btn primary block" data-act="paperBlendOpen">🛡 ${esc(b.name)} 대로 가상 담기</button>
+    </div>
+    <div class="ps-blk swing">
+      <div class="ps-head"><span class="strat-ch swing">⚡ 단기 스윙</span><span class="ps-sub">오늘 1순위 종목을 바로 가상매수</span></div>
+      ${top ? `<button type="button" class="btn block ps-top" data-act="paperSwingTop"><span class="ps-topn">⚡ 1순위 · ${esc(top.x.name || top.x.symbol)}</span><span class="ps-topg">가상 담기 ›</span></button>` : `<div class="ps-empty">오늘은 1순위 스윙 신호가 없어요 · 기다려 주세요</div>`}
+    </div>
+  </div>`;
+}
+function paperKpiOf(tot) {
+  const p = S.paper; let intLo = 0, intHi = 0;
+  Object.keys(p.pos || {}).forEach(function (sym) { const ps = p.pos[sym]; const q = walQuoteOf(sym); const px = q && q.quote && isNum(q.quote.price) ? Number(q.quote.price) : ps.avg; const ev = toKrw(ps.qty * px, ps.cur); const y = ETF_YIELD[sym]; if (y && y.kind === 'int') { intLo += ev * y.lo / 100; intHi += ev * y.hi / 100; } });
+  const intMid = (intLo + intHi) / 2;
+  return { has: Object.keys(p.pos || {}).length > 0, cost: tot.costKrw, pnl: tot.unreal, pnlPct: tot.costKrw > 0 ? tot.unreal / tot.costKrw * 100 : 0, intMid: intMid, stratLo: tot.evalKrw * 0.08, stratHi: tot.evalKrw * 0.13, investV: tot.evalKrw };
+}
+function paperKpiHtml(tot) {
+  const k = paperKpiOf(tot);
+  if (!k.has) return `<div class="kpi-empty"><span>아직 담은 종목이 없어요 — 위 <b>전략대로 가상 담기</b>로 바로 시작해 보세요</span></div>`;
+  return kpi3Html({ cost: k.cost, pnl: k.pnl, pnlPct: k.pnlPct, intMid: k.intMid, stratLo: k.stratLo, stratHi: k.stratHi, investV: k.investV, mode: 'paper' });
+}
+function paperDonutHtml(tot) {
+  const p = S.paper;
+  const list = Object.keys(p.pos || {}).map(function (sym) {
+    const ps = p.pos[sym]; const q = walQuoteOf(sym);
+    const px = q && q.quote && isNum(q.quote.price) ? Number(q.quote.price) : ps.avg;
+    return { sym: sym, ev: toKrw(ps.qty * px, ps.cur) };
+  });
+  list.push({ sym: '__cash', ev: Math.max(0, p.cash), label: '현금' });
+  const map = {}; const total = Math.max(1, tot.total);
+  list.forEach(function (it) {
+    let key, label, col;
+    if (it.sym === '__cash') { key = 'cash'; label = '현금'; col = '#5E6A7C'; }
+    else { const tag = BLEND_ETFS[it.sym] ? etfTagOf(it.sym) : '개별주'; key = ({ '예금형': 'dep', '안전자산': 'safe', '주식': 'stock', '레버': 'lev', '금': 'gold', '배당': 'div', '개별주': 'single' })[tag] || 'stock'; label = key === 'dep' ? '예금·CD금리' : (key === 'lev' ? '레버리지' : (key === 'single' ? '개별주' : (key === 'gold' ? '금' : (key === 'div' ? '배당' : (key === 'safe' ? '국고채' : '주식'))))); col = DONUT_COL[key]; }
+    const g = map[key] || (map[key] = { key: key, label: label, pct: 0, amt: 0, col: col });
+    g.amt += it.ev; g.pct += it.ev / total * 100;
+  });
+  const groups = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.pct - a.pct; });
+  if (!groups.length) return '';
+  const top = groups[0];
+  return donutHtml(groups, '총 자산', wonMan(tot.total), top.label + ' ' + fx(top.pct, 1) + '%', '가상 지갑 자산 비중 도넛') + allocLegendHtml(groups);
 }
 function renderPaper() {
-  const host = $('#investBody'); if (!host) return;
+  const host = $('#pg-paper'); if (!host) return;
   const p = S.paper;
   const tot = paperTotals();
   const selSym = paperSymOf();
   const q = paperQuoteOf(selSym);
   const cur = q ? q.currency : 'KRW';
   let html = '';
+  html += walletBarHtml();
+  html += walletCompareCardHtml();
+  html += paperStratCardHtml();
   /* summary */
-  html += `<div class="card">
-    <div class="sec-title">총 자산 (가상) <span class="sp"></span><span class="src">초기 ${money(p.start, 'KRW')}</span></div>
+  html += `<div class="card psum">
+    <div class="sec-title">총 자산 <span class="ps-w">${esc(activeWallet().name)}</span> <span class="sp"></span><span class="src">초기 ${money(p.start, 'KRW')}</span></div>
     <div class="big-num num">${money(tot.total, 'KRW')}</div>
+    <div class="kh-split"><span>투자 <b class="num">${money(tot.evalKrw, 'KRW')}</b></span><i>+</i><span>현금 <b class="num">${money(p.cash, 'KRW')}</b></span></div>
     <div class="chg num ${dirCls(tot.pnl)}">${arrow(tot.pnl)} ${signed(tot.pnl, 0)}원 (${pctS(tot.pnlPct, 2)})</div>
+    ${paperKpiHtml(tot)}
+    ${paperDonutHtml(tot)}
     <div class="grid2" style="margin-top:14px">
       <div class="stat"><div class="k">보유 평가손익</div><div class="v num ${dirCls(tot.unreal)}">${arrow(tot.unreal)} ${signed(tot.unreal, 0)}원</div></div>
       <div class="stat"><div class="k">누적 실현손익</div><div class="v num ${dirCls(tot.realized)}">${arrow(tot.realized)} ${signed(tot.realized, 0)}원</div></div>
@@ -2244,11 +2704,11 @@ function renderPaper() {
   html += `<div class="card psearch-card">
     <div class="sec-title"><span>가상투자 종목 검색</span><span class="sp"></span><span class="src nw">차트와 따로 움직여요</span></div>
     <div class="psearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input class="input pinput" id="paperSearch" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="종목명·코드 검색" aria-label="가상투자 종목 검색 (예: 삼성, 현대차, 035720)" value="${esc(S.paperSearch.q || '')}"></div>
+      <input class="input pinput" id="paperSearch" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="종목명·코드·초성 검색" aria-label="가상투자 종목 검색 (예: ㅅㅅ, 삼성, 035720)" value="${esc(S.paperSearch.q || '')}"></div>
     <div id="paperSug"></div>
   </div>`;
 
-  /* ② 선택 종목 주문창 — 매수(빨강) / 매도(파랑) 큰 글씨 버튼 */
+  /* ② 선택 종목 주문창 */
   if (!q) {
     html += `<div class="card order-card" id="paperOrder"><div class="ord-nm">${esc(catalogName(selSym) || selSym)}</div><div class="sub">시세를 불러오는 중이에요…</div></div>`;
   } else {
@@ -2258,7 +2718,7 @@ function renderPaper() {
     html += `<div class="card order-card" id="paperOrder">
       <div class="ord-head">
         ${symBadgeHtml(selSym, q.name)}
-        <div class="ord-l"><div class="ord-nm">${esc(q.name)}</div><div class="ord-tk">${esc(q.ticker || selSym)}</div></div>
+        <div class="ord-l"><div class="ord-nm">${esc(q.name)}</div><div class="ord-tk">${esc(q.ticker || selSym)} · ${stratBadgeHtml(paperStratOf(selSym))}</div></div>
         <div class="ord-r"><div class="ord-px num ${dirCls(chgPct)}">${money(price, cur)}</div><div class="ord-chg num ${dirCls(chgPct)}">${chgPct != null ? arrow(chgPct) + ' ' + pctS(chgPct, 2) : ''}</div></div>
       </div>
       <div class="field" style="margin:12px 0 6px"><label for="paperAmt">매수 금액 (원)</label>
@@ -2281,22 +2741,44 @@ function renderPaper() {
     </div>`;
   }
 
-  /* ③ 보유 종목 — 행 탭 → 주문창 전환, 매도 버튼(파랑) */
+  /* ③ 보유 종목 — 전략 배지 + 게이지(스윙: 손절←평단→목표 / ETF: 목표 비중) */
   const syms = Object.keys(p.pos);
-  html += `<div class="card"><div class="sec-title"><span>보유 종목</span><span class="sp"></span><span class="src">${syms.length}개</span></div>`;
-  if (!syms.length) html += `<div class="empty" style="padding:16px 0">아직 가상으로 산 종목이 없어요.<div class="note" style="margin-top:6px">위에서 종목을 검색해 [매수]를 눌러 보세요.</div></div>`;
+  html += `<div class="card ppos-card"><div class="sec-title"><span>보유 종목</span><span class="sp"></span><span class="src">${syms.length}개</span></div>`;
+  if (!syms.length) html += `<div class="empty" style="padding:16px 0">아직 가상으로 산 종목이 없어요.<div class="note" style="margin-top:6px">위의 <b>전략대로 한 번에 가상 담기</b>를 누르거나, 종목을 검색해 [매수]를 눌러 보세요.</div></div>`;
   syms.forEach(sym => {
-    const ps = p.pos[sym], qq = S.quotes[sym];
-    const px = qq && qq.quote && isNum(qq.quote.price) ? qq.quote.price : ps.avg;
+    const ps = p.pos[sym], qq = walQuoteOf(sym) || S.quotes[sym];
+    const px = qq && qq.quote && isNum(qq.quote.price) ? Number(qq.quote.price) : ps.avg;
     const val = toKrw(ps.qty * px, ps.cur), pnlPct = (px / ps.avg - 1) * 100;
     const pnlKrw = toKrw(ps.qty * (px - ps.avg), ps.cur);
-    html += `<div class="pos${sym === selSym ? ' on' : ''}">
-      <button type="button" class="pos-main" data-act="paperPick" data-sym="${esc(sym)}" aria-label="${esc(ps.name || catalogName(sym))} 주문창 열기">
-        ${symBadgeHtml(sym, ps.name || catalogName(sym))}
-        <span class="pos-i"><span class="n">${esc(ps.name || catalogName(sym))}</span><span class="l">${fmtQty(ps.qty)}주 · 평단 ${money(ps.avg, ps.cur)}</span></span>
-        <span class="pos-r"><span class="a num ${dirCls(pnlKrw)}">${arrow(pnlKrw)} ${signed(pnlKrw, 0)}원</span><span class="b num ${dirCls(pnlKrw)}">${pctS(pnlPct, 2)}</span></span>
-      </button>
-      <button type="button" class="pbtn-sell" data-act="paperSellAll" data-sym="${esc(sym)}" aria-label="${esc(ps.name || catalogName(sym))} 가상 매도">매도</button>
+    const strat = paperStratOf(sym);
+    let gauge = '';
+    if (qq && qq.quote && isNum(qq.quote.price)) {
+      if (strat === 'etf') gauge = holdGaugeHtml({ sym: sym, name: ps.name }, { evalV: val }, tot.total);
+      else {
+        try {
+          const e = evalHolding({ sym: sym, avg: ps.avg, qty: ps.qty, preset: 'v6r', stage: 1 }, qq);
+          if (e.ok && e.stop != null && e.target != null) gauge = priceGaugeHtml(e, ps.avg);
+          else {
+            const v = verdictFor(sym);
+            if (v && v.hasSignal && isNum(v.stop) && isNum(v.target)) {
+              const el = { ok: true, stop: v.stop, target: v.target, price: px, cur: (qq && qq.currency) || 'KRW' };
+              const gm = priceGaugeModel(el, ps.avg);
+              if (gm) gauge = priceGaugeHtml(el, ps.avg);
+            }
+          }
+        } catch (x) { }
+      }
+    }
+    html += `<div class="pos-wrap${sym === selSym ? ' on' : ''}">
+      <div class="pos">
+        <button type="button" class="pos-main" data-act="paperPick" data-sym="${esc(sym)}" aria-label="${esc(ps.name || catalogName(sym))} 주문창 열기">
+          ${symBadgeHtml(sym, ps.name || catalogName(sym))}
+          <span class="pos-i"><span class="n"><span class="pos-nm">${esc(isBlendSym(sym) ? etfShortName(sym, ps.name || catalogName(sym)) : (ps.name || catalogName(sym)))}</span>${stratBadgeHtml(strat)}</span><span class="l">${fmtQty(ps.qty)}주 · 평단 ${money(ps.avg, ps.cur)}</span></span>
+          <span class="pos-r"><span class="a num ${dirCls(pnlKrw)}">${arrow(pnlKrw)} ${signed(pnlKrw, 0)}원</span><span class="b num ${dirCls(pnlKrw)}">${pctS(pnlPct, 2)}</span></span>
+        </button>
+        <button type="button" class="pbtn-sell" data-act="paperSellAll" data-sym="${esc(sym)}" aria-label="${esc(ps.name || catalogName(sym))} 가상 매도">매도</button>
+      </div>
+      ${gauge ? `<div class="pos-g">${gauge}</div>` : ''}
     </div>`;
   });
   html += `</div>`;
@@ -2313,7 +2795,7 @@ function renderPaper() {
   });
   html += `</div>`;
 
-  html += `<div class="card tight"><button type="button" class="btn ghost block down" data-act="paperReset">가상 자금 초기화 (1,000만 원)</button><div class="note" style="margin-top:8px">가상 거래는 실제 돈이 들지 않아요. 수익률·승률은 연습 기록일 뿐 투자 성과가 아닙니다.</div></div>`;
+  html += `<div class="card tight"><button type="button" class="btn ghost block down" data-act="paperReset">${esc(activeWallet().name)} 가상 자금 초기화 (1,000만 원)</button><div class="note" style="margin-top:8px">가상 거래는 실제 돈이 들지 않아요. 수익률·승률은 연습 기록일 뿐 투자 성과가 아닙니다.</div></div>`;
   host.innerHTML = html;
   updatePaperSum();
   renderPaperSug();
@@ -2321,6 +2803,180 @@ function renderPaper() {
   const si = $('#paperSearch');
   if (si) si.addEventListener('input', onPaperSearchInput);
 }
+
+/* ---------- v8.5.0 전략대로 원탭 가상 담기 (Blend 일괄 · 스윙 1순위 · 5초 되돌리기) ---------- */
+function paperBlendPlan(blendId, amt, wallet) {
+  const b = BLENDS[blendId] || BLENDS.B;
+  const w = wallet || activeWallet();
+  const feeOn = w.feeOn !== false;
+  const budget = Math.max(0, Math.floor(Number(amt) || 0));
+  const feeSide = feeOn ? FEE_SIDE.KR : 0;
+  const rows = (b.rows || []).map(function (r) {
+    const sym = r[0], wt = Number(r[1]) || 0, m = BLEND_ETFS[sym] || {};
+    const q = walQuoteOf(sym);
+    const px = (q && q.quote && isNum(q.quote.price)) ? Number(q.quote.price) : (Number(m.px) || 0);
+    const alloc = budget * wt / 100;
+    const qty = px > 0 ? Math.floor(alloc / px + 1e-9) : 0;
+    const gross = qty * px, fee = gross * feeSide, total = gross + fee;
+    return { sym: sym, name: m.nm || sym, w: wt, px: px, qty: qty, alloc: alloc, gross: gross, fee: fee, total: total, short: qty <= 0, tag: etfTagOf(sym), y: ETF_YIELD[sym] || null };
+  });
+  let total = 0, gross = 0, fee = 0;
+  rows.forEach(function (x) { total += x.total; gross += x.gross; fee += x.fee; });
+  return { blend: b, amt: budget, rows: rows, total: total, gross: gross, fee: fee, left: budget - total, short: total > w.cash + 0.5, shortAmt: Math.max(0, total - w.cash), zero: rows.filter(function (x) { return x.qty <= 0; }).length, cash: w.cash };
+}
+function paperBlendRowsHtml(pl) {
+  return pl.rows.map(function (r) {
+    return `<div class="pbl-row"><span class="pbl-nm">${esc(r.name)}<small>${esc(r.tag)} · ${wPctTxt(r.w)}${r.y ? ' · ' + esc(r.y.short) : ''}</small></span><b class="num">${r.qty}주</b><span class="pbl-a num">${money(r.total, 'KRW')}</span></div>`;
+  }).join('');
+}
+function paperBlendSumHtml(pl) {
+  return `<div class="bc-kv">
+      <div class="kv"><span>총 매수 금액 <small>수수료 포함</small></span><b class="num">${money(pl.total, 'KRW')}</b></div>
+      <div class="kv"><span>남는 현금</span><b class="num ${pl.short ? 'down' : ''}">${pl.short ? '−' + money(pl.shortAmt, 'KRW') + ' 부족' : money(Math.max(0, pl.cash - pl.total), 'KRW')}</b></div>
+    </div>${pl.zero ? `<div class="bc-warn">1주 값보다 작은 ETF가 ${pl.zero}개 있어요 — 금액을 키우면 담겨요.</div>` : ''}${pl.short ? `<div class="ap-warn">가상 현금이 ${money(pl.shortAmt, 'KRW')} 부족해요 — 금액을 줄여 주세요.</div>` : ''}`;
+}
+function openPaperBlendSheet(blendId, amtOverride) {
+  const bid = BLENDS[blendId] ? blendId : paperBlendSel();
+  const w = activeWallet();
+  const amt = (amtOverride != null && isNum(amtOverride) && Number(amtOverride) > 0) ? Math.floor(Number(amtOverride)) : Math.max(0, Math.floor(w.cash));
+  const pl = paperBlendPlan(bid, amt, w);
+  const chips = [[5000000, '500만'], [10000000, '1,000만'], [Math.max(0, Math.floor(w.cash)), '전액']];
+  openSheet(`<div class="head"><div class="t">🛡 ${esc(pl.blend.name)} 대로 가상 담기</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
+    <div class="sub" style="margin-bottom:10px">${esc(w.name)} · 가상 현금 <b>${money(w.cash, 'KRW')}</b> — ${esc(pl.blend.name)} 비중 그대로 ETF를 한 번에 담아요.</div>
+    <input type="hidden" id="pbBlendId" value="${esc(bid)}">
+    <div class="field"><label for="pbBlendAmt">담을 금액 (원)</label><input class="input num" id="pbBlendAmt" type="text" inputmode="numeric" autocomplete="off" value="${nf(amt, 0)}"></div>
+    <div class="qrow" style="margin-bottom:10px">${chips.map(function (c) { return `<button type="button" class="qbt" data-act="paperBlendQuick" data-v="${c[0]}">${c[1]}</button>`; }).join('')}</div>
+    <div id="pbBlendBody" class="pbl-list">${paperBlendRowsHtml(pl)}</div>
+    <div id="pbBlendSum">${paperBlendSumHtml(pl)}</div>
+    <button type="button" class="tbtn buy block" id="pbBlendGo" data-act="paperBlendConfirm"${(pl.short || pl.total <= 0) ? ' disabled' : ''}>이대로 가상 담기${pl.short ? ' (현금 부족)' : ''}</button>
+    <div class="note" style="margin-top:8px">가상 거래라 실제 돈이 들지 않아요 · 반영 직후 5초 동안 되돌릴 수 있어요 · 수수료 반영 · 참고 수익률은 변동 가능</div>`);
+}
+function updatePaperBlendSheet() {
+  const el = $('#pbBlendAmt'); if (!el) return;
+  const idEl = $('#pbBlendId');
+  const bid = (idEl && BLENDS[idEl.value]) ? idEl.value : paperBlendSel();
+  const amt = parseNumInput(el.value);
+  const pl = paperBlendPlan(bid, amt, activeWallet());
+  const body = $('#pbBlendBody'); if (body) body.innerHTML = paperBlendRowsHtml(pl);
+  const sum = $('#pbBlendSum'); if (sum) sum.innerHTML = paperBlendSumHtml(pl);
+  const btn = $('#pbBlendGo');
+  if (btn) { const dis = pl.short || pl.total <= 0; btn.disabled = dis; btn.textContent = '이대로 가상 담기' + (pl.short ? ' (현금 부족)' : ''); }
+}
+function paperBlendQuick(v) {
+  const el = $('#pbBlendAmt'); if (!el) return;
+  el.value = nf(Math.max(0, Math.floor(Number(v) || 0)), 0);
+  updatePaperBlendSheet();
+}
+function paperBlendConfirm() {
+  const el = $('#pbBlendAmt'); const idEl = $('#pbBlendId');
+  const bid = (idEl && BLENDS[idEl.value]) ? idEl.value : paperBlendSel();
+  const amt = el ? parseNumInput(el.value) : 0;
+  const w = activeWallet();
+  const pl = paperBlendPlan(bid, amt, w);
+  if (pl.total <= 0) { toast('담을 금액이 너무 작아요'); return false; }
+  if (pl.total > w.cash + 0.5) { toast('가상 현금이 부족해요 · 금액을 줄여 주세요'); return false; }
+  const snap = { walletId: w.id, snap: JSON.parse(JSON.stringify(w)) };
+  let n = 0;
+  pl.rows.forEach(function (r) { if (r.qty > 0) { if (paperBuy(r.sym, r.total, true, r.qty)) n++; } });
+  S.lastPaperUndo = snap;
+  closeSheet();
+  markDirty('invest');
+  render();
+  toast(w.name + '에 ' + pl.blend.name + ' ' + n + '종목을 담았어요', { act: 'paperUndo', label: '되돌리기', dur: 5000 });
+  return true;
+}
+function paperSwingTopGo() {
+  const top = swingTopOne();
+  if (!top || !top.x || !top.x.symbol) { toast('오늘은 1순위 스윙 신호가 없어요'); return; }
+  S.invSeg = 'paper';
+  const sym = top.x.symbol;
+  try { ensureQuote(sym); } catch (e) { }
+  openPaperBuySheet(sym, '⚡ 단기 스윙 1순위');
+}
+function paperUndo() {
+  const sp = S.lastPaperUndo; if (!sp) return;
+  const w = (S.wallets || []).find(function (x) { return x.id === sp.walletId; }) || activeWallet();
+  const n = normalizePaper(sp.snap);
+  w.cash = n.cash; w.start = n.start; w.pos = n.pos; w.trades = n.trades; w.feeOn = n.feeOn;
+  S.lastPaperUndo = null;
+  if (S.walletId === w.id) S.paper = w;
+  savePaper();
+  markDirty('invest');
+  try { const el = $('#toast'); if (el) { el.className = 'toast'; el.textContent = ''; } } catch (e) { }
+  render();
+  toast('가상 매수를 되돌렸어요');
+}
+
+/* ---------- v8.5.0 멀티 지갑 시트 (새 지갑 · 관리 · 이름 · 초기화 · 삭제) ---------- */
+function walletNewSheet() {
+  if ((S.wallets || []).length >= WAL_MAX) { toast('가상 지갑은 최대 ' + WAL_MAX + '개까지 만들 수 있어요'); return; }
+  const nm = walletNextName();
+  openSheet(`<div class="head"><div class="t">＋ 새 가상 지갑</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
+    <div class="sub" style="margin-bottom:10px">지갑마다 현금·보유·거래 내역이 따로따로 쌓여요. 전략을 바꿔 동시에 비교해 보세요.</div>
+    <div class="field"><label for="walName">지갑 이름</label><input class="input" id="walName" type="text" autocomplete="off" maxlength="16" value="${esc(nm)}"></div>
+    <div class="field"><label for="walCash">시작 현금 (원)</label><input class="input num" id="walCash" type="text" inputmode="numeric" autocomplete="off" value="10,000,000"></div>
+    <div class="qrow" style="margin-bottom:12px">
+      <button type="button" class="qbt" data-act="walCashQuick" data-v="5000000">500만</button>
+      <button type="button" class="qbt" data-act="walCashQuick" data-v="10000000">1,000만</button>
+      <button type="button" class="qbt" data-act="walCashQuick" data-v="30000000">3,000만</button>
+    </div>
+    <div class="sec-title">빠른 시작 템플릿</div>
+    <div class="wtpl">
+      <button type="button" class="wtpl-b" data-act="walletTpl" data-v="B"><span class="wt-ic" aria-hidden="true">🛡</span><span class="wt-t"><b>Blend-B 대로 바로 시작</b><small>ISA 균형 + 소량레버 · 6개 ETF 일괄 담기</small></span><span class="wt-go" aria-hidden="true">›</span></button>
+      <button type="button" class="wtpl-b" data-act="walletTpl" data-v="A"><span class="wt-ic" aria-hidden="true">🛡</span><span class="wt-t"><b>Blend-A 대로 바로 시작</b><small>연금 공용 무레버 · 3개 ETF 일괄 담기</small></span><span class="wt-go" aria-hidden="true">›</span></button>
+      <button type="button" class="wtpl-b" data-act="walletTpl" data-v="C"><span class="wt-ic" aria-hidden="true">🛡</span><span class="wt-t"><b>Blend-C 대로 바로 시작</b><small>초방어 방치형 · 5개 ETF 일괄 담기</small></span><span class="wt-go" aria-hidden="true">›</span></button>
+      <button type="button" class="wtpl-b" data-act="walletTpl" data-v="swing"><span class="wt-ic" aria-hidden="true">⚡</span><span class="wt-t"><b>단기 스윙 1순위로 시작</b><small>오늘 1순위 신호를 바로 가상매수</small></span><span class="wt-go" aria-hidden="true">›</span></button>
+      <button type="button" class="wtpl-b" data-act="walletTpl" data-v="empty"><span class="wt-ic" aria-hidden="true">💵</span><span class="wt-t"><b>빈 지갑 (현금만)</b><small>직접 검색해서 담아요</small></span><span class="wt-go" aria-hidden="true">›</span></button>
+    </div>`);
+}
+function walletManageSheet() {
+  const w = activeWallet();
+  openSheet(`<div class="head"><div class="t">지갑 관리 · ${esc(w.name)}</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
+    <div class="sub" style="margin-bottom:10px">현금 ${money(w.cash, 'KRW')} · 보유 ${Object.keys(w.pos || {}).length}종목 · 거래 ${(w.trades || []).length}건</div>
+    <div class="field"><label for="walName">지갑 이름 바꾸기</label><input class="input" id="walName" type="text" autocomplete="off" maxlength="16" value="${esc(w.name)}"></div>
+    <button type="button" class="btn primary block" data-act="walletRenameSave">이름 저장</button>
+    <div class="row" style="margin-top:12px">
+      <button type="button" class="btn sm" style="flex:1" data-act="walletResetSheet">이 지갑만 초기화</button>
+      <button type="button" class="btn sm ghost down" style="flex:1" data-act="walletDelSheet">이 지갑 삭제</button>
+    </div>
+    <div class="note" style="margin-top:8px">지갑은 최소 1개가 남아야 해요 · 삭제하면 되돌릴 수 없어요.</div>`);
+}
+function walletRenameSave() {
+  const el = $('#walName'); const w = activeWallet();
+  const nm = String((el && el.value) || '').trim().slice(0, 16);
+  if (!nm) { toast('지갑 이름을 입력해 주세요'); return; }
+  w.name = nm; savePaper(); closeSheet(); markDirty('invest'); render();
+  toast('지갑 이름을 ‘' + nm + '’으로 바꿨어요');
+}
+function walletResetSheet() {
+  const w = activeWallet();
+  openSheet(`<div class="head"><div class="t">${esc(w.name)}만 초기화</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
+    <div class="sub" style="margin-bottom:14px"><b>${esc(w.name)}</b>의 보유 종목·거래 내역을 지우고 현금을 <b>1,000만 원</b>으로 되돌릴까요? 다른 지갑은 그대로예요.</div>
+    <div class="row"><button type="button" class="btn" style="flex:1" data-act="closeSheet">취소</button><button type="button" class="btn down" style="flex:1" data-act="walletResetYes">초기화</button></div>`);
+}
+function walletResetYes() {
+  const w = activeWallet(); const n = normalizePaper(null);
+  w.cash = n.cash; w.start = n.start; w.pos = {}; w.trades = []; w.feeOn = n.feeOn; w.createdAt = Date.now();
+  S.paper = w; savePaper(); closeSheet(); markDirty('invest'); render();
+  toast(w.name + '을 1,000만 원으로 초기화했어요');
+}
+function walletDelSheet() {
+  const w = activeWallet();
+  if ((S.wallets || []).length <= 1) { toast('지갑은 최소 1개는 남아야 해요'); return; }
+  openSheet(`<div class="head"><div class="t">${esc(w.name)} 삭제</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
+    <div class="sub" style="margin-bottom:14px"><b>${esc(w.name)}</b>을 지울까요? 이 지갑의 보유·거래 내역이 모두 사라지고 되돌릴 수 없어요.</div>
+    <div class="row"><button type="button" class="btn" style="flex:1" data-act="closeSheet">취소</button><button type="button" class="btn down" style="flex:1" data-act="walletDelYes">삭제</button></div>`);
+}
+function walletDelYes() {
+  if ((S.wallets || []).length <= 1) { closeSheet(); toast('지갑은 최소 1개는 남아야 해요'); return; }
+  const id = S.walletId;
+  S.wallets = S.wallets.filter(function (x) { return x.id !== id; });
+  S.walletId = S.wallets[0].id; S.paper = S.wallets[0]; savePaper();
+  closeSheet(); markDirty('invest'); render();
+  toast('지갑을 삭제했어요');
+}
+function walCashQuick(v) { const el = $('#walCash'); if (el) el.value = nf(Math.max(0, Math.floor(Number(v) || 0)), 0); }
+
 function paperInputKrw() {
   const el = $('#paperAmt'); const v = el ? parseNumInput(el.value) : 0;
   return isFinite(v) && v > 0 ? v : 0;
@@ -2619,6 +3275,7 @@ function blendRowsHtml() {
       <span class="brow-main">
         <span class="brow-l1"><span class="brow-nm">${esc(r.m.nm)}</span><span class="brow-amt num">${esc(wonMan(r.alloc))}</span></span>
         <span class="brow-l2"><span class="brow-w num">${esc(r.m.code)} · ${esc(wPctTxt(r.w))} · <b>${r.qty}주</b></span><span class="brow-px num">1주 ${nf(r.px, 0)}원</span></span>
+        ${(ETF_YIELD[r.sym] || ETF_COST[r.sym]) ? `<span class="brow-l3 num">${ETF_YIELD[r.sym] ? `${esc(ETF_YIELD[r.sym].short)} 참고` : ''}${(ETF_YIELD[r.sym] && ETF_COST[r.sym]) ? ' · ' : ''}${ETF_COST[r.sym] ? `실부담 ${esc(ETF_COST[r.sym].ter)}` : ''}</span>` : ''}
       </span>
       <span class="brow-go" aria-hidden="true">›</span>
     </button>`;
@@ -2634,7 +3291,18 @@ function blendFootHtml() {
     <div class="bc-kv">
       <div class="kv"><span>예상 매수 금액 <small>주수 × 현재가</small></span><b class="num">${nf(sm.cost, 0)}원</b></div>
       <div class="kv"><span>예상 잔여 현금</span><b class="num">${nf(sm.cash, 0)}원</b></div>
-    </div>${sm.zero ? `<div class="bc-warn">1주 가격보다 적은 칸이 ${sm.zero}개 있어요 — 금액을 키우면 담겨요.</div>` : ''}`;
+      <div class="kv"><span>예상 연 이자·분배금 <small>예금·채권·배당 참고</small></span><b class="num up">약 ${nf(etfYieldSummary(blendOf(), blendAmtSafe()).mid, 0)}원</b></div>
+    </div>${sm.zero ? `<div class="bc-warn">1주 가격보다 적은 칸이 ${sm.zero}개 있어요 — 금액을 키우면 담겨요.</div>` : ''}
+    <div class="note" style="margin-top:4px">수익률은 참고 추정치예요 — CD금리 연 3.0~3.2%(CD91일 연동) · 국고채 2.8~3.3% · 배당 4~5% · 변동 가능 · 세전.</div>
+    ${blendCostTipHtml(blendOf())}`;
+}
+function blendCostTipHtml(b) {
+  const tips = ((b && b.rows) || []).filter(function (r) { return ETF_COST[r[0]]; }).map(function (r) {
+    const m = BLEND_ETFS[r[0]], c = ETF_COST[r[0]];
+    return `<div class="cost-i"><span class="ci-n">${esc(m.short)}</span><span class="ci-a num">${esc(c.ter)} → <b>${esc(c.altTer)}</b></span><span class="ci-alt">${esc(c.alt)}${c.tip ? ' · ' + esc(c.tip) : ''}</span></div>`;
+  }).join('');
+  if (!tips) return '';
+  return `<div class="cost-tip"><div class="cost-h">💡 비용 절감 팁 — 최저비용 대체 (2026-12-24 공시 · 참고)</div>${tips}</div>`;
 }
 function blendCalcInnerHtml() {
   const amt = blendAmtSafe();
@@ -2654,10 +3322,13 @@ function blendCalcInnerHtml() {
     <div id="blendCalcBody">${blendRowsHtml()}</div>
     <div id="blendCalcFoot">${blendFootHtml()}</div>
     <div class="bc-acts">
-      <button type="button" class="btn primary bc-add" data-act="blendAddReal">내 투자에 담기</button>
-      <button type="button" class="btn bc-copy" data-act="blendCopy">복사</button>
+      <button type="button" class="btn primary bc-add" data-act="blendAddReal">🛡 내 지갑에 담기</button>
+      <button type="button" class="btn bc-paper" data-act="blendAddPaper">🧪 가상 지갑에 담기</button>
     </div>
-    <button type="button" class="bc-difflink" data-act="diffView">보유 종목과 비교한 리밸런싱 주문서 보기 ›</button>
+    <div class="bc-acts2">
+      <button type="button" class="btn sm bc-copy" data-act="blendCopy">배분표 복사</button>
+      <button type="button" class="btn sm bc-difflink2" data-act="diffView">리밸런싱 주문서 보기 ›</button>
+    </div>
   </div>`;
 }
 /* ---------- 📊 13612W 모멘텀 (번들 0.00초 → 실시간 자동 갱신) ---------- */
@@ -2759,16 +3430,222 @@ function blendDetailsInnerHtml() {
         <button type="button" class="${S.vseg === 'guide' ? 'on' : ''}" data-act="vseg" data-v="guide">쉬운 가이드</button>
       </div>${S.vseg === 'bt' ? verifyBacktestHtml() : (S.vseg === 'market' ? verifyMarketHtml() : verifyGuideHtml())}</div></details>`;
 }
+function stgIntroEtfHtml() {
+  const b = BLENDS.B, dm = blendDefenseModel(b), md = etfModeText();
+  return `<div class="card stg-intro etf" id="stgIntroEtf">
+    <div class="si-top"><span class="strat-ch etf big">🛡 월 1회 ETF</span><span class="si-role">주력</span></div>
+    <div class="si-lead">예금·국채·나스닥·금·배당 ETF 6개를 <b>한 달에 한 번</b>만 갈아타요.</div>
+    <div class="si-grid">
+      <div class="si-cell"><span class="si-k">한 줄 원리</span><b>매월 마지막 거래일 종가에 모멘텀(13612W)을 다시 계산해 비중을 그대로 맞춰요</b></div>
+      <div class="si-cell"><span class="si-k">지금 모드</span><b class="num">${esc(md.txt)} · 예금형 ${fx(dm.defP, 1)}%</b></div>
+      <div class="si-cell"><span class="si-k">월 거래 횟수</span><b class="num">월 1.4회 · 15분</b></div>
+      <div class="si-cell"><span class="si-k">위험</span><b>최대 낙폭 −23.3% · 2015~2026 실측 · 과거 성적이 미래를 보장하지 않아요</b></div>
+    </div>
+    <div class="si-easy"><b>CD금리</b> = 하루만 맡겨도 이자가 붙는 예금 같은 ETF(459580) · <b>국고채</b> = 나라가 이자를 주는 안전한 10년 만기 채권 ETF(148070). 지금은 둘을 합쳐 ${fx(dm.defP, 1)}%라 예금 비중이 큰 게 정상이에요.</div>
+  </div>`;
+}
+function stgIntroSwingHtml() {
+  return `<div class="card stg-intro swing" id="stgIntroSwing">
+    <div class="si-top"><span class="strat-ch swing big">⚡ 단기 스윙</span><span class="si-role">보조</span></div>
+    <div class="si-lead">며칠에서 2주 안에 짧게 사고파는 개별주 신호예요.</div>
+    <div class="si-grid">
+      <div class="si-cell"><span class="si-k">한 줄 원리</span><b>공포 구간에서만 3번 나눠 사서 평단 +0.5×하루 변동폭에 파는 단기 매매</b></div>
+      <div class="si-cell"><span class="si-k">월 거래 횟수</span><b>신호가 뜰 때만 · 보통 한 달에 몇 번</b></div>
+      <div class="si-cell"><span class="si-k">위험</span><b>짧게 사고팜 · 손절을 지키지 않으면 크게 잃을 수 있어요</b></div>
+      <div class="si-cell"><span class="si-k">정직 라벨</span><b>실제 계좌 기준 최근 성적 주의 — 지난 성적이 앞으로 수익을 보장하지 않아요</b></div>
+    </div>
+    <div class="si-easy">셋 다 약할 때는 <b>CD금리</b>(예금 같은 ETF)로 피해요 · 1순위 초안전 급락줍기 · 2순위 꾸준한 분산 매매 · 3순위 강한 시장 갈아타기</div>
+  </div>`;
+}
+function blendDetailsEtfHtml() {
+  return `<details class="card stg-det" id="stg-blend"><summary>자세히 보기 — ${esc(blendOf().name)} 구성 · 원형 VAA/BAA는 왜 안 되나</summary>
+      <div class="stg-in">${blendHowHtml(blendOf())}</div></details>
+    <details class="card stg-det" id="stg-tax"><summary>자세히 보기 — 절세 팁 · ISA · 한계</summary>
+      <div class="stg-in">${blendTaxHtml()}${krCaveatsHtml()}</div></details>
+    <details class="card stg-det" id="stg-guide"><summary>자세히 보기 — 백테스트 · 시장심리 · 쉬운 가이드</summary>
+      <div class="stg-in"><div class="seg" role="tablist">
+        <button type="button" class="${S.vseg === 'bt' ? 'on' : ''}" data-act="vseg" data-v="bt">백테스트</button>
+        <button type="button" class="${S.vseg === 'market' ? 'on' : ''}" data-act="vseg" data-v="market">시장심리</button>
+        <button type="button" class="${S.vseg === 'guide' ? 'on' : ''}" data-act="vseg" data-v="guide">쉬운 가이드</button>
+      </div>${S.vseg === 'bt' ? verifyBacktestHtml() : (S.vseg === 'market' ? verifyMarketHtml() : verifyGuideHtml())}</div></details>`;
+}
+function blendDetailsSwingHtml() {
+  return `<details class="card stg-det" id="stg-surv"><summary>자세히 보기 — 살아남은 비기 vs 버린 속설</summary>
+      <div class="stg-in">${krSurvivorsHtml()}</div></details>
+    <details class="card stg-det" id="stg-tax"><summary>자세히 보기 — 세금 · 한계</summary>
+      <div class="stg-in">${krTaxHtml()}${krCaveatsHtml()}</div></details>
+    <details class="card stg-det" id="stg-guide"><summary>자세히 보기 — 백테스트 · 시장심리 · 쉬운 가이드</summary>
+      <div class="stg-in"><div class="seg" role="tablist">
+        <button type="button" class="${S.vseg === 'bt' ? 'on' : ''}" data-act="vseg" data-v="bt">백테스트</button>
+        <button type="button" class="${S.vseg === 'market' ? 'on' : ''}" data-act="vseg" data-v="market">시장심리</button>
+        <button type="button" class="${S.vseg === 'guide' ? 'on' : ''}" data-act="vseg" data-v="guide">쉬운 가이드</button>
+      </div>${S.vseg === 'bt' ? verifyBacktestHtml() : (S.vseg === 'market' ? verifyMarketHtml() : verifyGuideHtml())}</div></details>`;
+}
+function stgSubGo(v) {
+  const seg = S.stgSeg === 'swing' ? 'swing' : 'etf';
+  if (seg === 'etf' && ['sum', 'calc', 'perf', 'cost'].indexOf(v) >= 0) S.stgSub.etf = v;
+  if (seg === 'swing' && ['how', 'perf', 'warn'].indexOf(v) >= 0) S.stgSub.swing = v;
+  markDirty('strategy'); if (S.tab === 'strategy') renderTab('strategy');
+}
+/* ---------- 🛡 ETF · 요약 ---------- */
+function stgEtfSumHtml() {
+  const b = blendOf(), dm = blendDefenseModel(b), md = etfModeText(), rb = rebalInfo();
+  return `<div id="stgSumBody" class="stg-pane">
+    ${blendSegHtml()}
+    <div id="blendSummary">${blendSummaryHtml()}</div>
+    <div class="card stg-easy3" id="stgEasy3">
+      <div class="sec-title">쉬운 3줄 원리</div>
+      <div class="se3"><b>1</b><span>매월 마지막 거래일(<b>${esc(rb.md)} ${esc(rb.dow)}</b>) 종가에 모멘텀을 다시 계산해 <b>6개 ETF 비중</b>을 정해요.</span></div>
+      <div class="se3"><b>2</b><span>최근 잘 오른 ETF는 담고, 안 오르는 건 <b>CD금리(예금)</b>로 피해요. 지금은 <b>${esc(md.txt)} · 예금형 ${fx(dm.defP, 1)}%</b>.</span></div>
+      <div class="se3"><b>3</b><span>한 달에 한 번 15분이면 끝 — 나머지 날은 건드리지 않아요. 월 거래 <b>${b.trades.toFixed(1)}회</b>.</span></div>
+      <div class="si-easy"><b>CD금리</b> = 하루만 맡겨도 이자가 붙는 예금 같은 ETF(459580) · <b>국고채</b> = 나라가 이자를 주는 안전한 10년 만기 채권 ETF(148070)</div>
+    </div>
+    ${stgIntroEtfHtml()}
+  </div>`;
+}
+/* ---------- 🛡 ETF · 계산기 ---------- */
+function stgEtfCalcHtml() {
+  return `<div class="stg-pane">
+    <div id="blendCalc">${blendCalcInnerHtml()}</div>
+    <div id="blendScores">${blendScoresHtml()}</div>
+  </div>`;
+}
+/* ---------- 🛡 ETF · 성과 (12년 곡선 + 비교) ---------- */
+function stgEtfPerfHtml() {
+  return `<div class="stg-pane">
+    <div id="blendCurve">${curveCardHtml()}</div>
+    <div class="card" id="stgPerfCmp">
+      <div class="sec-title"><span>나란히 비교</span><span class="sp"></span><span class="src nw">2015.5~2026.12 · 11.6년 실측</span></div>
+      <div class="pfc-h"><span>전략</span><span>연 실측</span><span>최대 낙폭</span><span>1,000만→</span></div>
+      ${PERF_ROWS.map(function (r) {
+        return `<div class="pfc-row ${r.cls}${r.n === blendOf().name ? ' on' : ''}"><span class="pfc-n">${esc(r.n)}</span><b class="num up">${r.cagr.toFixed(1)}%</b><b class="num down">−${Math.abs(r.mdd).toFixed(1)}%</b><b class="num">${esc(r.mul)}</b></div>`;
+      }).join('')}
+      <div class="note" style="margin-top:8px">원화 · 국내 상장 ETF · 왕복 0.10% 비용 차감 · 세전 · 과거 성적은 미래를 보장하지 않아요. Blend-A/C·S&P500·KODEX 200은 12년 곡선 실측, 나스닥100은 11.6년 실측 참고치예요.</div>
+    </div>
+    ${blendDetailsPerfHtml()}
+  </div>`;
+}
+function blendDetailsPerfHtml() {
+  return `<details class="card stg-det" id="stg-blend"><summary>자세히 보기 — ${esc(blendOf().name)} 구성 · 원형 VAA/BAA는 왜 안 되나</summary>
+      <div class="stg-in">${blendHowHtml(blendOf())}</div></details>
+    <details class="card stg-det" id="stg-guide"><summary>자세히 보기 — 백테스트 · 시장심리 · 쉬운 가이드</summary>
+      <div class="stg-in"><div class="seg" role="tablist">
+        <button type="button" class="${S.vseg === 'bt' ? 'on' : ''}" data-act="vseg" data-v="bt">백테스트</button>
+        <button type="button" class="${S.vseg === 'market' ? 'on' : ''}" data-act="vseg" data-v="market">시장심리</button>
+        <button type="button" class="${S.vseg === 'guide' ? 'on' : ''}" data-act="vseg" data-v="guide">쉬운 가이드</button>
+      </div>${S.vseg === 'bt' ? verifyBacktestHtml() : (S.vseg === 'market' ? verifyMarketHtml() : verifyGuideHtml())}</div></details>`;
+}
+/* ---------- 🛡 ETF · 최저비용 (KOFIA·KRX 실부담비용 비교) ---------- */
+function costWon(ter) { const v = parseFloat(String(ter).replace('%', '')); return isFinite(v) ? Math.round(10000000 * v / 100) : null; }
+function stgEtfCostHtml() {
+  const rows = [
+    ['360750.KS', 'TIGER 미국S&P500'], ['133690.KS', 'TIGER 미국나스닥100'], ['459580.KS', 'KODEX CD금리액티브'],
+    ['148070.KS', 'KOSEF 국고채10년'], ['411060.KS', 'ACE KRX금현물'], ['069500.KS', 'KODEX 200']
+  ].filter(function (r) { return ETF_COST[r[0]]; }).map(function (r) {
+    const nm = r[1], c = ETF_COST[r[0]];
+    const cur = costWon(c.ter), alt = costWon(c.altTer), save = (cur != null && alt != null) ? (cur - alt) : null;
+    return `<div class="cost-row">
+      <div class="cr-l1"><span class="cr-nm">${esc(nm)}</span><b class="cr-ter num">${esc(c.ter)}</b></div>
+      <div class="cr-l2"><span>최저 대체 <b>${esc(c.alt)}</b> <b class="num up">${esc(c.altTer)}</b>${c.tip ? ' · ' + esc(c.tip) : ''}</span></div>
+      <div class="cr-l3 num"><span>1,000만 원 기준 1년 비용</span><b>${cur != null ? nf(cur, 0) + '원' : '—'}</b>${alt != null ? ` → <b class="up">${nf(alt, 0)}원</b>` : ''}${save != null && save > 0 ? ` <i>−${nf(save, 0)}원</i>` : ''}</div>
+    </div>`;
+  }).join('');
+  return `<div class="stg-pane">
+    <div class="card" id="stgCostCard">
+      <div class="sec-title"><span>💡 최저 실부담비용 비교</span><span class="sp"></span><span class="src nw">KOFIA·KRX 2026-12-24</span></div>
+      <div class="sub" style="line-height:1.6;margin-bottom:8px">실부담비용 = 총보수 + 기타비용 + 중개수수료. <b>1,000만 원을 1년 들고 있을 때 드는 비용</b>으로 바꿔 놓았어요 (참고 · 실제 비용은 상품·시점에 따라 조금 달라요).</div>
+      ${rows}
+      <div class="note" style="margin-top:8px">이 표는 <b>비용 절감 팁</b>이에요 — 앱의 실측 수익률은 기존 results.json(왕복 0.10% 가정) 그대로이고, 대체 ETF로 바꾸면 비용이 줄어드는 만큼 유불리가 달라져요. 거래대금·추적오차·상장 기간도 함께 확인하세요.</div>
+    </div>
+    <div class="card tight"><div class="sec-title">🧾 절세 · ISA</div>${blendTaxHtml()}</div>
+  </div>`;
+}
+/* ---------- ⚡ 스윙 · 원리 ---------- */
+function stgSwingHowHtml() {
+  return `<div class="stg-pane">
+    <div class="card stg-easy3" id="stgSwingEasy3">
+      <div class="sec-title">진입 · 익절 · 손절 3줄 규칙</div>
+      <div class="se3"><b>1</b><span><b>언제 사나</b> — 시장이 공포 구간(VIX 20~30)이고 급락 신호 2~3개가 겹칠 때 <b>1차 20% → −1ATR 2차 30% → −2ATR 3차 50%</b>로 나눠 사요.</span></div>
+      <div class="se3"><b>2</b><span><b>언제 파나</b> — 평단 <b>+0.5×하루 변동폭</b>에 닿으면 다 팔아요. 욕심내지 않아요.</span></div>
+      <div class="se3"><b>3</b><span><b>얼마까지 버티나</b> — 평단 <b>−2.5×하루 변동폭</b>(또는 −10%)면 손절 · 최대 <b>10~20거래일</b>.</span></div>
+      <div class="si-easy">셋 다 약할 때는 <b>CD금리</b>(예금 같은 ETF)로 피해요 · 1순위 초안전 급락줍기 · 2순위 꾸준한 분산 매매 · 3순위 강한 시장 갈아타기</div>
+    </div>
+    ${krSwingHtml()}
+    ${krTodayHtml()}
+  </div>`;
+}
+/* ---------- ⚡ 스윙 · 실측 성적 (rAcc 정직 회계 포함) ---------- */
+function stgSwingPerfHtml() {
+  const R = SWING_RACC;
+  return `<div class="stg-pane">
+    <div class="card sw-rp" id="stgSwingPerf">
+      <div class="sec-title"><span>📊 실측 성적 — 정직 회계</span><span class="sp"></span><span class="src nw">2015.1~2026.12 · 비용 차감</span></div>
+      <div class="swr-warn">
+        <div class="swr-h"><span class="strat-ch swing">⚡ rAcc 정직 회계</span><span class="swr-sub">3단 분할(20/30/50%) 실제 계좌 기준</span></div>
+        <div class="swr-3">
+          <div class="k3"><span class="k3-k">12년 누적</span><b class="k3-v num down">${pctS(R.ret12, 2)}</b></div>
+          <div class="k3"><span class="k3-k">최근 6개월</span><b class="k3-v num down">${pctS(R.m6, 2)}</b></div>
+          <div class="k3"><span class="k3-k">최근 3개월</span><b class="k3-v num down">${pctS(R.m3, 2)}</b></div>
+        </div>
+        <div class="note" style="margin-top:6px">슬롯 전액 투입(rInv)으로 계산하면 연 40%가 넘어 보이지만, 실제 3단 분할로 들어간 돈 기준으로 다시 계산하면 <b>12년 ${pctS(R.ret12, 1)}</b>예요. 이게 정직한 숫자예요 (거래 ${nf(R.trades, 0)}회).</div>
+      </div>
+      <div class="sub" style="margin:12px 0 4px;font-weight:800;color:#E3E7ED">슬롯 회계 (슬롯 자본 대비) — 참고</div>
+      <div class="swt-h"><span>슬롯</span><span>연</span><span>최대 낙폭</span><span>승률</span><span>6개월</span><span>3개월</span></div>
+      ${SWING_SLOTS.map(function (s) {
+        return `<div class="swt-row"><b>${s.n}슬롯</b><span class="num up">${s.cagr.toFixed(1)}%</span><span class="num down">−${Math.abs(s.mdd).toFixed(1)}%</span><span class="num">${s.win.toFixed(1)}%</span><span class="num ${s.m6 >= 0 ? 'up' : 'down'}">${pctS(s.m6, 1)}</span><span class="num ${s.m3 >= 0 ? 'up' : 'down'}">${pctS(s.m3, 1)}</span></div>`;
+      }).join('')}
+      <div class="note" style="margin-top:6px">슬롯 회계는 슬롯에 넣은 돈 대비 수익률이에요 — 계좌 전체 기준(rAcc)과 달라 보일 수 있어요.</div>
+
+      <div class="sub" style="margin:14px 0 4px;font-weight:800;color:#E3E7ED">다른 단기 스윙 전략</div>
+      ${SWING_OTHER.map(function (s) {
+        return `<div class="swo-row"><div class="swo-n"><b>${esc(s.n)}</b><small>${esc(s.note)}</small></div><div class="swo-v num"><span>연 <b class="up">${s.cagr.toFixed(1)}%</b></span><span>낙폭 <b class="down">−${Math.abs(s.mdd).toFixed(1)}%</b></span><span>6M <b class="${s.m6 >= 0 ? 'up' : 'down'}">${pctS(s.m6, 1)}</b></span><span>3M <b class="${s.m3 >= 0 ? 'up' : 'down'}">${pctS(s.m3, 1)}</b></span></div></div>`;
+      }).join('')}
+      <div class="note" style="margin-top:8px">출처: research/kr-rebound-fix (국내 211종목 · 2015-01-02~2026-12-24 · 비용 차감 · 세전). 과거 성적이 미래 수익을 보장하지 않아요.</div>
+    </div>
+    ${krTop3Html()}
+  </div>`;
+}
+/* ---------- ⚡ 스윙 · 주의점 ---------- */
+function stgSwingWarnHtml() {
+  return `<div class="stg-pane">
+    ${honestSwingHtml()}
+    <div class="card sw-warn" id="stgSwingWarn">
+      <div class="sec-title">⚠ 왜 소액 보조로만 써야 하나</div>
+      <div class="sww"><b>1</b><span><b>실제 계좌 기준 성적은 다릅니다</b> — rAcc 정직 회계 12년 ${pctS(SWING_RACC.ret12, 2)} · 최근 3개월 ${pctS(SWING_RACC.m3, 2)}. 슬롯 회계의 연 30~45%는 슬롯 자본 대비 숫자예요.</span></div>
+      <div class="sww"><b>2</b><span><b>낙폭이 큽니다</b> — 강한 시장 갈아타기 최대 낙폭 −67%, 추세 따라가기 −70%. 절반이 날아가도 버틸 수 있는 돈만 넣어야 해요.</span></div>
+      <div class="sww"><b>3</b><span><b>손절을 못 지키면 승률 84%도 무의미</b> — 한 번의 큰 손실이 여러 번의 작은 이익을 먹어요.</span></div>
+      <div class="sww"><b>4</b><span><b>짧게 사고팜</b> — 신호가 뜰 때만 들어가고, 보통 3~10거래일 안에 정리해요. 매일 봐야 할 수 있어요.</span></div>
+      <div class="sww"><b>5</b><span><b>세금·수수료</b> — 국내 주식 왕복 약 0.30%, 자주 사고팔수록 비용이 커져요.</span></div>
+    </div>
+    ${krCaveatsHtml()}
+    ${krTaxHtml()}
+    ${krSurvivorsHtml()}
+  </div>`;
+}
 function renderStrategy() {
   const host = $('#pg-strategy'); if (!host) return;
-  let html = '';
-  html += blendSegHtml();
-  html += `<div id="blendSummary">${blendSummaryHtml()}</div>`;
-  html += `<div id="blendCurve">${curveCardHtml()}</div>`;
-  html += `<div id="blendCalc">${blendCalcInnerHtml()}</div>`;
-  html += `<div id="blendScores">${blendScoresHtml()}</div>`;
-  html += `<div id="blendDetails">${blendDetailsInnerHtml()}</div>`;
-  host.innerHTML = html;
+  const seg = S.stgSeg === 'swing' ? 'swing' : 'etf';
+  const segHtml = `<div class="seg stg-seg ${seg === 'etf' ? 'for-etf' : 'for-swing'}" id="stgSeg" role="tablist" aria-label="전략 선택" style="--bi:${seg === 'etf' ? 0 : 1}"><span class="seg-ind" aria-hidden="true"></span>
+    <button type="button" role="tab" aria-selected="${seg === 'etf' ? 'true' : 'false'}" class="${seg === 'etf' ? 'on' : ''}" data-act="stgSeg" data-v="etf">🛡 월 1회 ETF</button>
+    <button type="button" role="tab" aria-selected="${seg === 'swing' ? 'true' : 'false'}" class="${seg === 'swing' ? 'on' : ''}" data-act="stgSeg" data-v="swing">⚡ 단기 스윙</button></div>`;
+  const subs = seg === 'swing' ? STG_SUB_SWING : STG_SUB_ETF;
+  const cur = seg === 'swing' ? (S.stgSub && S.stgSub.swing === 'perf' ? 'perf' : (S.stgSub && S.stgSub.swing === 'warn' ? 'warn' : 'how')) : (S.stgSub && S.stgSub.etf ? S.stgSub.etf : 'sum');
+  const subHtml = `<div class="tabs stg-tabs n${subs.length}" role="tablist" aria-label="세부 탭">${subs.map(function (x) {
+    const on = x[0] === cur;
+    return `<button type="button" role="tab" aria-selected="${on ? 'true' : 'false'}" class="tab${on ? ' on' : ''}" data-act="stgSub" data-v="${x[0]}">${x[1]}</button>`;
+  }).join('')}</div>`;
+  let body = '';
+  if (seg === 'swing') {
+    if (cur === 'perf') body = stgSwingPerfHtml();
+    else if (cur === 'warn') body = stgSwingWarnHtml();
+    else body = stgSwingHowHtml();
+  } else {
+    if (cur === 'calc') body = stgEtfCalcHtml();
+    else if (cur === 'perf') body = stgEtfPerfHtml();
+    else if (cur === 'cost') body = stgEtfCostHtml();
+    else body = stgEtfSumHtml();
+  }
+  host.innerHTML = segHtml + subHtml + `<div class="stg-pane-wrap" id="stgPane">${body}</div>`;
 }
 /* ---------- Blend 동작 (세그먼트 전환 · 금액 · 담기 · 복사) ---------- */
 function blendSelect(v) {
@@ -2814,6 +3691,12 @@ function onBlendAmtInput() {
   S.blendAmt = n; blendSave();
   updateBlendCalc();
 }
+function blendAddPaper() {
+  const b = blendOf();
+  S.paperBlend = b.id;
+  if (S.tab !== 'paper') goTab('paper'); else { markDirty('paper'); renderTab('paper'); }
+  openPaperBlendSheet(b.id, blendAmtSafe());
+}
 function blendAddReal() {
   const b = blendOf(), rows = blendRowsOf(b).filter(function (r) { return r.qty > 0; });
   if (!rows.length) { toast('금액을 키우면 1주 이상 담을 수 있어요'); return; }
@@ -2828,9 +3711,12 @@ function blendAddReal() {
     }
     ensureQuote(r.sym);
   });
+  const smB = blendSumOf(blendRowsOf(b));
+  const leftCash = Math.max(0, Math.round(blendAmtSafe() - smB.cost));
+  S.realCash = leftCash; saveRealCash();
   saveReal();
   markDirty(['home', 'invest', 'strategy']);
-  toast(b.name + ' ' + rows.length + '종목을 내 투자(실전)에 담았어요' + (upd ? ' · 기존 ' + upd + '종목 갱신' : ''));
+  toast(b.name + ' ' + rows.length + '종목을 내 투자(실전)에 담았어요' + (upd ? ' · 기존 ' + upd + '종목 갱신' : '') + ' · 잔여 현금 ' + nf(leftCash, 0) + '원 반영');
   S.invSeg = 'real'; goTab('invest');
 }
 function blendCopy() {
@@ -2986,12 +3872,12 @@ function diffChkToggle(sym) {
   if (!row || !row.delta) return;
   if (ck.map[sym]) delete ck.map[sym]; else ck.map[sym] = true;
   saveDiffChk();
-  markDirty('invest'); if (S.tab === 'invest') renderTab('invest');
+  markDirty('invest'); if (S.tab === 'wallet' || S.tab === 'paper') renderTab(S.tab);
 }
 function diffChkClear() {
   const d = rebalDiffModel(); const ck = diffChkSync(d);
   ck.map = {}; saveDiffChk();
-  markDirty('invest'); if (S.tab === 'invest') renderTab('invest');
+  markDirty('invest'); if (S.tab === 'wallet' || S.tab === 'paper') renderTab(S.tab);
 }
 function diffApplyModel() {
   const d = rebalDiffModel();
@@ -3057,7 +3943,7 @@ function diffApplyYes() {
   S.diffChk = { sig: '', map: {} }; saveDiffChk();
   saveReal(); closeSheet();
   markDirty(['home', 'invest', 'strategy']);
-  if (S.tab === 'invest') renderTab('invest'); else render();
+  render();
   toast('체결 ' + m.n + '건을 내 투자에 반영했어요', { act: 'diffUndo', label: '되돌리기', dur: 5000 });
 }
 function diffUndo() {
@@ -3069,7 +3955,7 @@ function diffUndo() {
   saveReal();
   markDirty(['home', 'invest', 'strategy']);
   try { const el = $('#toast'); if (el) { el.className = 'toast'; el.textContent = ''; } } catch (e) { }
-  if (S.tab === 'invest') renderTab('invest'); else render();
+  render();
   toast('반영을 되돌렸어요');
 }
 
@@ -3097,7 +3983,7 @@ function realCashSave() {
   S.realCash = v; saveRealCash(); closeSheet();
   toast('실전 현금을 ' + nf(v, 0) + '원으로 맞췄어요');
   markDirty(['home', 'invest']);
-  if (S.tab === 'invest') renderTab('invest'); else render();
+  render();
 }
 
 /* ---------- 공통: 종목 현재가 (실시간 시세 → Blend 번들 12/24 종가) ---------- */
@@ -3242,18 +4128,20 @@ function diffViewGo() {
    ===================================================================== */
 function realSummaryModel() {
   const list = (S.real || []).filter(function (h) { return h && h.sym; });
-  const map = {}; let total = 0, cost = 0;
+  const map = {}; let investV = 0, cost = 0;
   list.forEach(function (h) {
     const qty = Number(h.qty) || 0, avg = Number(h.avg) || 0;
     const px = holdPxOf(h.sym) || avg;
-    const ev = px * qty; total += ev; cost += avg * qty;
+    const ev = px * qty; investV += ev; cost += avg * qty;
     const it = map[h.sym] || (map[h.sym] = { sym: h.sym, name: h.name || catalogName(h.sym), ev: 0, qty: 0 });
     it.ev += ev; it.qty += qty;
   });
+  const cash = realCash();
+  const total = investV + cash;
   const items = Object.keys(map).map(function (k) { const it = map[k]; it.pct = total > 0 ? (it.ev / total * 100) : 0; return it; })
     .sort(function (a, b) { return b.ev - a.ev; });
-  const pnl = total - cost, pnlPct = cost > 0 ? ((total / cost - 1) * 100) : 0;
-  return { has: list.length > 0, total: total, cost: cost, pnl: pnl, pnlPct: pnlPct, items: items };
+  const pnl = investV - cost, pnlPct = cost > 0 ? ((investV / cost - 1) * 100) : 0;
+  return { has: list.length > 0, total: total, investV: investV, cash: cash, cost: cost, pnl: pnl, pnlPct: pnlPct, items: items };
 }
 function stackBarHtml(sm) {
   return `<div class="stackbar" role="img" aria-label="자산 비중 막대">${sm.items.map(function (it) {
@@ -3268,17 +4156,58 @@ function stackLegendHtml(sm) {
     return `<span class="sbl"><i class="sb-dot t-${b.tone}"></i>${esc(nm)} <b class="num">${fx(it.pct, 1)}%</b></span>`;
   }).join('')}</div>`;
 }
+function allocKindOf(sym) {
+  if (sym === '__cash') return { key: 'cash', label: '현금' };
+  const tag = BLEND_ETFS[sym] ? etfTagOf(sym) : '개별주';
+  const key = ({ '예금형': 'dep', '안전자산': 'safe', '주식': 'stock', '레버': 'lev', '금': 'gold', '배당': 'div', '개별주': 'single' })[tag] || 'stock';
+  const label = key === 'dep' ? '예금·CD금리' : (key === 'lev' ? '레버리지' : (key === 'single' ? '개별주' : (key === 'gold' ? '금' : (key === 'div' ? '배당' : (key === 'safe' ? '국고채' : '주식')))));
+  return { key: key, label: label };
+}
+function allocGroupsOf(list) {
+  const map = {};
+  list.forEach(function (it) {
+    const kk = allocKindOf(it.sym);
+    const g = map[kk.key] || (map[kk.key] = { key: kk.key, label: kk.label, pct: 0, amt: 0, col: DONUT_COL[kk.key] || '#5E6A7C' });
+    g.amt += Number(it.ev) || 0; g.pct += Number(it.pct) || 0;
+  });
+  return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.pct - a.pct; });
+}
+function allocLegendHtml(groups) {
+  return `<div class="dl-grid">${groups.map(function (g) {
+    return `<div class="dl-i"><i class="dl-d" style="background:${g.col}"></i><span class="dl-b"><span class="dl-t"><span class="dl-l">${esc(g.label)}</span><b class="dl-p num">${fx(g.pct, 1)}%</b></span><span class="dl-a num">${esc(wonMan(g.amt))}</span></span></div>`;
+  }).join('')}</div>`;
+}
+function realCashTopUpHtml(sm) {
+  const etfList = (S.real || []).filter(function (h) { return h && stratOfPreset(h.preset) === 'etf'; });
+  if (!etfList.length) return '';
+  const etfVal = (sm.items || []).filter(function (it) { return isBlendSym(it.sym); }).reduce(function (a, it) { return a + it.ev; }, 0);
+  const want = Math.max(0, Math.round(blendAmtSafe() - etfVal));
+  if (Math.abs(want - sm.cash) < 1) return `<div class="rs-topup ok">목표 ${esc(wonMan(blendAmtSafe()))} 기준 — 잔여 현금까지 딱 맞아요 ✓</div>`;
+  return `<div class="rs-topup"><span>목표 ${esc(wonMan(blendAmtSafe()))} 기준 잔여 현금 <b class="num">${nf(want, 0)}원</b></span><button type="button" class="btn xs" data-act="realCashTopUp">차액 채우기</button></div>`;
+}
+function realCashTopUp() {
+  const sm = realSummaryModel();
+  const etfVal = sm.items.filter(function (it) { return isBlendSym(it.sym); }).reduce(function (a, it) { return a + it.ev; }, 0);
+  S.realCash = Math.max(0, Math.round(blendAmtSafe() - etfVal)); saveRealCash();
+  markDirty(['home', 'invest']); render();
+  toast('실전 현금을 ' + nf(S.realCash, 0) + '원으로 맞췄어요');
+}
 function realSummaryHtml() {
   const sm = realSummaryModel(); if (!sm.has) return '';
   const cl = dirCls(sm.pnl);
+  const groups = allocGroupsOf(sm.items.concat([{ sym: '__cash', ev: sm.cash, pct: sm.total > 0 ? (sm.cash / sm.total * 100) : 0 }]));
+  const top = groups[0];
   return `<div class="card rs-card" id="realSummary">
     <div class="rs-top">
-      <div class="rs-col"><div class="rs-k">총 평가금</div><div class="rs-v num">${nf(sm.total, 0)}원</div></div>
-      <div class="rs-col rs-right"><div class="rs-k">총 손익</div><div class="rs-pv num ${cl}">${sm.pnl === 0 ? '0원' : (arrow(sm.pnl) + ' ' + signed(sm.pnl, 0) + '원')}</div><div class="rs-pp num ${cl}">${pctS(sm.pnlPct, 2)}</div></div>
+      <div class="rs-col"><div class="rs-k">총 자산</div><div class="rs-v num">${nf(sm.total, 0)}원</div></div>
+      <div class="rs-col rs-right"><div class="rs-k">총 손익 <small>투자 기준</small></div><div class="rs-pv num ${cl}">${sm.pnl === 0 ? '0원' : (arrow(sm.pnl) + ' ' + signed(sm.pnl, 0) + '원')}</div><div class="rs-pp num ${cl}">${pctS(sm.pnlPct, 2)}</div></div>
     </div>
-    ${stackBarHtml(sm)}
-    ${stackLegendHtml(sm)}
-    <div class="rs-cash"><span class="rs-ck">실전 현금 <small>체결 반영 시 자동 반영</small></span><b class="num ${realCash() < 0 ? 'down' : ''}">${realCash() === 0 ? '0원' : (realCash() < 0 ? '−' + nf(-realCash(), 0) + '원' : nf(realCash(), 0) + '원')}</b><button type="button" class="btn xs" data-act="realCashEdit">수정</button></div>
+    <div class="rs-split"><span>투자 <b class="num">${nf(sm.investV, 0)}원</b></span><i>+</i><span>현금 <b class="num">${nf(sm.cash, 0)}원</b></span><i>=</i><span>총자산 <b class="num">${nf(sm.total, 0)}원</b></span></div>
+    ${(function () { const k = kpiOfReal(); return kpi3Html({ cost: k.cost, pnl: k.pnl, pnlPct: k.pnlPct, intMid: k.intMid, stratLo: k.stratLo, stratHi: k.stratHi, investV: k.investV, mode: 'real' }); })()}
+    ${donutHtml(groups, '총 자산', wonMan(sm.total), top ? (top.label + ' ' + fx(top.pct, 1) + '%') : '', '내 투자 자산 비중 도넛')}
+    ${allocLegendHtml(groups)}
+    <div class="rs-cash"><span class="rs-ck">실전 현금 <small>체결 반영 시 자동 반영</small></span><b class="num ${sm.cash < 0 ? 'down' : ''}">${sm.cash === 0 ? '0원' : (sm.cash < 0 ? '−' + nf(-sm.cash, 0) + '원' : nf(sm.cash, 0) + '원')}</b><button type="button" class="btn xs" data-act="realCashEdit">수정</button></div>
+    ${realCashTopUpHtml(sm)}
   </div>`;
 }
 function holdGaugeHtml(h, e, total) {
@@ -3513,7 +4442,8 @@ function notifyTest() {
 }
 function backupState() {
   return { app: '종목 타점 대시보드 PRO', v: APP_VERSION, at: nowDate().toISOString(),
-    real: S.real || [], realCash: realCash(), fav: (S.fav || []).slice(), paper: S.paper || null, blend: { b: S.blend, amt: blendAmtSafe() },
+    real: S.real || [], realCash: realCash(), fav: (S.fav || []).slice(), paper: S.paper || null,
+    wallets: S.wallets || [], walletId: S.walletId, homeSeg: S.homeSeg || 'etf', blend: { b: S.blend, amt: blendAmtSafe() },
     notify: { rebal: !!S.notify.rebal, target: !!S.notify.target }, watch: S.watch || [], chart: S.chart || null };
 }
 function backupJson() { return JSON.stringify(backupState()); }
@@ -3541,11 +4471,16 @@ function normalizeRealList(list) {
 function restoreBackup(text) {
   let o = null;
   try { o = JSON.parse(String(text == null ? '' : text).trim()); } catch (e) { return { ok: false, msg: 'JSON을 읽지 못했어요' }; }
-  if (!o || typeof o !== 'object' || (!Array.isArray(o.real) && !o.paper && !o.blend)) return { ok: false, msg: '백업 JSON이 아니에요' };
+  if (!o || typeof o !== 'object' || (!Array.isArray(o.real) && !o.paper && !Array.isArray(o.wallets) && !o.blend)) return { ok: false, msg: '백업 JSON이 아니에요' };
   if (Array.isArray(o.real)) { S.real = normalizeRealList(o.real); saveReal(); S.liveTried = {}; }
   if (isNum(o.realCash)) { S.realCash = Math.round(Number(o.realCash)); saveRealCash(); }
   if (Array.isArray(o.fav)) { S.fav = o.fav.map(String); saveFav(); }
-  if (o.paper) { S.paper = normalizePaper(o.paper); savePaper(); }
+  if (Array.isArray(o.wallets) && o.wallets.length) {
+    S.wallets = o.wallets.slice(0, WAL_MAX).map(function (w, i) { const n = normalizePaper(w); n.id = String(w.id || ('w' + (i + 1))); n.name = String(w.name || ('지갑 ' + (i + 1))); return n; });
+    S.walletId = (o.walletId && S.wallets.some(function (x) { return x.id === o.walletId; })) ? o.walletId : S.wallets[0].id;
+    S.paper = activeWallet(); S.lastPaperUndo = null; savePaper();
+  } else if (o.paper) { S.paper = normalizePaper(o.paper); S.paper.id = ''; walletSync(); savePaper(); }
+  if (o.homeSeg === 'swing' || o.homeSeg === 'etf') { S.homeSeg = o.homeSeg; lset('homeSegDef_v85', o.homeSeg); }
   if (o.blend && typeof o.blend === 'object') { if (BLENDS[o.blend.b]) S.blend = o.blend.b; if (isNum(o.blend.amt) && Number(o.blend.amt) >= 0) S.blendAmt = Math.floor(Number(o.blend.amt)); blendSave(); }
   if (o.notify && typeof o.notify === 'object') { S.notify.rebal = !!o.notify.rebal; S.notify.target = !!o.notify.target; notifySave(); }
   if (Array.isArray(o.watch) && o.watch.length) { S.watch = o.watch.slice(0, 12); lset('watchV7', JSON.stringify(S.watch)); }
@@ -3553,7 +4488,7 @@ function restoreBackup(text) {
   markDirty();
   if (S.booted) { try { render(); } catch (e) { } }
   if (typeof ensureHoldingQuotes === 'function') ensureHoldingQuotes(true);
-  return { ok: true, msg: '백업을 복원했어요 · 보유 ' + ((S.real || []).length) + '종목' };
+  return { ok: true, msg: '백업을 복원했어요 · 보유 ' + ((S.real || []).length) + '종목 · 가상 지갑 ' + ((S.wallets || []).length) + '개' };
 }
 function restoreApply() {
   const el = $('#backupIn'); const r = restoreBackup(el ? el.value : '');
@@ -3561,8 +4496,53 @@ function restoreApply() {
   if (r.ok) closeSheet();
   return r.ok;
 }
+function setHomeSeg(v) {
+  S.homeSeg = (v === 'swing') ? 'swing' : 'etf';
+  try { lset('homeSegDef_v85', S.homeSeg); } catch (e) { }
+  markDirty('home');
+  if (S.sheetKind === 'settings') { const had = ($('#backupIn') || {}).value || ''; settingsSheet(had); }
+  toast('앱 열 때 기본 전략을 ' + (S.homeSeg === 'swing' ? '⚡ 단기 스윙' : '🛡 월 1회 ETF') + '(으)로 저장했어요');
+}
+function setBlendDef(v) {
+  if (!BLENDS[v]) return;
+  S.blend = v; blendSave(); markDirty('strategy');
+  if (S.sheetKind === 'settings') { const had = ($('#backupIn') || {}).value || ''; settingsSheet(had); }
+  toast('기본 계좌 전략을 ' + BLENDS[v].name + '(으)로 저장했어요');
+}
+function resetPaperAllSheet() {
+  openSheet(`<div class="head"><div class="t">가상투자만 초기화</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
+    <div class="sub" style="margin-bottom:14px">가상 지갑 <b>${(S.wallets || []).length}개</b>와 거래 내역을 모두 지우고 <b>지갑 1 (현금 1,000만 원)</b> 하나로 되돌릴까요? 실전 보유·설정은 그대로예요.</div>
+    <div class="row"><button type="button" class="btn" style="flex:1" data-act="closeSheet">취소</button><button type="button" class="btn down" style="flex:1" data-act="resetPaperAllYes">초기화</button></div>`);
+}
+function resetPaperAllYes() {
+  const w = normalizePaper(null); w.id = 'w1'; w.name = '지갑 1';
+  S.wallets = [w]; S.walletId = 'w1'; S.paper = w; S.lastPaperUndo = null; savePaper();
+  closeSheet(); markDirty('invest'); render();
+  toast('가상투자를 지갑 1(1,000만 원)으로 초기화했어요');
+}
+function appResetSheet() {
+  openSheet(`<div class="head"><div class="t">앱 전체 초기화</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
+    <div class="sub" style="margin-bottom:14px">실전 보유·현금, 가상 지갑 ${(S.wallets || []).length}개, 관심 신호, 알림·기본 전략 설정을 <b>모두 지우고 처음 상태</b>로 되돌려요. 되돌릴 수 없어요.</div>
+    <div class="ap-warn">지우기 전에 설정의 ‘내 투자·설정 백업’으로 JSON을 복사해 두면 되살릴 수 있어요.</div>
+    <div class="row" style="margin-top:14px"><button type="button" class="btn" style="flex:1" data-act="closeSheet">취소</button><button type="button" class="btn down" style="flex:1.2" data-act="appResetYes">모두 지우기</button></div>`);
+}
+function appResetYes() {
+  try {
+    ['real_holdings', 'real_holdings_updated', 'real_cash_v84', 'blendV82', 'sigFav_v84', 'diffChk_v84', 'paper_v1', 'wallets_v85', 'notify_v83', 'recentV7', 'chartV7', 'watchV7', 'homeSegDef_v85', 'paperSymV81', 'lastTab'].forEach(function (k) { ldel(k); });
+  } catch (e) { }
+  S.real = []; S.realCash = 0; S.fav = []; S.diffChk = { sig: '', map: {} }; S.lastApply = null; S.lastPaperUndo = null;
+  const w = normalizePaper(null); w.id = 'w1'; w.name = '지갑 1';
+  S.wallets = [w]; S.walletId = 'w1'; S.paper = w;
+  S.blend = 'B'; S.blendAmt = 10000000; S.paperBlend = 'B';
+  S.notify = { rebal: false, target: false }; S.homeSeg = 'etf'; S.stgSeg = 'etf'; S.paperSym = DEFAULT_SYM; S.paperSearch = { q: '', res: [], busy: false, seq: 0, timer: null };
+  savePaper(); blendSave(); notifySave(); saveReal(); saveRealCash(); saveFav();
+  closeSheet(); markDirty(); if (S.tab === 'detail') S.tab = 'home';
+  render();
+  toast('앱을 처음 상태로 초기화했어요');
+}
 function settingsHtml(keepText) {
   const r = rebalInfo(); const sup = notifySupported();
+  const seg = (S.homeSeg === 'swing') ? 'swing' : 'etf';
   const sw = function (k, title, sub) {
     const on = !!S.notify[k];
     return `<button type="button" class="swrow" data-act="notifyToggle" data-v="${k}" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${esc(title)} ${on ? '켜짐' : '꺼짐'}">
@@ -3570,24 +4550,63 @@ function settingsHtml(keepText) {
       <span class="sw${on ? ' on' : ''}" aria-hidden="true"><i></i></span>
     </button>`;
   };
+  const bOpts = BLEND_ORDER.map(function (k) {
+    const on = S.blend === k, b = BLENDS[k];
+    return `<button type="button" class="set-opt${on ? ' on' : ''}" data-act="setBlendDef" data-v="${k}" role="radio" aria-checked="${on ? 'true' : 'false'}">
+      <span class="so-t"><b>${esc(b.tab)}</b><small>${esc(b.sub)} · 연 ${b.cagr.toFixed(1)}% · 낙폭 ${b.mdd.toFixed(1)}%</small></span><span class="so-c" aria-hidden="true">${on ? '✓' : ''}</span></button>`;
+  }).join('');
+  const snap = snapshotAsOf() || BLEND_BUNDLE_ASOF || '2026-12-24';
   return `<div class="head"><div class="t">설정</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
-    <div class="sec-title" style="margin-top:6px"><span>🔔 알림</span><span class="sp"></span><span class="src nw">${sup ? '이 기기에서 울려요' : 'APK 앱 전용'}</span></div>
-    ${sw('rebal', '월말 리밸런싱 알림', '매월 마지막 거래일 15:20 · 이번 달 ' + r.md + ' (' + r.dow + ')')}
-    ${sw('target', '실전 목표가·손절가 알림', '평일 15:30 · 보유 종목 목표·손절선 점검')}
-    <button type="button" class="btn sm block" style="margin-top:4px" data-act="notifyTest">테스트 알림 1회 보내기</button>
-    <div class="note" style="margin-top:8px">${sup ? '알림은 이 기기에만 울려요. Android 13 이상은 처음 켤 때 알림 권한을 허용해 주세요.' : '알림 스위치는 설치한 APK 앱에서 켜져요. 여기서는 설정만 기억해 둬요.'}</div>
-    <div class="sec-title" style="margin-top:20px"><span>💾 내 데이터 백업 · 복원</span></div>
-    <div class="sub">보유 · 가상투자 · Blend 설정을 JSON으로 복사해 두고, 다른 기기에서 붙여넣어 되살릴 수 있어요.</div>
-    <div class="row" style="margin:10px 0 8px">
-      <button type="button" class="btn sm" style="flex:1" data-act="backupCopy">내 데이터 JSON 백업(복사)</button>
-      <button type="button" class="btn sm" style="flex:0 0 88px" data-act="backupPaste">붙여넣기</button>
-    </div>
-    <div class="field"><label for="backupIn">복원할 JSON 붙여넣기</label><textarea class="input bx-input" id="backupIn" rows="2" spellcheck="false" placeholder='{"app":"종목 타점 대시보드 PRO","v":"8.4.0", ...}'>${esc(keepText || '')}</textarea></div>
-    <button type="button" class="btn sm block" data-act="restoreApply">이 JSON으로 복원하기</button>
-    <div class="note" style="margin-top:8px">복원하면 지금 기기의 보유 · 가상투자 · 설정이 덮어써져요. 백업 항목: 실전 보유·현금 · 가상투자 · Blend 선택·금액 · 알림 설정 · 관심 신호 · 관심종목.</div>
-    <div class="vr-row"><span>종목 타점 대시보드 PRO</span><b class="num">v8.4.0</b></div>`;
+    <div class="set-wrap">
+      <div class="set-grp">
+        <div class="set-gh">화면 · 전략 기본값</div>
+        <div class="set-col">
+          <span class="set-t">앱 열 때 기본 전략</span>
+          <div class="seg setseg ${seg === 'etf' ? 'for-etf' : 'for-swing'}" role="tablist" aria-label="앱 열 때 기본 전략" style="--bi:${seg === 'etf' ? 0 : 1}">
+            <span class="seg-ind" aria-hidden="true"></span>
+            <button type="button" role="tab" aria-selected="${seg === 'etf' ? 'true' : 'false'}" class="${seg === 'etf' ? 'on' : ''}" data-act="setHomeSeg" data-v="etf">🛡 월 1회 ETF</button>
+            <button type="button" role="tab" aria-selected="${seg === 'swing' ? 'true' : 'false'}" class="${seg === 'swing' ? 'on' : ''}" data-act="setHomeSeg" data-v="swing">⚡ 단기 스윙</button>
+          </div>
+          <span class="set-s">앱을 열면 홈에서 이 전략을 먼저 보여줘요</span>
+        </div>
+        <div class="set-col">
+          <span class="set-t">기본 계좌 전략</span>
+          <div class="set-opts" role="radiogroup" aria-label="기본 계좌 전략">${bOpts}</div>
+          <span class="set-s">리밸런싱 계산기·주문서가 이 Blend로 계산돼요</span>
+        </div>
+      </div>
+
+      <div class="set-grp">
+        <div class="set-gh">알림 <span class="gh-s">${sup ? '이 기기에서 울려요' : 'APK 앱 전용'}</span></div>
+        ${sw('rebal', '월말 리밸런싱 알림', '매월 마지막 거래일 15:20 · 이번 달 ' + r.md + ' (' + r.dow + ')')}
+        ${sw('target', '보유 신호 알림', '평일 15:30 · 보유 종목 목표가·손절가 점검')}
+        <button type="button" class="set-row act" data-act="notifyTest" aria-label="테스트 알림 보내기"><span class="set-t">테스트 알림 보내기</span><span class="set-s">${sup ? '지금 바로 1회 보내요' : 'APK 앱에서만 돼요'}</span><span class="set-chev" aria-hidden="true">›</span></button>
+        <div class="note set-note">${sup ? '알림은 이 기기에만 울려요. Android 13 이상은 처음 켤 때 알림 권한을 허용해 주세요.' : '알림 스위치는 설치한 APK 앱에서 켜져요. 여기서는 설정만 기억해 둬요.'}</div>
+      </div>
+
+      <div class="set-grp">
+        <div class="set-gh">데이터 관리</div>
+        <button type="button" class="set-row act" data-act="backupCopy" aria-label="내 투자·설정 JSON 백업"><span class="set-t">내 투자·설정 백업 (JSON 복사)</span><span class="set-s">실전 보유·가상 지갑 ${(S.wallets || []).length}개·설정 한 번에</span><span class="set-chev" aria-hidden="true">›</span></button>
+        <div class="set-io">
+          <span class="set-t">백업 불러오기</span>
+          <span class="set-s">아래에 백업 JSON을 붙여넣고 복원하세요</span>
+          <textarea class="input bx-input" id="backupIn" rows="2" spellcheck="false" aria-label="복원할 백업 JSON" placeholder='{"app":"종목 타점 대시보드 PRO","v":"8.5.0", ...}'>${esc(keepText || '')}</textarea>
+          <div class="row"><button type="button" class="btn sm" style="flex:0 0 96px" data-act="backupPaste">붙여넣기</button><button type="button" class="btn sm primary" style="flex:1" data-act="restoreApply">이 JSON으로 복원하기</button></div>
+          <div class="note">복원하면 지금 기기의 보유·가상 지갑·설정이 덮어써져요.</div>
+        </div>
+        <button type="button" class="set-row act" data-act="resetPaperAllSheet" aria-label="가상투자만 초기화"><span class="set-t">가상투자만 초기화</span><span class="set-s">가상 지갑을 지갑 1 (1,000만 원) 하나로</span><span class="set-chev" aria-hidden="true">›</span></button>
+        <button type="button" class="set-row act" data-act="appResetSheet" aria-label="앱 전체 초기화"><span class="set-t">앱 전체 초기화</span><span class="set-s">실전 보유·가상투자·설정을 모두 지워요</span><span class="set-chev" aria-hidden="true">›</span></button>
+      </div>
+
+      <div class="set-grp">
+        <div class="set-gh">앱 정보</div>
+        <div class="set-kv"><span>버전</span><b class="num">v${esc(APP_VERSION)}</b></div>
+        <div class="set-kv"><span>데이터 출처</span><b>네이버 금융 직결 · Yahoo 보조</b></div>
+        <div class="set-kv"><span>최종 스냅샷</span><b class="num">${esc(String(snap).slice(0, 10))} 종가</b></div>
+      </div>
+    </div>`;
 }
-function settingsSheet(keepText) { S.sheetKind = 'settings'; openSheet(settingsHtml(keepText || '')); }
+function settingsSheet(keepText) { openSheet(settingsHtml(keepText || '')); S.sheetKind = 'settings'; }
 
 /* =====================================================================
    ⑤ 당겨서 새로고침 (홈 · 내 투자 · 전략 맨 위에서 아래로)
@@ -3773,31 +4792,15 @@ function paintChrome() {
   $$('.bnav button').forEach(b => b.classList.toggle('on', b.dataset.tab === (S.tab === 'detail' ? (S.detailFrom || 'home') : S.tab)));
   const nav = $('#bnav'); if (nav) nav.classList.toggle('hide', S.tab === 'detail');
 }
-function renderInvestTab() {
-  const host = $('#pg-invest'); if (!host) return;
-  const seg = S.invSeg === 'paper' ? 'paper' : 'real';
-  /* v8.2.0: 세그먼트는 한 번만 만들고 인디케이터만 슬라이드 (60fps transform) — 본문만 다시 그린다 */
-  let segEl = host.querySelector ? host.querySelector('.invseg') : null;
-  if (!segEl) {
-    host.innerHTML = `<div class="seg invseg" role="tablist" aria-label="실전·가상 전환" style="--bi:${seg === 'paper' ? 1 : 0}">
-      <span class="seg-ind" aria-hidden="true"></span>
-      <button type="button" class="${seg === 'real' ? 'on' : ''}" data-act="invSeg" data-v="real">실전</button>
-      <button type="button" class="${seg === 'paper' ? 'on' : ''}" data-act="invSeg" data-v="paper">가상</button>
-    </div><div id="investBody"></div>`;
-    segEl = host.querySelector ? host.querySelector('.invseg') : null;
-  } else {
-    try { segEl.style.setProperty('--bi', seg === 'paper' ? '1' : '0'); } catch (e) { }
-    const bs = segEl.querySelectorAll('button');
-    for (let i = 0; i < bs.length; i++) { const on = bs[i].dataset.v === seg; bs[i].classList.toggle('on', on); bs[i].setAttribute('aria-selected', on ? 'true' : 'false'); }
-  }
-  if (seg === 'paper') renderPaper(); else renderReal();
-  ensureHoldingQuotes();
-  if (seg === 'paper') paperEnsureQuote(paperSymOf());
-}
+/* v8.5.0 — 하단 4탭: 홈 · 내 지갑(실전) · 가상 지갑(멀티 지갑) · 전략 */
+function renderWallet() { renderReal(); ensureHoldingQuotes(); }
+function renderPaperTab() { renderPaper(); }
 function renderTab(tab) {
+  if (tab === 'invest') tab = (S.invSeg === 'paper') ? 'paper' : 'wallet';
   if (tab === 'home') renderHome();
   else if (tab === 'detail') renderDetail();
-  else if (tab === 'invest') renderInvestTab();
+  else if (tab === 'wallet') renderWallet();
+  else if (tab === 'paper') renderPaperTab();
   else if (tab === 'strategy') renderStrategy();
   S.dirty[tab] = false; S.rendered[tab] = true;
 }
@@ -3807,6 +4810,7 @@ function render() {
   renderAppbar();
 }
 function goTab(tab) {
+  if (tab === 'invest') tab = (S.invSeg === 'paper') ? 'paper' : 'wallet';
   if (TABS.indexOf(tab) < 0) return;
   if (tab === 'detail' && !S.detailSym) S.detailSym = S.sym;
   S.tab = tab;
@@ -3817,6 +4821,7 @@ function goTab(tab) {
   if (!S.rendered[tab] || S.dirty[tab]) renderTab(tab);
   renderAppbar();
   if (tab === 'strategy') ensureVerifyData();
+  if (tab === 'invest') { S.invSeg = 'real'; goTab('wallet'); }
 }
 
 /* =====================================================================
@@ -3831,6 +4836,36 @@ function wire() {
     const act = t.dataset.act;
     if (act === 'gloss') { glossSheet(t.dataset.v); return; }
     if (act === 'rebalGo') { rebalGo(); return; }
+    if (act === 'homeSeg') { homeSegGo(t.dataset.v); return; }
+    if (act === 'simGo') { simGo(); return; }
+    if (act === 'yieldInfo') { yieldInfoSheet(t.dataset.v); return; }
+    if (act === 'etfHoldToggle') { etfHoldToggleGo(); return; }
+    if (act === 'realCashTopUp') { realCashTopUp(); return; }
+    if (act === 'stgSeg') { stgSegGo(t.dataset.v); return; }
+    if (act === 'stgSub') { stgSubGo(t.dataset.v); return; }
+    if (act === 'blendAddPaper') { blendAddPaper(); return; }
+    if (act === 'paperBlendSel') { S.paperBlend = t.dataset.v; markDirty('invest'); if (S.tab === 'wallet' || S.tab === 'paper') renderTab(S.tab); return; }
+    if (act === 'paperBlendOpen') { openPaperBlendSheet(paperBlendSel()); return; }
+    if (act === 'paperBlendQuick') { paperBlendQuick(t.dataset.v); return; }
+    if (act === 'paperBlendConfirm') { paperBlendConfirm(); return; }
+    if (act === 'paperSwingTop') { paperSwingTopGo(); return; }
+    if (act === 'paperUndo') { paperUndo(); return; }
+    if (act === 'walletSel') { walletSelect(t.dataset.id); return; }
+    if (act === 'walletNew') { walletNewSheet(); return; }
+    if (act === 'walletTpl') { walletTemplateGo(t.dataset.v); return; }
+    if (act === 'walletManage') { walletManageSheet(); return; }
+    if (act === 'walletRenameSave') { walletRenameSave(); return; }
+    if (act === 'walletResetSheet') { walletResetSheet(); return; }
+    if (act === 'walletResetYes') { walletResetYes(); return; }
+    if (act === 'walletDelSheet') { walletDelSheet(); return; }
+    if (act === 'walletDelYes') { walletDelYes(); return; }
+    if (act === 'walCashQuick') { walCashQuick(t.dataset.v); return; }
+    if (act === 'setHomeSeg') { setHomeSeg(t.dataset.v); return; }
+    if (act === 'setBlendDef') { setBlendDef(t.dataset.v); return; }
+    if (act === 'resetPaperAllSheet') { resetPaperAllSheet(); return; }
+    if (act === 'resetPaperAllYes') { resetPaperAllYes(); return; }
+    if (act === 'appResetSheet') { appResetSheet(); return; }
+    if (act === 'appResetYes') { appResetYes(); return; }
     if (act === 'blendSel') { blendSelect(t.dataset.v); return; }
     if (act === 'blendAmtChip') { setBlendAmt(Number(t.dataset.v) || 0); return; }
     if (act === 'blendAddReal') { blendAddReal(); return; }
@@ -3873,8 +4908,8 @@ function wire() {
     if (act === 'detailBack') { detailBack(); return; }
     if (act === 'sigFilter') { sigFilterGo(t.dataset.v); return; }
     if (act === 'goTab') { goTab(t.dataset.v); return; }
-    if (act === 'invGo') { S.invSeg = (t.dataset.v === 'paper') ? 'paper' : 'real'; goTab('invest'); return; }
-    if (act === 'invSeg') { S.invSeg = (t.dataset.v === 'paper') ? 'paper' : 'real'; markDirty('invest'); if (S.tab === 'invest') renderTab('invest'); return; }
+    if (act === 'invGo') { const dest = (t.dataset.v === 'paper') ? 'paper' : 'wallet'; S.invSeg = (dest === 'paper') ? 'paper' : 'real'; goTab(dest); return; }
+    if (act === 'invSeg') { S.invSeg = (t.dataset.v === 'paper') ? 'paper' : 'real'; goTab(t.dataset.v === 'paper' ? 'paper' : 'wallet'); return; }
     if (act === 'stgDetail') {
       const d = $('#stg-' + (t.dataset.v || 'allin'));
       if (d) { d.open = true; try { d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) { } }
@@ -3948,7 +4983,9 @@ function wire() {
     if (act === 'paperSellAll') { paperSell(t.dataset.sym, null, 1); return; }
     if (act === 'paperReset') { paperResetSheet(); return; }
     if (act === 'paperResetYes') {
-      S.paper = normalizePaper(null); savePaper(); closeSheet(); toast('가상 자금을 1,000만 원으로 초기화했어요'); render(); return;
+      const pw = activeWallet(); const pn = normalizePaper(null);
+      pw.cash = pn.cash; pw.start = pn.start; pw.pos = {}; pw.trades = []; pw.feeOn = pn.feeOn; pw.createdAt = Date.now();
+      S.paper = pw; S.lastPaperUndo = null; savePaper(); closeSheet(); toast(pw.name + ' 가상 자금을 1,000만 원으로 초기화했어요'); render(); return;
     }
   });
   document.addEventListener('input', function (e) {
@@ -3958,6 +4995,8 @@ function wire() {
     if (id === 'pbAmt') { const v = fmtCommaInput(e.target.value); if (e.target.value !== v) e.target.value = v; updatePaperBuySheet(); }
     if (id === 'hfAvg' || id === 'hfQty' || id === 'rcAmt') { const v = fmtCommaInput(e.target.value); if (e.target.value !== v) e.target.value = v; }
     if (id === 'hsQty') { const v = fmtQtyInput(e.target.value); if (e.target.value !== v) e.target.value = v; }
+    if (id === 'pbBlendAmt') { const v = fmtCommaInput(e.target.value); if (e.target.value !== v) e.target.value = v; updatePaperBlendSheet(); }
+    if (id === 'walCash') { const v = fmtCommaInput(e.target.value); if (e.target.value !== v) e.target.value = v; }
   });
   /* v8.2.0: 차트 손가락 크로스헤어 (pointer events 우선 · 없으면 touch 폴백) */
   const chartHit = function (e) { const tg = e.target; return (tg && tg.closest) ? tg.closest('#chartWrap') : null; };

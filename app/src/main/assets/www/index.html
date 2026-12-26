@@ -7,7 +7,7 @@
 <title>종목 타점 대시보드 PRO</title>
 <link rel="stylesheet" href="style.css">
 <script>
-/* v8.4.0: boot() 전(스크립트 로드·파싱 포함) 발생한 오류를 잡는다. app.js가 로드되면 window.__reportFatal 로 연결되고 __earlyErrors를 재생한다. */
+/* v8.5.0: boot() 전(스크립트 로드·파싱 포함) 발생한 오류를 잡는다. app.js가 로드되면 window.__reportFatal 로 연결되고 __earlyErrors를 재생한다. */
 (function () {
   window.__earlyErrors = window.__earlyErrors || [];
   window.onerror = function (msg, src, line, col, err) {
@@ -51,9 +51,10 @@
 </header>
 
 <main>
-  <section class="page on" id="pg-home" aria-label="홈 — 오늘 살 것"></section>
+  <section class="page on" id="pg-home" aria-label="홈 — 총자산과 두 전략"></section>
   <section class="page" id="pg-detail" aria-label="종목 상세"></section>
-  <section class="page" id="pg-invest" aria-label="내 투자"></section>
+  <section class="page" id="pg-wallet" aria-label="내 지갑 — 실전 보유"></section>
+  <section class="page" id="pg-paper" aria-label="가상 지갑 — 멀티 가상투자"></section>
   <section class="page" id="pg-strategy" aria-label="전략"></section>
 </main>
 
@@ -63,9 +64,13 @@
       <svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
       <span class="lbl">홈</span>
     </button>
-    <button type="button" data-tab="invest">
-      <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2"/><path d="M8 12h8"/></svg>
-      <span class="lbl">내 투자</span>
+    <button type="button" data-tab="wallet">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2"/><path d="M16 13h4"/><circle cx="16.5" cy="13" r=".6"/></svg>
+      <span class="lbl">내 지갑</span>
+    </button>
+    <button type="button" data-tab="paper">
+      <svg viewBox="0 0 24 24"><path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg>
+      <span class="lbl">가상 지갑</span>
     </button>
     <button type="button" data-tab="strategy">
       <svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
