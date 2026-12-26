@@ -5,7 +5,7 @@
 
 > 이 앱은 지표 정리·리스크 관리 참고용 **보조 도구**이며 매매 권유가 아닙니다. 투자 판단과 책임은 본인에게 있습니다.
 
-## 주요 기능 (v7.0.2)
+## 주요 기능 (v7.0.3)
 
 | 탭 | 내용 |
 |---|---|
@@ -25,6 +25,7 @@
 
 ## 버전
 
+- v7.0.3: 무한 로딩 핫픽스 — 비동기 브리지 8초 요청 타임아웃 + 12초 엔드포인트 상한, 콜백 유실 시 250ms `takeFetchResult` 폴링 + `evaluateJavascript` 재알림(최대 3회), 모든 경로 `Throwable` 격리·오류 봉투(`HTTP 429`·`timeout`·`offline`·`bridge_error`), 부팅 즉시 기본 관심종목 칩 표시, 스켈레톤 대신 오류 원인 카드 + `다시 시도`/`기본 종목 다시 열기`, `window.onerror`/`unhandledrejection` 안전망.
 - v7.0.2: 실기기 렉 제거 성능 최적화 — `NativeBridge.fetchUrlAsync`(Java 작업 스레드풀 + `evaluateJavascript` 콜백) 비동기 브리지, 첫 화면 후 시장·공포탐욕 지연 로딩, 백테스트는 검증 탭 최초 진입 시 계산 + 30분 캐시, 탭 더티 플래그 렌더, 차트 메모이제이션, 백드롭 블러 제거.
 - v7.0.1: 실행 시 `file:///android_asset/www/index.html` 경로 오류 수정(직전 v7.0.0이 화면을 불러오지 못하던 문제).
 
@@ -34,11 +35,11 @@
 gradle assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
 ```
 
-(저장소에 워크플로 권한이 열려 있으면 `.github/workflows/build-apk.yml`로 자동 빌드·Release가 가능합니다. 현재 빌드는 로컬 Gradle 8.7 · JDK 17 · Android SDK 34로 수행했고, 결과 APK는 `apk/stock-timing-pro-v7.0.2.apk`에 있습니다.)
+(저장소에 워크플로 권한이 열려 있으면 `.github/workflows/build-apk.yml`로 자동 빌드·Release가 가능합니다. 현재 빌드는 로컬 Gradle 8.7 · JDK 17 · Android SDK 34로 수행했고, 결과 APK는 `apk/stock-timing-pro-v7.0.3.apk`에 있습니다.)
 
 ## 설치
 
-1. Releases에서 `stock-timing-pro-v7.0.2.apk`를 다운로드합니다.
+1. Releases에서 `stock-timing-pro-v7.0.3.apk`를 다운로드합니다.
 2. Android 설정에서 "출처를 알 수 없는 앱 설치 허용"을 켠 뒤 APK를 설치합니다. (디버그 서명 APK 안내 문구가 나오면 계속 진행)
 
 ## 개인정보

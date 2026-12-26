@@ -8,7 +8,7 @@ const ED = {"CATALOG":[{"symbol":"005930.KS","name":"삼성전자","market":"KR"
    computed locally. No personal data, no server.
    ===================================================================== */
 
-const Engine = { version: '7.0.2', available: true };
+const Engine = { version: '7.0.3', available: true };
 
 const CATALOG = ED.CATALOG;
 const KR_NAME = ED.KR_NAME, US_NAME = ED.US_NAME, CR_NAME = ED.CR_NAME, IDX_NAME = ED.IDX_NAME;
@@ -68,26 +68,85 @@ function httpText(url) {
   return null;
 }
 
-/* Promise-based fetch through MainActivity.fetchUrlAsync: the request runs on a Java worker
-   thread and calls window.__nativeFetchDone(id); the body is pulled with takeFetchResult(id). */
+/* v7.0.3 — the async bridge can never leave a caller hanging.
+   - every request has an 8s hard deadline; on failure/timeout it resolves with a JSON error
+     envelope ({__nativeHttpError:{status,error}}) instead of rejecting or staying pending
+   - if the native callback (evaluateJavascript → __nativeFetchDone) is lost, a 250ms poll of
+     takeFetchResult(id) still picks up the finished body
+   - NativeBridge missing / bridge call throws → JSON error envelope */
+const FETCH_TIMEOUT_MS = 8000;
+const FETCH_POLL_MS = 250;
+const HANDLE_TIMEOUT_MS = 12000;
+function netErrJson(code, extra) {
+  const o = { status: 0, error: String(code || 'error') };
+  if (extra) { o.detail = String(extra).slice(0, 160); }
+  return JSON.stringify({ __nativeHttpError: o });
+}
+function timeoutJson() { return netErrJson('timeout'); }
+function netErrText(e) {
+  if (!e) return '';
+  const code = String(e.error || '');
+  if (code === 'timeout' || /timeout|timed out/i.test(code)) return 'timeout';
+  if (/^HTTP\s+\d+/.test(code)) return code;
+  if (code === 'offline') return 'offline';
+  if (e.detail) return code + ' (' + e.detail + ')';
+  return code || ('HTTP ' + (e.status || 0));
+}
 function asyncHttpText(url) {
-  if (_asyncHttpFn) return Promise.resolve().then(() => _asyncHttpFn(url));
+  if (_asyncHttpFn) {
+    return new Promise(function (resolve) {
+      let done = false;
+      const t = setTimeout(function () { if (!done) { done = true; resolve(timeoutJson()); } }, FETCH_TIMEOUT_MS);
+      let p = null;
+      try { p = _asyncHttpFn(url); } catch (e) { p = Promise.reject(e); }
+      Promise.resolve(p).then(function (txt) {
+        if (done) return; done = true; clearTimeout(t); resolve(txt == null ? netErrJson('empty_result') : txt);
+      }, function (e) {
+        if (done) return; done = true; clearTimeout(t); resolve(netErrJson('bridge_error', (e && e.message) || e));
+      });
+    });
+  }
   const nb = global.NativeBridge;
   if (nb && nb.fetchUrlAsync) {
     return new Promise(function (resolve) {
+      const id = 'f' + (++_asyncSeq);
+      let done = false, pollT = 0, hardT = 0;
+      function finish(txt) {
+        if (done) return;
+        done = true;
+        if (pollT) clearTimeout(pollT);
+        if (hardT) clearTimeout(hardT);
+        delete _asyncCbs[id];
+        resolve(txt == null ? netErrJson('empty_result') : txt);
+      }
+      _asyncCbs[id] = finish;
+      function poll() {
+        if (done) return;
+        let got = null;
+        try { got = nb.takeFetchResult ? nb.takeFetchResult(id) : null; } catch (e) { got = null; }
+        if (got != null) { finish(got); return; }
+        pollT = setTimeout(poll, FETCH_POLL_MS);
+      }
+      hardT = setTimeout(function () {
+        if (done) return;
+        try { if (nb.takeFetchResult) nb.takeFetchResult(id); } catch (e) { }
+        finish(timeoutJson());
+      }, FETCH_TIMEOUT_MS);
       try {
-        const id = 'f' + (++_asyncSeq);
-        _asyncCbs[id] = resolve;
         nb.fetchUrlAsync(url, id);
-      } catch (e) { resolve(null); }
+      } catch (e) {
+        finish(netErrJson('bridge_error', (e && e.message) || e));
+        return;
+      }
+      pollT = setTimeout(poll, FETCH_POLL_MS);
     });
   }
-  return Promise.resolve(httpText(url));
+  if (nb && nb.fetchUrl) return Promise.resolve(httpText(url));
+  return Promise.resolve(netErrJson('bridge_missing'));
 }
 function finishAsyncFetch(id) {
   const cb = _asyncCbs[id];
   if (!cb) return;
-  delete _asyncCbs[id];
   let txt = null;
   try { const nb = global.NativeBridge; if (nb && nb.takeFetchResult) txt = nb.takeFetchResult(id); } catch (e) { txt = null; }
   cb(txt);
@@ -179,7 +238,8 @@ function yahooChart(symbol, rng, interval, ttl, fresh, prepost, intraday) {
     const txt = httpText(url);
     if (txt) {
       const js = JSON.parse(txt);
-      if (js && js.error) { _lastNetErr = String(js.error.description || js.error.code || 'yahoo_error'); }
+      if (js && js.__nativeHttpError) { _lastNetErr = netErrText(js.__nativeHttpError); }
+      else if (js && js.error) { _lastNetErr = String(js.error.description || js.error.code || 'yahoo_error'); }
       const res = ((js && js.chart) || {}).result || [];
       if (res.length && res[0].timestamp && res[0].timestamp.length) data = parseChart(res[0], symbol, !!intraday);
       else if (js && js.chart && js.chart.error) _lastNetErr = String(js.chart.error.description || js.chart.error.code || 'chart_error');
@@ -1668,13 +1728,14 @@ function quoteWithMarket(symIn, fresh) {
     const p = buildQuoteFrom(cand, d, !!fresh, false);
     if (p) { p.requested = symIn; return { status: 200, json: p }; }
   }
-  return { status: 404, json: { ok: false, error: '종목을 찾을 수 없습니다: ' + symIn, symbol: symIn, detail: _lastNetErr || lastErr } };
+  return { status: 404, json: { ok: false, error: '종목을 찾을 수 없습니다: ' + symIn + (_lastNetErr ? ' (' + _lastNetErr + ')' : ''), symbol: symIn, detail: _lastNetErr || lastErr } };
 }
 function apiLoad(params) {
   const fresh = params.fresh === '1';
   let q = null, err = null;
   try {
     const cands = candidates(DEFAULT_SYMBOL);
+    _lastNetErr = '';
     const d = yahooChart(cands[0], '5y', '1d', 600, fresh);
     if (d && d.bars && d.bars.length) { const p = buildQuoteFrom(cands[0], d, fresh, true); if (p) { p.requested = DEFAULT_SYMBOL; q = p; } }
     if (!q) err = _lastNetErr || 'quote_unavailable';
@@ -1707,7 +1768,7 @@ function apiBacktest(symIn, params) {
       asof: bt.period.to, regime: reg, recommended: rec, regimeBest: V4_REGIME_BEST[reg.key] || V4_REGIME_BEST['neutral'],
       assetGroup: grp, benchmark: v6benchPayload(grp), universeN: V4_UNIVERSE_N }, bt) };
   }
-  return { status: 404, json: { ok: false, error: '백테스트 데이터를 찾을 수 없습니다: ' + symIn } };
+  return { status: 404, json: { ok: false, error: '백테스트 데이터를 찾을 수 없습니다: ' + symIn + (_lastNetErr ? ' (' + _lastNetErr + ')' : '') } };
 }
 function apiMarket(params) {
   try { const m = buildMarket(params.fresh === '1'); _marketCache = m; return { status: 200, json: { ok: true, market: m } }; }
@@ -1822,7 +1883,7 @@ Engine.handleAsync = function (path) {
   const fresh = q.params.fresh === '1';
   let urls = [];
   try { urls = planUrls(q.ep, q.params).filter((u, i, a) => a.indexOf(u) === i && !isUrlFresh(u, fresh)); } catch (e) { urls = []; }
-  return runLimited(urls, ASYNC_CONCURRENCY, asyncHttpText).then(texts => {
+  const work = runLimited(urls, ASYNC_CONCURRENCY, asyncHttpText).then(texts => {
     const pre = Object.create(null);
     for (let i = 0; i < urls.length; i++) if (texts[i] != null) pre[urls[i]] = texts[i];
     _pre = pre; _nb = true; _missing = [];
@@ -1832,6 +1893,23 @@ Engine.handleAsync = function (path) {
     finally { _pre = null; _nb = false; }
     Engine._lastMissing = _missing || [];
     return r;
+  }).catch(e => ({ status: 500, json: { ok: false, error: 'engine_error: ' + String((e && e.message) || e) } }));
+  /* v7.0.3: 12s ceiling for the whole endpoint — always resolves with an error object, never hangs */
+  return new Promise(function (resolve) {
+    let settled = false;
+    const t = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      resolve({ status: 0, json: { ok: false, error: 'timeout', timeout: true, endpoint: q.ep } });
+    }, HANDLE_TIMEOUT_MS);
+    work.then(function (r) {
+      if (settled) return;
+      settled = true; clearTimeout(t); resolve(r);
+    }, function (e) {
+      if (settled) return;
+      settled = true; clearTimeout(t);
+      resolve({ status: 500, json: { ok: false, error: String((e && e.message) || e) } });
+    });
   });
 };
 Engine.warmup = function () { purgeLegacyCache(); };
@@ -1860,6 +1938,10 @@ Engine.core = { computeInd: computeInd, computeSignals: computeSignals, runBackt
   resample: resample, parseChart: parseChart, fgForMarket: fgForMarket, fgAxesAt: fgAxesAt, FG_MARKETS: FG_MARKETS, chartUrl: chartUrl };
 Engine.setHttp = setHttp;
 Engine.setAsyncHttp = setAsyncHttp;
+Engine.getLastNetError = function () { return _lastNetErr; };
+Engine.netErrText = netErrText;
+Engine.FETCH_TIMEOUT_MS = FETCH_TIMEOUT_MS;
+Engine.HANDLE_TIMEOUT_MS = HANDLE_TIMEOUT_MS;
 Engine.clearCache = function () { _memCache = Object.create(null); };
 
 global.StockEngine = Engine;

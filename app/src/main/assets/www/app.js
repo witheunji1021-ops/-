@@ -16,6 +16,10 @@ const PRESETS = {
   custom: { name: '직접 설정', hold: null }
 };
 const POPULAR = [['005930.KS', '삼성전자'], ['000660.KS', 'SK하이닉스'], ['GOOGL', '알파벳 A'], ['229200.KS', 'KODEX 코스닥150'], ['BTC-USD', '비트코인']];
+/* v7.0.3: 관심종목 기본 칩은 네트워크를 기다리지 않고 부팅 즉시 띄운다 (0.01초) */
+const DEFAULT_SYM = 'GOOGL';
+const DEFAULT_WATCH = ['005930.KS', '000660.KS', 'GOOGL', '229200.KS', 'BTC-USD'];
+const DEFAULT_WATCH_NAMES = { '005930.KS': '삼성전자', '000660.KS': 'SK하이닉스', 'GOOGL': '알파벳 A', '229200.KS': 'KODEX 코스닥150', 'BTC-USD': '비트코인' };
 
 /* ---------------- glossary (쉬운 말 + 비유 + 예시) ---------------- */
 const GLOSS = {
@@ -86,10 +90,34 @@ function toast(msg) {
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
 }
+/* v7.0.3: raw engine/native error -> 한 줄 원인 (에러 카드에 표시) */
+function friendlyError(raw) {
+  const s = String(raw == null ? '' : raw).trim();
+  if (!s) return '알 수 없는 오류';
+  if (/^timeout/i.test(s) || /^네트워크 시간 초과/i.test(s)) return '네트워크 시간 초과 (8초) · Yahoo API 응답 없음';
+  const m = /HTTP\s+(\d{3})/.exec(s);
+  if (m) {
+    if (m[1] === '429') return 'HTTP 429 · Yahoo 요청 제한 (잠시 후 다시 시도)';
+    if (m[1] === '401' || m[1] === '403') return 'HTTP ' + m[1] + ' · 접근이 거부됐어요';
+    return 'HTTP ' + m[1] + ' · 서버 응답 오류';
+  }
+  if (/^offline/i.test(s)) return '인터넷 연결 없음 · 5G/Wi-Fi 상태를 확인해 주세요';
+  if (/^bridge_missing/i.test(s)) return '앱 브리지 미연결 · 네이티브 통신 객체를 찾지 못했어요';
+  if (/^bridge_error/i.test(s)) return '앱 브리지 오류 · ' + s.replace(/^bridge_error[:\s]*/i, '');
+  if (/^empty_result/i.test(s)) return '빈 응답 · 데이터를 받지 못했어요';
+  if (/^pool_rejected|^native_exception/i.test(s)) return '백그라운드 작업 생성 실패 · ' + s;
+  if (/^engine_error/i.test(s)) return '앱 내부 계산 오류 · ' + s.replace(/^engine_error[:\s]*/i, '');
+  if (/^app_error/i.test(s)) return '앱 스크립트 오류 · ' + s.replace(/^app_error[:\s]*/i, '');
+  if (/^quote_unavailable/i.test(s)) return '시세 데이터 없음 · Yahoo 응답이 비어 있어요';
+  if (/^DNS|UnknownHost|Unable to resolve|ENOTFOUND/i.test(s)) return '인터넷 연결·DNS 확인 필요 · ' + s;
+  if (/SocketTimeout|timed out|timeout/i.test(s)) return '네트워크 시간 초과 · ' + s;
+  if (/SSL|handshake|certificate/i.test(s)) return '보안 연결(SSL) 실패 · ' + s;
+  return s;
+}
 
 /* ---------------- state ---------------- */
 const S = {
-  catalog: [], watch: [], sym: 'GOOGL', quote: null, quotes: {}, market: null, fg: null,
+  catalog: [], watch: DEFAULT_WATCH.slice(), sym: DEFAULT_SYM, quote: null, quotes: {}, market: null, fg: null,
   bt: null, btSym: null, btSeq: 0, btLoading: false, btError: '', btAt: 0, btTab: 'full', btCache: {},
   tab: 'home', vseg: 'bt', fgTab: 'KOSPI',
   chart: { period: '3M', ma: true, bb: true, kc: false, ref: true, zoom: 1, pan: 0 },
@@ -99,7 +127,9 @@ const S = {
   form: null, sellQty: null,
   /* v7.0.2 perf state */
   dirty: { home: true, chart: true, real: true, paper: true, verify: true }, rendered: {}, booted: false,
-  marketAt: 0, fgAt: 0, marketBusy: false, fgBusy: false, idleTimer: 0, renderRaf: 0, chartRaf: 0, symSeq: 0
+  marketAt: 0, fgAt: 0, marketBusy: false, fgBusy: false, idleTimer: 0, renderRaf: 0, chartRaf: 0, symSeq: 0,
+  /* v7.0.3 boot/error state */
+  loadSeq: 0, loadFailed: false, fatal: '', loadingSince: 0
 };
 const lossPct = 1;   // 1회 허용 손실률 기본 1%
 const BT_TTL = 30 * 60 * 1000;   // 백테스트 결과 캠시 30분
@@ -388,6 +418,7 @@ function ensureVerifyData() {
 }
 function refreshAll() {
   if (S.loading) return;
+  if (!S.booted) return;   // v7.0.3: boot 중 visibilitychange가 끼어들어 22개 요청을 한꺼번에 쏘지 않게
   S.loading = true; renderAppbar();
   const sym = S.sym;
   Promise.all([apiGet('api/quote?symbol=' + encodeURIComponent(sym) + '&fresh=1'), apiGet('api/market?fresh=1'), apiGet('api/feargreed?fresh=1')]).then(arr => {
@@ -402,6 +433,10 @@ function refreshAll() {
     render();
     ensureVerifyData();
     ensureHoldingQuotes(true);
+  }).catch(e => {
+    S.loading = false;
+    S.error = String((e && e.message) || e || 'refresh_failed');
+    markDirty(); render();
   });
 }
 function ensureQuote(sym) {
@@ -566,6 +601,7 @@ function catalogName(sym) {
   const hit = (S.catalog || []).find(c => c.symbol === sym);
   if (hit) return hit.name.length > 12 ? hit.name.slice(0, 12) + '…' : hit.name;
   if (S.quote && S.quote.symbol === sym && S.quote.name) return S.quote.name;
+  if (DEFAULT_WATCH_NAMES[sym]) return DEFAULT_WATCH_NAMES[sym];
   if (sym === 'BTC-USD') return '비트코인';
   return sym;
 }
@@ -606,8 +642,17 @@ function renderHome() {
   html += watchChipsHtml(S.sym);
 
   if (!q) {
-    if (S.error) html += `<div class="card"><div class="h2">불러오지 못했어요</div><div class="sub" style="margin:6px 0 12px">${esc(S.error)}</div><button type="button" class="btn primary block" data-act="refresh">다시 시도</button></div>`;
-    else html += `<div class="card"><div class="sk sk-line" style="width:40%"></div><div class="sk sk-lg" style="margin:12px 0"></div><div class="sk sk-line" style="width:70%"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:60%"></div></div>`;
+    if (S.error) {
+      html += `<div class="card errcard"><div class="h2">불러오지 못했어요</div>
+        <div class="sub" style="margin:6px 0 12px">${esc(friendlyError(S.error))}</div>
+        <div class="row"><button type="button" class="btn primary" style="flex:1" data-act="retryLoad">다시 시도</button><button type="button" class="btn" style="flex:1" data-act="openDefault">기본 종목 다시 열기</button></div></div>`;
+    } else if (S.fatal) {
+      html += `<div class="card errcard"><div class="h2">앱 오류가 발생했어요</div>
+        <div class="sub" style="margin:6px 0 12px">${esc(friendlyError('app_error: ' + S.fatal))}</div>
+        <div class="row"><button type="button" class="btn primary" style="flex:1" data-act="retryLoad">다시 시도</button></div></div>`;
+    } else {
+      html += `<div class="card"><div class="sk sk-line" style="width:40%"></div><div class="sk sk-lg" style="margin:12px 0"></div><div class="sk sk-line" style="width:70%"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:60%"></div><div class="sub" style="margin-top:12px;font-size:12px;opacity:.65">시세를 불러오는 중… (최대 8초 후 결과를 보여드려요)</div></div>`;
+    }
     host.innerHTML = html; return;
   }
   if (S.loading && S.quote && S.quote.lite) {
@@ -1523,6 +1568,8 @@ function wire() {
     if (act === 'openSearch') { openSearchSheet(); return; }
     if (act === 'pick') { selectSymbol(t.dataset.sym); return; }
     if (act === 'refresh') { refreshAll(); return; }
+    if (act === 'retryLoad') { retryLoad(); return; }
+    if (act === 'openDefault') { openDefaultSymbol(); return; }
     if (act === 'toggleWatch') {
       const sym = S.sym; if (!sym) return;
       if (S.watch.indexOf(sym) >= 0) S.watch = S.watch.filter(x => x !== sym); else S.watch.push(sym);
@@ -1591,7 +1638,7 @@ function wire() {
   });
   $$('.bnav button').forEach(b => b.addEventListener('click', () => goTab(b.dataset.tab)));
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && Date.now() - S.updatedAt > 120000 && !S.loading) refreshAll();
+    if (!document.hidden && S.booted && Date.now() - S.updatedAt > 120000 && !S.loading) refreshAll();
   });
   /* v7.0.2: viewport resize repaints the chart at most once per frame burst */
   let resizeTimer = 0;
@@ -1605,40 +1652,117 @@ function wire() {
 /* =====================================================================
    BOOT
    ===================================================================== */
-function boot() {
-  loadPrefs();
-  wire();
-  if (window.StockEngine && window.StockEngine.warmup) { try { window.StockEngine.warmup(); } catch (e) { } }
-  /* initial skeleton render */
+/* v7.0.3: 어떤 예외·미응답도 스켈레톤을 영구히 남기지 않는다.
+   - window.onerror / unhandledrejection → 화면에 원인 + 다시 시도
+   - boot() 전체 try/catch
+   - api/load 는 최대 8초(요청) / 12초(엔드포인트) 안에 반드시 성공 또는 에러로 끝난다 */
+function reportFatal(msg, src, line) {
+  const text = String(msg || 'unknown error') + (line ? ' (line ' + line + ')' : '');
+  S.fatal = text;
+  if (!S.quote) {
+    S.error = 'app_error: ' + text;
+    S.loading = false;
+    try { markDirty(); render(); } catch (e) { }
+  }
+}
+window.onerror = function (msg, src, line, col, err) {
+  const m = (err && err.message) ? (err.message + ' @' + String(src || '').split('/').pop() + ':' + line) : String(msg || 'error');
+  reportFatal(m, src, line);
+  return false;
+};
+window.addEventListener('unhandledrejection', function (ev) {
+  const r = ev && ev.reason;
+  reportFatal('promise: ' + String((r && r.message) || r || 'unhandled rejection'));
+});
+
+function handleLoadFail(rawErr) {
+  S.loading = false;
+  S.loadFailed = true;
+  S.booted = true;
+  S.error = String(rawErr || 'unknown_error');
   markDirty();
   render();
-  /* v7.0.2: fg=0 → api/load only fetches the quote chart (no 6-axis fear&greed scan at boot) */
-  apiGet('api/load?fg=0').then(r => {
-    const d = r.ok && r.json ? r.json : null;
-    if (d) {
-      S.catalog = (d.catalog || []).map(c => Array.isArray(c) ? { symbol: c[0], name: c[1], market: c[2] } : c);
-      if (lget('watchV7') == null) { S.watch = (d.watchlist || []).slice(); lset('watchV7', JSON.stringify(S.watch)); }
-      else { try { const w = JSON.parse(lget('watchV7') || '[]'); S.watch = Array.isArray(w) && w.length ? w : (d.watchlist || []).slice(); } catch (e) { S.watch = (d.watchlist || []).slice(); } }
-      if (d.feargreed && d.feargreed.markets && Object.keys(d.feargreed.markets).length) { S.fg = d.feargreed; S.fgAt = Date.now(); }
-      if (d.quote) { S.quote = d.quote; S.quotes[d.quote.symbol] = d.quote; S.sym = d.quote.symbol; S.error = ''; if (d.quote.market && typeof d.quote.market === 'object') { S.market = d.quote.market; S.marketAt = Date.now(); } }
-      else if (d.error) S.error = '시세를 불러오지 못했어요 (' + d.error + ')';
-      S.updatedAt = Date.now();
-    } else S.error = '데이터를 불러오지 못했어요';
-    S.booted = true;
-    /* ① 현재가 + 한 줄 결론을 최우선으로 먼저 그림 */
+}
+function applyLoad(r) {
+  const d = (r && r.ok && r.json) ? r.json : null;
+  if (!d) {
+    handleLoadFail((r && r.json && r.json.error) ? r.json.error : ('load_failed status=' + ((r && r.status) || 0)));
+    return;
+  }
+  S.catalog = (d.catalog || []).map(c => Array.isArray(c) ? { symbol: c[0], name: c[1], market: c[2] } : c);
+  const stored = lget('watchV7');
+  if (stored == null) { S.watch = (d.watchlist || DEFAULT_WATCH).slice(); lset('watchV7', JSON.stringify(S.watch)); }
+  else { try { const w = JSON.parse(stored || '[]'); S.watch = Array.isArray(w) && w.length ? w : (d.watchlist || DEFAULT_WATCH).slice(); } catch (e) { S.watch = (d.watchlist || DEFAULT_WATCH).slice(); } }
+  if (!S.watch.length) S.watch = DEFAULT_WATCH.slice();
+  if (d.feargreed && d.feargreed.markets && Object.keys(d.feargreed.markets).length) { S.fg = d.feargreed; S.fgAt = Date.now(); }
+  if (d.quote) {
+    S.quote = d.quote; S.quotes[d.quote.symbol] = d.quote; S.sym = d.quote.symbol; S.error = ''; S.fatal = ''; S.loadFailed = false;
+    if (d.quote.market && typeof d.quote.market === 'object') { S.market = d.quote.market; S.marketAt = Date.now(); }
+  } else {
+    handleLoadFail(d.error || 'quote_unavailable');
+    return;
+  }
+  S.loading = false;
+  S.booted = true;
+  S.updatedAt = Date.now();
+  /* ① 현재가 + 한 줄 결론을 최우선으로 먼저 그림 */
+  markDirty();
+  render();
+  /* ② 첫 화면이 뜬 뒤에 시장 스냅샷(13종목) + 공포탐욕 6축을 지연 로딩 */
+  scheduleIdleData();
+  if (S.tab === 'verify') ensureVerifyData();
+  const sym = S.sym || DEFAULT_SYM;
+  /* ③ full quote (lite → full): the 5-year chart is already cached by api/load */
+  apiGet('api/quote?symbol=' + encodeURIComponent(sym)).then(qr => {
+    try {
+      if (qr && qr.ok && qr.json && qr.json.ok !== false) { setQuote(qr.json); markDirty(); scheduleRender(); }
+      ensureVerifyData();
+    } catch (e) { reportFatal(e && e.message || e); }
+  }, e => reportFatal(e && e.message || e));
+  ensureHoldingQuotes();
+}
+function startLoad() {
+  const mySeq = ++S.loadSeq;
+  S.loading = true; S.loadingSince = Date.now();
+  renderAppbar();
+  return apiGet('api/load?fg=0').then(r => {
+    if (mySeq !== S.loadSeq) return;
+    try { applyLoad(r); } catch (e) { handleLoadFail('app_error: ' + String((e && e.message) || e)); }
+  }).catch(e => {
+    if (mySeq !== S.loadSeq) return;
+    handleLoadFail('app_error: ' + String((e && e.message) || e));
+  });
+}
+function retryLoad() {
+  S.error = ''; S.fatal = '';
+  if (S.quote) { refreshAll(); return; }
+  if (S.sym && S.sym !== DEFAULT_SYM) { selectSymbol(S.sym); return; }
+  S.loading = true; S.loadingSince = Date.now();
+  markDirty();
+  render();
+  startLoad();
+}
+function openDefaultSymbol() {
+  S.error = ''; S.fatal = ''; S.sym = DEFAULT_SYM; S.quote = null; S.loading = true; S.loadingSince = Date.now();
+  markDirty();
+  render();
+  startLoad();
+}
+function boot() {
+  try {
+    loadPrefs();
+    wire();
+    if (window.StockEngine && window.StockEngine.warmup) { try { window.StockEngine.warmup(); } catch (e) { } }
+    /* v7.0.3: 기본 관심종목 칩은 네트워크 응답 전에 즉시 그린다 */
+    if (!S.watch || !S.watch.length) S.watch = DEFAULT_WATCH.slice();
+    if (!S.sym) S.sym = DEFAULT_SYM;
     markDirty();
     render();
-    /* ② 첫 화면이 뜬 뒤에 시장 스냅샷(13종목) + 공포탐욕 6축을 지연 로딩 */
-    scheduleIdleData();
-    if (S.tab === 'verify') ensureVerifyData();
-    const sym = S.sym || 'GOOGL';
-    /* ③ full quote (lite → full): the 5-year chart is already cached by api/load */
-    apiGet('api/quote?symbol=' + encodeURIComponent(sym)).then(qr => {
-      if (qr.ok && qr.json && qr.json.ok !== false) { setQuote(qr.json); markDirty(); scheduleRender(); }
-      ensureVerifyData();
-    });
-    ensureHoldingQuotes();
-  });
+    /* v7.0.2: fg=0 → api/load only fetches the quote chart (no 6-axis fear&greed scan at boot) */
+    startLoad();
+  } catch (e) {
+    handleLoadFail('app_error: ' + String((e && e.message) || e));
+  }
 }
 window.__handleBack = function () {
   const bg = $('#sheetBg');

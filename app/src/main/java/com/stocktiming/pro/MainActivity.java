@@ -2,8 +2,13 @@ package com.stocktiming.pro;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -21,7 +26,9 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URL;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
@@ -36,6 +43,9 @@ public class MainActivity extends Activity {
     private static final int FETCH_POOL_SIZE = 6;
     private static final int FETCH_CONNECT_TIMEOUT_MS = 8000;
     private static final int FETCH_READ_TIMEOUT_MS = 8000;
+    /** v7.0.3: if JS has not pulled the result yet, call window.__nativeFetchDone(id) again. */
+    private static final int NOTIFY_RETRY_MS = 1200;
+    private static final int NOTIFY_MAX_ATTEMPTS = 3;
 
     private WebView webView;
     private ExecutorService fetchPool;
@@ -158,19 +168,71 @@ public class MainActivity extends Activity {
                 || h.endsWith(".yahoo.com");
     }
 
-    /** Returns null when the URL may be fetched, or a JSON error string when it may not. */
+    /* ---------- v7.0.3 error envelope helpers ---------- */
+
+    /** Escapes a string so it can be embedded inside a JSON string literal. */
+    static String escapeJson(String s) {
+        if (s == null) return "";
+        StringBuilder sb = new StringBuilder(s.length() + 8);
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '"': sb.append("\\\""); break;
+                case '\\': sb.append("\\\\"); break;
+                case '\n': sb.append("\\n"); break;
+                case '\r': sb.append("\\r"); break;
+                case '\t': sb.append("\\t"); break;
+                default:
+                    if (c < 0x20) sb.append(' '); else sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
+    /**
+     * JSON body the JS engine understands:
+     * {"__nativeHttpError":{"status":429,"error":"HTTP 429","detail":"..."}}
+     * status 0 means the request never got an HTTP response (timeout / offline / DNS / bridge).
+     */
+    static String errEnvelope(int status, String code, String detail) {
+        StringBuilder sb = new StringBuilder(96);
+        sb.append("{\"__nativeHttpError\":{\"status\":").append(status)
+                .append(",\"error\":\"").append(escapeJson(code == null ? "error" : code)).append("\"");
+        if (detail != null && detail.length() > 0) {
+            String d = detail.length() > 240 ? detail.substring(0, 240) : detail;
+            sb.append(",\"detail\":\"").append(escapeJson(d)).append("\"");
+        }
+        sb.append("}}");
+        return sb.toString();
+    }
+
+    /** Keeps only [A-Za-z0-9_-] so the id can be embedded into evaluateJavascript safely. */
+    static String safeJsId(String id) {
+        if (id == null) return "x";
+        StringBuilder sb = new StringBuilder(id.length());
+        for (int i = 0; i < id.length(); i++) {
+            char c = id.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-') {
+                sb.append(c);
+            }
+        }
+        return sb.length() == 0 ? "x" : sb.toString();
+    }
+
+    /** Returns null when the URL may be fetched, or a JSON error envelope when it may not. */
     private static String validateUrl(String urlStr) {
         try {
+            if (urlStr == null) return errEnvelope(0, "bad_url", null);
             URL url = new URL(urlStr);
             if (!"https".equalsIgnoreCase(url.getProtocol())) {
-                return "{\"error\":\"https_only\"}";
+                return errEnvelope(0, "https_only", url.getProtocol());
             }
             if (!isAllowedHost(url.getHost())) {
-                return "{\"error\":\"host_not_allowed\"}";
+                return errEnvelope(0, "host_not_allowed", url.getHost());
             }
             return null;
         } catch (Exception e) {
-            return "{\"error\":\"bad_url\"}";
+            return errEnvelope(0, "bad_url", e.getClass().getSimpleName());
         }
     }
 
@@ -193,7 +255,7 @@ public class MainActivity extends Activity {
             int code = conn.getResponseCode();
             InputStream stream = (code >= 200 && code < 400) ? conn.getInputStream() : conn.getErrorStream();
             if (stream == null) {
-                return "{\"error\":\"empty_stream\",\"status\":" + code + "}";
+                return errEnvelope(code, "HTTP " + code, "empty_stream");
             }
             BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
             StringBuilder sb = new StringBuilder(code >= 200 && code < 400 ? 16384 : 512);
@@ -202,22 +264,81 @@ public class MainActivity extends Activity {
                 sb.append(line).append('\n');
             }
             reader.close();
-            return sb.toString();
-        } catch (Exception e) {
-            String msg = e.getMessage() != null ? e.getMessage().replace("\"", "'").replace("\n", " ") : "fetch_failed";
-            return "{\"error\":\"" + msg + "\"}";
+            String body = sb.toString();
+            if (code < 200 || code >= 400) {
+                // v7.0.3: Yahoo 429 / 5xx 등을 JS가 정확히 알아볼 수 있게 오류 봉투로 돌려준다.
+                return errEnvelope(code, "HTTP " + code, body.length() > 200 ? body.substring(0, 200) : body);
+            }
+            return body;
+        } catch (Throwable e) {
+            // v7.0.3: Exception 뿐 아니라 모든 Throwable 을 잡아 반드시 응답을 돌려준다 (작업 스레드가 조용히 죽지 않게).
+            String code;
+            if (e instanceof SocketTimeoutException
+                    || (e.getMessage() != null && (e.getMessage().toLowerCase(Locale.US).contains("timeout")
+                    || e.getMessage().toLowerCase(Locale.US).contains("timed out")))) {
+                code = "timeout";
+            } else if (e instanceof UnknownHostException) {
+                code = "DNS " + (e.getMessage() != null ? e.getMessage() : "unknown_host");
+            } else if (e.getClass().getSimpleName().contains("SSL") || e.getClass().getSimpleName().contains("Cert")) {
+                code = "SSL " + e.getClass().getSimpleName();
+            } else {
+                code = (e.getMessage() != null && e.getMessage().length() > 0) ? e.getMessage() : e.getClass().getSimpleName();
+            }
+            return errEnvelope(0, code, e.getClass().getSimpleName());
         } finally {
-            if (conn != null) conn.disconnect();
+            if (conn != null) {
+                try {
+                    conn.disconnect();
+                } catch (Throwable ignored) {
+                }
+            }
         }
     }
 
-    private void deliverResult(final String id, String body) {
+    private boolean isNetworkAvailable() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return true;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                Network n = cm.getActiveNetwork();
+                if (n == null) return false;
+                NetworkCapabilities caps = cm.getNetworkCapabilities(n);
+                return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            }
+            NetworkInfo ni = cm.getActiveNetworkInfo();
+            return ni != null && ni.isConnected();
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    /** Stores the body and notifies JS on the UI thread (re-notifying if JS has not pulled it yet). */
+    private void deliverResult(final String id, final String body) {
+        if (id == null || id.isEmpty()) return;
         if (destroyed) return;
-        fetchResults.put(id, body);
+        fetchResults.put(id, body == null ? errEnvelope(0, "empty_result", null) : body);
+        notifyFetchDone(id, 1);
+    }
+
+    private void notifyFetchDone(final String id, final int attempt) {
         if (destroyed) return;
         mainHandler.post(() -> {
             if (destroyed || webView == null) return;
-            webView.evaluateJavascript("window.__nativeFetchDone&&window.__nativeFetchDone('" + id + "')", null);
+            try {
+                webView.evaluateJavascript(
+                        "window.__nativeFetchDone&&window.__nativeFetchDone('" + safeJsId(id) + "')", null);
+            } catch (Throwable ignored) {
+            }
+            if (attempt < NOTIFY_MAX_ATTEMPTS) {
+                mainHandler.postDelayed(() -> {
+                    if (destroyed) return;
+                    // JS 가 아직 takeFetchResult(id) 로 가져가지 않았으면 다시 알린다.
+                    if (fetchResults.containsKey(id)) notifyFetchDone(id, attempt + 1);
+                }, NOTIFY_RETRY_MS);
+            } else {
+                // 3회 알림에도 JS가 가져가지 않았으면(타임아웃으로 포기) 잠시 뒤 정리한다.
+                mainHandler.postDelayed(() -> fetchResults.remove(id), 30000);
+            }
         });
     }
 
@@ -235,25 +356,35 @@ public class MainActivity extends Activity {
         /**
          * Non-blocking fetch: the request runs on a worker thread and JS is called back through
          * window.__nativeFetchDone(id); the page then pulls the body with takeFetchResult(id).
+         * v7.0.3: every path (bad url, offline, pool rejected, Throwable) ends with a delivered result.
          */
         @JavascriptInterface
         public void fetchUrlAsync(final String urlStr, final String reqId) {
-            if (destroyed || reqId == null) return;
+            if (reqId == null || destroyed) return;
             final String id = reqId.length() > 48 ? reqId.substring(0, 48) : reqId;
             if (id.isEmpty()) return;
-            final String invalid = validateUrl(urlStr);
-            if (invalid != null) {
-                deliverResult(id, invalid);
-                return;
-            }
             try {
+                final String invalid = validateUrl(urlStr);
+                if (invalid != null) {
+                    deliverResult(id, invalid);
+                    return;
+                }
+                if (!isNetworkAvailable()) {
+                    deliverResult(id, errEnvelope(0, "offline", null));
+                    return;
+                }
                 fetchPool.execute(() -> {
-                    if (destroyed) return;
-                    String body = doFetch(urlStr);
+                    final String body;
+                    try {
+                        body = doFetch(urlStr);
+                    } catch (Throwable t) {
+                        deliverResult(id, errEnvelope(0, "native_exception", t.getClass().getSimpleName()));
+                        return;
+                    }
                     deliverResult(id, body);
                 });
-            } catch (Exception e) {
-                deliverResult(id, "{\"error\":\"pool_rejected\"}");
+            } catch (Throwable t) {
+                deliverResult(id, errEnvelope(0, "pool_rejected", t.getClass().getSimpleName()));
             }
         }
 
