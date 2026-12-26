@@ -30,6 +30,32 @@ const CACHE_MAX_SYMS = 5;
 const CACHE_BARS = 260;
 const MACRO_RULE = 'KODEX 200 > 200일선(1년 평균) → 투자 OK';
 const MACRO_DEFENSE = '방어 구간(CD금리·금·달러 1/3)';
+/* =====================================================================
+   v8.0.0 — 🏆 최종 확정 전략: 국내 계좌 올인원 (국내 상장 ETF만 · 환전 없이 ISA/연금저축 하나로)
+   창훈 님 최종 확정 — "국내상장 미국 ETF로만 할 거고, 미국 걸 사야 한다면 그렇게"
+   ===================================================================== */
+const FINAL_ALLIN = {
+  title: '국내 계좌 올인원', total: '1,000만 원', end: '1억 669만 원', split: '50 / 30 / 20',
+  cagr: 21.20, cagrEx: 16.14, mdd: -20.55,
+  sleeves: [
+    { no: '①', n: '미국 코어 + 교체', amt: '500만 원', unit: '1칸 50만 원', main: 'TIGER 미국S&P500 (360750)',
+      sub: '평소 TIGER 미국S&P500(360750) 보유 → 미국 200일선 아래면 KODEX CD금리액티브(459580)로 대피 → 신호가 뜨면 갈아타기' },
+    { no: '②', n: '3단 릴레이', amt: '300만 원', unit: '1칸 30만 원', main: 'KODEX CD금리액티브 (459580)',
+      sub: '평소 CD금리(459580) 파킹 → 1순위 → 2순위 → 3순위, ev(기대수익) 높은 순으로 이어 달리기' },
+    { no: '③', n: '국내 코어 + 교체', amt: '200만 원', unit: '1칸 20만 원', main: 'KODEX 200 (069500)',
+      sub: '평소 KODEX 200(069500) 보유 → 약세장 = ACE KRX금현물(411060) · TIGER 미국달러선물(261240) · KODEX CD금리액티브(459580) 각 1/3 → 국내 신호가 뜨면 갈아타기' }
+  ],
+  alts: [
+    { n: 'T1 초고승률 방어형', cagr: 7.27, win: 87.6 },
+    { n: 'T2 균형형', cagr: 12.85, win: 81.6 }
+  ],
+  taxTip: '국내 상장 ETF는 거래세 0% — 초저수수료 비대면 계좌 + ISA/연금저축 하나로 환전 없이 굴려요.',
+  warn: '비용 0.50% 스트레스에선 수익률이 크게 낮아져요(연 21% → 10%대). 수수료가 0%에 가까운 계좌가 이 전략의 전제예요.'
+};
+/* 최근 252거래일 실현 거래 기대값(ev, %/거래) — research/relay-turnover-king 국내 데이터 12/24 기준 */
+const STRAT_EV = { 'TR_atr25': 2.34, 'TR_pct10': 1.55, 'TR_nocap': 2.58, 'R3_atr25': 1.76, 'R3_pct10': 1.14, 'R3_nocap': 2.00,
+  'FR_IBS': 0.21, 'D7_v6': 0.14, 'D7_classic': 1.44, 'V6-R3': 0.13, 'V6-R': 0.27, 'B4': 0.86,
+  'Donchian': 14.09, 'Keltner': 4.02, 'ETF_MOM': 6.93, 'REL': 0.0 };
 
 /* ---------------- glossary (쉬운 말 + 비유 + 예시) ---------------- */
 const GLOSS = {
@@ -68,6 +94,9 @@ const GLOSS = {
   v6r: { t: '초안전 급락줍기 (V6-R / V6-R3)', e: '시장이 크게 출렁일 때만 3번 나눠 사서, 살짝 반등하면 바로 파는 전략이에요.', x: '공포(VIX 20~30) 구간에서 급락 신호(7일 최저가·월말 RSI(2)·CRSI·극단 공포)가 2개 이상 겹치면 1차 20% → −1ATR 2차 30% → −2ATR 3차 50%로 나눠 사고, 평균 매수가 +0.5ATR에 목표를 두고 손절은 −2.5ATR 또는 −10%. 최대 10~20거래일. V6-R3는 3개 이상 겹칠 때만 들어가는 더 보수적인 버전이에요.' },
   b4: { t: '꾸준한 분산 매매 (B4)', e: '5가지 매매 기준 중 2가지 이상이 동시에 켜지면 고르게 나눠 사는 전략이에요.', x: '신고가 돌파(돈치안)·10일선 −3% 눌림·RSI(2)<5·CRSI<10·극단 공포 중 2개 이상이면 10피켓에 나눠 분산 매수. 승률 58.2% · 번 돈/잃은 돈 1.40 · 연 4.60% · 최대 낙폭 −12.8% (코스닥 7.22% vs 코스피 4.23%).' },
   rel: { t: '강한 시장 갈아타기 (REL · 상대모멘텀 120일)', e: '코스피·코스닥·미국 S&P500 중 제일 잘 나가는 곳 1개만 타고, 셋 다 약하면 CD금리로 피하는 전략이에요.', x: '매달 말에 최근 120일 수익률 1등 자산의 ETF를 고릅니다. 셋 다 마이너스면 KODEX CD금리액티브(459580) 100%. 2015~2026 실측 연 19.23% · 최대 낙폭 −46.2% · 위험 대비 수익 0.83. T1~T3 모두 20~25% 담아요.' },
+  ev: { t: 'ev (기대수익)', e: '최근 1년(252거래일) 실제로 끝난 거래들의 평균 수익률이에요. 높을수록 그 전략이 요즘 돈을 잘 벌었다는 뜻이에요.', x: 'research/relay-turnover-king 국내 데이터 12/24 기준 직전 252일 실현 거래 평균(표본 20건 미만이면 0): TR 2.34% · R3 1.76% · ETF 승자 따라가기 6.93% · 신고가 추세 따라가기 14.09% · 꾸준한 분산 매매 0.86% · 초안전 급락줍기 0.13%. 후보가 빈 칸보다 많으면 ① ev 높은 전략 → ② RSI(2) 낮은 종목 → ③ 거래대금 순으로 채웁니다.' },
+  guard: { t: '평균의 함정 방어선', e: 'KODEX 200이 200일선 아래로 떨어졌을 때, 60일선 위로 다시 올라오면 절반만 먼저 재진입하고 200일선 위로 마감하면 100% 들어가는 규칙이에요.', x: '2026년처럼 급등 뒤 급락하면 200일선이 꼭대기에 끌려가 청산이 늦어집니다. 그래서 ① 종가 > 60일선 AND 20일선 상승 → 50% 조기 재진입, ② 종가 > 200일선 → 100% 재진입, ③ 다시 60일선 아래면 축소. 국내는 이 규칙으로 최대 낙폭이 −40.8% → −25.2%로 줄었습니다(백테스트). 미국 S&P500은 200일선 위면 보유 유지, 아래면 CD금리로 대피.' },
+  allin: { t: '국내 계좌 올인원 (50/30/20)', e: '국내 상장 ETF만으로 1,000만 원을 미국 코어 500만 · 3단 릴레이 300만 · 국내 코어 200만 원으로 나눠 굴리는 최종 확정 전략이에요.', x: '① 미국 코어+교체 500만(1칸 50만): 평소 TIGER 미국S&P500(360750) → 미국 200일선 아래면 KODEX CD금리액티브(459580) 대피 → 신호 뜨면 갈아타기. ② 3단 릴레이 300만(1칸 30만): 평소 CD금리(459580) 파킹 → 1순위→2순위→3순위, ev 높은 순으로 이어 달리기. ③ 국내 코어+교체 200만(1칸 20만): 평소 KODEX 200(069500) → 약세장 = ACE KRX금현물(411060)·TIGER 미국달러선물(261240)·KODEX CD금리액티브(459580) 각 1/3 → 국내 신호 뜨면 갈아타기. 12년 실측 연 21.20%(2025~26 제외 16.14%) · 최대 낙폭 −20.55% · 1,000만 → 1억 669만 원. 환전 없이 ISA·연금저축 하나로, 국내 상장 ETF는 거래세 0%.' },
   t1: { t: 'T1 · T2 · T3 (국내 전용 조합)', e: '국내 주식·ETF를 섞어 만든 3가지 실전 조합이에요. 전략·가이드 맨 위에 숫자와 1,000만 원 배분표가 있어요.', x: 'T1 초고승률 방어형(거래 승률 87.6% · 연 7.27% · 최대 낙폭 −13.63%), T2 균형형(81.6% · 12.85% · −22.74%, 추천), T3 공격형(73.6% · 18.27% · −33.41%). 2015~2026 국내 211종목 11.66년 실측, 비용 차감·세전.' }
 };
 
@@ -264,7 +293,53 @@ function macroState() {
 }
 /* ---- v8.0.0: ① 시장 신호등 카드 (토스 스타일 1장 카드) ----
    방어: "지금은 잠시 쉬는 구간이에요" + "남는 돈 → CD금리·금·달러 1/3"
-   투자 OK: "지금은 사도 되는 구간이에요" / 탭하면 상세 설명 바텀시트(macroSheet) ---- */
+   + 국내 '평균의 함정' 방어선 1줄 숫자 (60일선 86,411 · 200일선 101,493 · 20일선 상승 · 미국 360750 +0.43%)
+   탭하면 상세 설명 바텀시트(macroSheet) ---- */
+function ma20Rising(q) {
+  try {
+    const ind = (q && q.candles && q.candles.d && q.candles.d.ind) || {};
+    const a = ind.ma20;
+    if (Array.isArray(a) && a.length >= 6 && isNum(a[a.length - 1]) && isNum(a[a.length - 6])) return Number(a[a.length - 1]) > Number(a[a.length - 6]);
+  } catch (e) { }
+  return null;
+}
+function guardState() {
+  const q = S.quotes && S.quotes['069500.KS'];
+  if (!q || !q.quote || !isNum(q.quote.price)) return null;
+  const m = q.metrics || {};
+  const price = Number(q.quote.price);
+  const ma60 = isNum(m.ma60) ? Number(m.ma60) : null;
+  const ma20 = isNum(m.ma20) ? Number(m.ma20) : null;
+  const mm = macroState();
+  const ma200 = isNum(m.ma200) ? Number(m.ma200) : (mm ? mm.kodexSma200 : null);
+  const up = ma20Rising(q);
+  let st;
+  if (ma200 != null && price >= ma200) st = 'full';
+  else if (ma60 != null && price >= ma60 && up === true) st = 'entry1';
+  else if (ma60 != null && price >= ma60) st = 'entry1wait';
+  else st = 'def';
+  return { price: price, ma60: ma60, ma20: ma20, ma200: ma200, ma20Up: up, st: st };
+}
+function guardHtml(m) {
+  const g = guardState();
+  if (!g || g.ma60 == null) return '';
+  const nowTxt = {
+    full: '200일선 위 — 100% 재진입',
+    entry1: '60일선 위 + 20일선 상승 — 1차 50% 조기 재진입',
+    entry1wait: '60일선 위 — 20일선 상승 기다리기',
+    def: '아직 CD·금·달러 방어 유지'
+  }[g.st] || '';
+  const us = (m && m.spy && m.spy.above200 != null)
+    ? ('S&P500(360750) → 200일선 ' + (m.spy.above200 ? '위' : '아래') + (m.spy.gapPct != null ? '(' + pctS(m.spy.gapPct, 2) + ')' : '') + (m.spy.above200 ? ' 보유 유지' : ' → CD금리(459580) 대피'))
+    : '';
+  return `<span class="mkt-guard">
+      <span class="mg-t">📏 평균의 함정 방어선</span>
+      <span class="mg-l now ${g.st}"><b>지금</b> KODEX 200 ${nf(g.price, 0)}원 → ${esc(nowTxt)}</span>
+      <span class="mg-l"><b>1차</b> ${nf(g.ma60, 0)}원(60일선) 위 마감 + 20일선 상승 → 50% 조기 재진입</span>
+      <span class="mg-l"><b>2차</b> ${g.ma200 == null ? '—' : nf(g.ma200, 0) + '원(200일선)'} 위 마감 → 100% 재진입</span>
+      ${us ? `<span class="mg-l us"><b>미국</b> ${esc(us)}</span>` : ''}
+    </span>`;
+}
 function mktCardHtml() {
   const m = macroState(); if (!m) return '';
   const mmdd = String(m.asof || '').length >= 10 ? m.asof.slice(5, 7) + '/' + m.asof.slice(8, 10) : (m.asof || '');
@@ -280,6 +355,7 @@ function mktCardHtml() {
     <span class="mkt-title">${esc(title)}</span>
     ${sub ? `<span class="mkt-sub num">${esc(sub)}</span>` : ''}
     <span class="mkt-nums num">${esc(nums)}</span>
+    ${guardHtml(m)}
     <span class="mkt-act">${esc(act)}<span class="mkt-go">›</span></span>
   </button>`;
 }
@@ -330,7 +406,8 @@ function liveChipTap() {
 }
 /* =====================================================================
    v8.0.0 — 🔥 오늘 사야 할 우선순위 대시보드 (signals/latest.json)
-   1순위 초안전 급락줍기 → 2순위 꾸준한 분산 → 3순위 강한 시장 갈아타기.
+   기본 정렬: ev(기대수익) 높은 순 — 최근 252거래일 실현 거래 평균 수익률.
+   미국 개별주 신호는 '미국 직접' 배지(국내 대체는 360750 유지).
    0.00초 번들 신호로 즉시 그리고, 뒤에서 GitHub raw JSON 으로 조용히 최신화.
    행을 탭하면 바로 차트(종목 상세) 탭으로 이동한다.
    ===================================================================== */
@@ -342,27 +419,42 @@ function sigLabelOf(x) {
   if (/^REL/i.test(t)) return '강한 시장 갈아타기';
   return (x && (x.strategy_label || easyStratOf(t))) || '오늘의 신호';
 }
+function sigEv(x) {
+  if (!x) return null;
+  if (isNum(x.ev_pct)) return Number(x.ev_pct);
+  const k = String(x.strategy || '');
+  return (STRAT_EV[k] != null) ? Number(STRAT_EV[k]) : null;
+}
 function prioModel() {
   const sg = S.signals;
   const list = (sg && Array.isArray(sg.signals)) ? sg.signals.filter(Boolean) : [];
-  const p1 = list.filter(x => /^V6[- ]?R/i.test(x.strategy || ''));
-  const p2 = list.filter(x => /^B4$/i.test(x.strategy || ''));
   const rel = (sg && sg.rel) || null;
-  const p3 = [];
+  const all = [];
+  list.forEach(x => { all.push({ x: x, kind: /^V6[- ]?R/i.test(x.strategy || '') ? 'p1' : (/^B4$/i.test(x.strategy || '') ? 'p2' : 'p2') }); });
   if (rel && rel.state && rel.state !== 'defense' && rel.hold) {
-    p3.push({ strategy: 'REL', strategy_label: '강한 시장 갈아타기', symbol: rel.symbol || '', name: rel.hold, market: 'KR', note: rel.label || '', price: null, entry: null, target: null, stop: null });
+    all.push({ x: { strategy: 'REL', strategy_label: '강한 시장 갈아타기', symbol: rel.symbol || '', name: rel.hold, market: 'KR', note: rel.label || '', price: null, entry: null, target: null, stop: null }, kind: 'p3' });
   }
-  let r = 0;
-  const numbered = (arr, kind) => arr.map(x => ({ x: x, kind: kind, rank: ++r }));
-  return { p1: numbered(p1, 'p1'), p2: numbered(p2, 'p2'), p3: numbered(p3, 'p3'), rel: rel,
-    counts: (sg && sg.counts) || {}, asof: String((sg && sg.as_of) || ''), total: r };
+  all.forEach((it, i) => { it.ev = sigEv(it.x); it._i = i; });
+  /* ev(기대수익) 높은 순 — 같으면 원래 순서(1순위 → 2순위) */
+  all.sort((a, b) => {
+    const ea = a.ev == null ? -1e9 : a.ev, eb = b.ev == null ? -1e9 : b.ev;
+    if (eb !== ea) return eb - ea;
+    return a._i - b._i;
+  });
+  all.forEach((it, i) => { it.rank = i + 1; });
+  const out = { p1: [], p2: [], p3: [] };
+  all.forEach(it => { out[it.kind].push(it); });
+  return { p1: out.p1, p2: out.p2, p3: out.p3, rel: rel,
+    counts: (sg && sg.counts) || {}, asof: String((sg && sg.as_of) || ''), total: all.length };
 }
+function pxTxtOf(v, isKR) { return isNum(v) ? (isKR ? wonTxt(v) : ('$' + nf(v, 2))) : '—'; }
 function prioGuideText(x, kind) {
   if (kind === 'p3') return x.note || '지금 제일 잘 나가는 시장에 올라타요';
+  const isKR = x.market !== 'US';
   const entry = isNum(x.entry) ? x.entry : x.price, tgt = x.target;
   if (isNum(entry) && isNum(tgt)) {
-    if (kind === 'p1') return wonTxt(entry) + '에 20% 먼저 사고, ' + wonTxt(tgt) + ' 오면 다 팔기';
-    return wonTxt(entry) + '에 나눠 사고, ' + wonTxt(tgt) + ' 오면 다 팔기';
+    if (kind === 'p1') return pxTxtOf(entry, isKR) + '에 20% 먼저 사고, ' + pxTxtOf(tgt, isKR) + ' 오면 다 팔기';
+    return pxTxtOf(entry, isKR) + '에 나눠 사고, ' + pxTxtOf(tgt, isKR) + ' 오면 다 팔기';
   }
   return x.note || '오늘 우선순위에 올라온 종목이에요';
 }
@@ -376,13 +468,16 @@ function prioItemHtml(it) {
   const sp = isNum(x.stop_pct) ? pctS(x.stop_pct, 1) : ((isNum(x.stop) && isNum(x.entry)) ? pctS(vsPct(x.stop, x.entry), 1) : null);
   const pts = (tp != null || sp != null) ? `<span class="ptline num">${tp != null ? '<span class="ptrow"><span class="lbl">목표</span> <b class="up">' + esc(tp) + '</b></span>' : ''}${sp != null ? '<span class="ptrow"><span class="lbl">손절</span> <b class="down">' + esc(sp) + '</b></span>' : ''}</span>` : '';
   const rankCls = it.rank === 1 ? ' r1' : (it.rank <= 3 ? ' top3' : '');
+  const evTxt = it.ev != null ? ('ev ' + (it.ev > 0 ? '+' : (it.ev < 0 ? '−' : '')) + Math.abs(it.ev).toFixed(2) + '%') : '';
+  const usBadge = (x.market === 'US') ? '<span class="pus">미국 직접</span>' : '';
   return `<button type="button" class="pitem${rankCls}" data-act="sigGo" data-sym="${esc(x.symbol || '')}" aria-label="${esc(x.name || x.symbol)} 차트에서 보기">
     <span class="prow">
       <span class="rank">${it.rank}</span>
-      <span class="pbody"><span class="pname">${esc(x.name || x.symbol)}</span><span class="ptag">${esc(sigLabelOf(x))}</span></span>
+      <span class="pbody"><span class="pname">${esc(x.name || x.symbol)}</span><span class="ptags"><span class="ptag">${esc(sigLabelOf(x))}</span>${usBadge}${evTxt ? '<span class="pev num">' + esc(evTxt) + '</span>' : ''}</span></span>
       <span class="pright"><span class="ppx num ${cl}">${priceTxt}</span>${pts}</span>
     </span>
     <span class="pguide">${esc(prioGuideText(x, kind))}</span>
+    ${x.market === 'US' ? '<span class="pguide us">국내 대체는 360750 유지 (TIGER 미국S&amp;P500)</span>' : ''}
   </button>`;
 }
 function prioEmptyHtml(kind, md) {
@@ -405,11 +500,15 @@ function priorityCardHtml() {
   const chips = [['all', '전체'], ['p1', '1순위 초안전 급락줍기'], ['p2', '2순위 꾸준한 분산'], ['p3', '3순위 강한 시장 갈아타기']].map(c => `<button type="button" class="fchip${f === c[0] ? ' on' : ''}" data-act="sigFilter" data-v="${c[0]}">${c[1]}</button>`).join('');
   const kinds = f === 'all' ? ['p1', 'p2', 'p3'] : [f];
   let rows = '';
-  kinds.forEach(k => {
-    if (md[k].length) md[k].forEach(it => { rows += prioItemHtml(it); });
-    else rows += prioEmptyHtml(k, md);
-  });
-  const sub = (mmdd ? esc(mmdd) + ' 종가 기준 · ' : '') + (md.total > 0 ? md.total + '종목이 신호를 보냈어요' : '오늘은 신호가 없어요');
+  if (f === 'all') {
+    /* 전체: ev(기대수익) 높은 순으로 한 줄로 쭉 — 신호 0건인 전략의 안내는 맨 아래에 */
+    md.p1.concat(md.p2, md.p3).sort((a, b) => a.rank - b.rank).forEach(it => { rows += prioItemHtml(it); });
+    kinds.forEach(k => { if (!md[k].length) rows += prioEmptyHtml(k, md); });
+  } else {
+    if (md[f].length) md[f].forEach(it => { rows += prioItemHtml(it); });
+    else rows += prioEmptyHtml(f, md);
+  }
+  const sub = (mmdd ? esc(mmdd) + ' 종가 기준 · ' : '') + (md.total > 0 ? md.total + '종목이 신호를 보냈어요' : '오늘은 신호가 없어요') + ' · ev(기대수익) 높은 순';
   const b4 = md.counts && md.counts.b4_kr != null ? Number(md.counts.b4_kr) : 0;
   const b4note = (f !== 'p1' && b4 > md.p2.length) ? `<div class="prio-note">꾸준한 분산 매매는 신호 ${b4}종목 중 우선순위 ${md.p2.length}종목부터 보여줘요.</div>` : '';
   return `<div class="card prio-card" id="priorityCard">
@@ -417,7 +516,7 @@ function priorityCardHtml() {
     <div class="fchips" role="tablist" aria-label="오늘 사야 할 우선순위 필터">${chips}</div>
     <div class="plist">${rows}</div>
     ${b4note}
-    <div class="prio-foot">탭하면 차트에서 실시간 시세·점수·3단 매수 플랜을 바로 볼 수 있어요. 투자 권유가 아닙니다.</div>
+    <div class="prio-foot">ev(기대수익) = 최근 1년(252거래일) 실제 거래의 평균 수익률이에요. 높은 순서로 줄 세웠어요. 미국 개별주 신호는 '미국 직접' 배지로 구분하고, 국내로 대체하면 360750(TIGER 미국S&P500) 유지. 탭하면 차트에서 실시간 시세·점수·3단 매수 플랜을 바로 볼 수 있어요. 투자 권유가 아닙니다.</div>
   </div>`;
 }
 function sigPick(sym) { if (!sym) return; selectSymbol(sym); goTab('chart'); }
@@ -1823,13 +1922,32 @@ const KR_TODAY = [
   ['ETF · 승자 따라가기 (월간 모멘텀)', '12/01 기준 — 1년판: KODEX 머니마켓액티브(488770)·TIGER 미국배당다우존스(458730)·현금 1/3. 6개월판: KODEX 코스닥150선물인버스(251340)·KODEX 인버스(114800)·KODEX 머니마켓액티브(488770) 1/3씩. 다음 재판정은 12월 마지막 거래일 종가.'],
   ['강한 시장 갈아타기 (REL)', '코스피(−37.5%)·코스닥(−29.5%)·미국S&amp;P500(−15.8%) 모멘텀이 전부 마이너스 → <b>방어: KODEX CD금리액티브(459580) 100%</b>. 12월 마지막 거래일 종가에 재판정(12/24 미리보기 −39.2 / −29.7 / −14.7 → 여전히 방어).']
 ];
+function finalAllinHtml() {
+  const F = FINAL_ALLIN;
+  return `<div class="card final-card" id="krFinal">
+    <div class="sec-title">🏆 최종 확정 전략 — ${esc(F.title)}<span class="sp"></span><span class="tag-mini">국내 상장 ETF만</span></div>
+    <div class="fin-top"><div class="fin-split"><b>${esc(F.total)}</b> → <b>${esc(F.end)}</b></div>
+      <div class="fin-perf num">실측 연 <b>${F.cagr.toFixed(2)}%</b> · 최대 낙폭 ${F.mdd.toFixed(2).replace('-', '−')}% · 2025~26 폭등 2년 제외 연 ${F.cagrEx.toFixed(2)}%</div></div>
+    <div class="fin-note">${esc(F.split)} 배분 — 환전 없이 ISA·연금저축 계좌 하나로 국내 상장 ETF만 사고팔아요. 코어·방어 ETF도 전부 국내 상장 코드예요.</div>
+    ${F.sleeves.map(s => `<div class="fin-sleeve">
+      <div class="fs-h"><span class="fs-no">${esc(s.no)}</span><b>${esc(s.n)}</b><span class="fs-amt num">${esc(s.amt)}</span><span class="fs-unit">${esc(s.unit)}</span></div>
+      <div class="fs-main">${esc(s.main)}</div>
+      <div class="fs-sub">${esc(s.sub)}</div>
+    </div>`).join('')}
+    <div class="fin-alt"><b>국내 전용 대안 비교</b> — ${F.alts.map(a => esc(a.n) + ' 연 ' + a.cagr + '% · 승률 ' + a.win + '%').join(' / ')}</div>
+    <div class="fin-tax"><b>절세·수수료</b> ${esc(F.taxTip)}</div>
+    <div class="note" style="margin-top:6px">${esc(F.warn)}</div>
+  </div>`;
+}
 function krStrategyHtml() {
   const m = macroState();
   const lampTxt = m ? (m.investOk ? '🟢 투자 OK' : '🟡 방어 구간(CD금리·금·달러 1/3)') : '';
   let html = '';
-  /* 1) 국내 전용 T1/T2/T3 */
+  /* 0) 최종 확정 전략 — 국내 계좌 올인원 (50/30/20 · 국내 상장 ETF만) */
+  html += finalAllinHtml();
+  /* 1) 국내 전용 대안 T1/T2/T3 */
   html += `<div class="card final-card" id="krTop3">
-    <div class="sec-title">🇰🇷 국내 전용 전략 TOP 3 <span class="sp"></span><span class="tag-mini">국내 211종목 · 12년 실측</span></div>
+    <div class="sec-title">🇰🇷 국내 전용 대안 — T1 · T2 · T3<span class="sp"></span><span class="tag-mini">국내 211종목 · 12년 실측</span></div>
     <div class="sub" style="line-height:1.6">국내 개별주 181 + 국내 ETF 30을 2015~2026년(국내 거래일 2,938일 = 11.66년) 그대로 굴려본 결과예요. 비용 차감 · 세전, 손절은 항상 지키는 규칙 그대로.</div>
     ${KR_T.map(t => `<div class="krT ${t.rec ? 'rec' : ''}">
       <div class="krh"><b>${esc(t.name)}</b>${t.rec ? '<span class="fh-tag">추천</span>' : `<span class="kr-tag">${esc(t.tag)}</span>`}</div>
@@ -2044,9 +2162,9 @@ function verifyMarketHtml() {
   return html;
 }
 function verifyGuideHtml() {
-  const keys = ['v6r', 'b4', 'rel', 'macro', 't1', 'atr', 'vix', 'rsi2', 'ibs', 'crsi', 'adx', 'keltner', 'donchian', 'rsi14', 'sma200', 'score', 'scalein', 'bb', 'stoch', 'cci', 'weekly', 'rr', 'pf', 'mdd', 'sharpe', 'random', 'hold', 'h1', 'halflkelly', 'cashpark', 'fee'];
+  const keys = ['allin', 'ev', 'guard', 'v6r', 'b4', 'rel', 'macro', 't1', 'atr', 'vix', 'rsi2', 'ibs', 'crsi', 'adx', 'keltner', 'donchian', 'rsi14', 'sma200', 'score', 'scalein', 'bb', 'stoch', 'cci', 'weekly', 'rr', 'pf', 'mdd', 'sharpe', 'random', 'hold', 'h1', 'halflkelly', 'cashpark', 'fee'];
   let html = `<div class="card"><div class="sec-title">3초 사용법</div>
-    <div class="kvlist"><div class="kv"><span>① 홈</span><b>시장 신호등 + 🔥 오늘 사야 할 우선순위 (1·2·3순위)</b></div><div class="kv"><span>② 차트</span><b>종목 상세 — 실시간 차트 · 종합 점수 · 매수·매도 3단 플랜</b></div><div class="kv"><span>③ 실전투자</span><b>내 보유의 팔 때·더 살 때·그냥 둬요 타이밍</b></div><div class="kv"><span>④ 가상투자</span><b>1,000만 원으로 연습 매매</b></div><div class="kv"><span>⑤ 전략·가이드</span><b>국내 T1·T2·T3 전략과 1,000만 원 배분표</b></div></div>
+    <div class="kvlist"><div class="kv"><span>🏆 최종 확정</span><b>국내 계좌 올인원 50/30/20 — 국내 상장 ETF만 (환전 0)</b></div><div class="kv"><span>① 홈</span><b>시장 신호등 · 평균의 함정 방어선 + 🔥 오늘 사야 할 우선순위 (ev 높은 순)</b></div><div class="kv"><span>② 차트</span><b>종목 상세 — 실시간 차트 · 종합 점수 · 매수·매도 3단 플랜</b></div><div class="kv"><span>③ 실전투자</span><b>내 보유의 팔 때·더 살 때·그냥 둬요 타이밍</b></div><div class="kv"><span>④ 가상투자</span><b>1,000만 원으로 연습 매매</b></div><div class="kv"><span>⑤ 전략·가이드</span><b>국내 T1·T2·T3 전략과 1,000만 원 배분표</b></div></div>
     <div class="note" style="margin-top:10px">모르는 단어 옆 <b>?</b>를 누르면 바로 설명이 열려요. 국내 종목은 <b>네이버 금융</b>에서 바로 받아요.</div></div>`;
   html += `<div class="card"><div class="sec-title">쉬운 용어 사전 <span class="sp"></span><span class="src">${keys.length}개</span></div>`;
   keys.forEach(k => { const g = GLOSS[k]; if (!g) return; html += `<div class="guide"><div class="t">${esc(g.t)}</div><div class="a">${esc(g.e)}</div><div class="e">${esc(g.x)}</div></div>`; });
