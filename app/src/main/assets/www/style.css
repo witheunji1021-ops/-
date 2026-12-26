@@ -701,3 +701,160 @@ main{padding:8px 20px calc(96px + var(--safe-b))}
 .fin-tax{margin-top:8px;font-size:12.5px;color:#fff;line-height:1.55;background:rgba(49,130,246,.12);border-radius:12px;padding:10px 12px}
 .fin-tax b{margin-right:4px;color:#8FC0FF}
 .pguide.us{color:#FFD48A;margin-top:1px}
+
+
+/* =====================================================================
+   v8.1.0 — 토스급 극단 심플: 홈(2줄 리스트·히어로) / 종목 상세 / 내 투자(실전·가상) / 전략 3줄
+   ===================================================================== */
+.bnav.hide{display:none}
+/* ---------- 홈 히어로 (오늘 살 종목 + 시장 알약 1개) ---------- */
+.hero-card{padding:22px 20px 18px;margin-bottom:16px}
+.hero-k{font-size:14px;font-weight:700;color:var(--muted)}
+.hero-v{font-size:27px;font-weight:800;letter-spacing:-.03em;line-height:1.25;color:#fff;margin-top:4px;word-break:keep-all}
+.hero-sub{font-size:14px;font-weight:600;color:var(--muted);margin-top:4px}
+.hero-pill{display:inline-flex;align-items:center;gap:8px;margin-top:16px;height:38px;padding:0 14px;border-radius:19px;background:var(--card2);font-size:13.5px;font-weight:700;color:#fff;max-width:100%}
+.hero-pill:active{opacity:.85}
+.hdot{flex:0 0 auto;width:9px;height:9px;border-radius:5px;background:var(--warn)}
+.hdot.on{background:#2BD67B}
+.hdot.off{background:var(--warn)}
+.hpt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hchev{flex:0 0 auto;margin-left:2px;font-size:10px;color:var(--dim);line-height:1}
+.hero-acc{margin-top:10px}
+.hero-acc .mkt-guard{margin-top:0}
+/* ---------- 홈 보유 요약 ---------- */
+.holdsum{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:16px 20px;margin-bottom:16px}
+.holdsum:active{opacity:.85}
+.hs-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hs-t{font-size:16px;font-weight:800;color:#fff}
+.hs-s{font-size:13px;font-weight:600;color:var(--muted)}
+.holdsum.urgent .hs-s{color:#FFD48A}
+.hs-go{flex:0 0 auto;color:var(--dim);font-size:20px;line-height:1}
+/* ---------- 홈 2줄 리스트 (TOP 5 + 더 보기) ---------- */
+.s-list{padding:18px 0 12px;margin-bottom:16px}
+.s-list-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 20px 6px}
+.s-list-h>span:first-child{font-size:16px;font-weight:800;color:#fff;letter-spacing:-.02em}
+.slist{display:flex;flex-direction:column}
+.srow{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:13px 20px;min-height:62px}
+.srow+.srow{border-top:1px solid var(--line)}
+.srow:active{background:rgba(255,255,255,.03)}
+.srow-l1{display:flex;align-items:center;gap:10px;min-width:0;width:100%}
+.srow .rank{flex:0 0 26px;width:26px;height:26px;border-radius:13px;background:var(--card2);color:var(--muted);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.srow.r1 .rank{background:var(--accent);color:#fff}
+.sname{flex:1;min-width:0;font-size:16.5px;font-weight:800;letter-spacing:-.02em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spx{flex:0 0 auto;font-size:16.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;color:#fff}
+.spx small{font-size:12px;font-weight:700;margin-left:1px}
+.srow-l2{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-left:36px;min-width:0;width:100%}
+.stag2{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sr-pts{flex:0 0 auto;display:inline-flex;align-items:baseline;gap:5px;font-size:13.5px;font-weight:700;white-space:nowrap}
+.sr-pts b{font-weight:800}
+.sr-pts .tp.up{color:var(--up)}
+.sr-pts .tp.down{color:var(--down)}
+.sr-pts .tp.flat{color:var(--muted)}
+.sr-pts .sl{color:var(--dim)}
+.sr-pts i{font-style:normal;color:var(--dim);font-weight:600}
+.smore{display:block;width:calc(100% - 40px);margin:10px 20px 0;height:46px;border-radius:14px;background:var(--card2);font-size:14px;font-weight:700;color:var(--muted)}
+.smore:active{opacity:.85}
+.s-empty{padding:14px 20px;font-size:14px;font-weight:700;color:var(--muted)}
+.home-note{padding:0 4px 10px}
+
+/* ---------- 종목 상세 ---------- */
+.d-top{display:flex;align-items:center;gap:10px;padding:4px 0 14px;min-width:0}
+.d-back{flex:0 0 42px;width:42px;height:42px;border-radius:14px;background:var(--card);display:flex;align-items:center;justify-content:center}
+.d-back:active{opacity:.75}
+.d-back svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.d-nm{flex:1;min-width:0;display:flex;flex-direction:column}
+.d-nm .dn{font-size:19px;font-weight:800;letter-spacing:-.02em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d-nm .dt{font-size:11.5px;color:var(--dim);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d-pxwrap{flex:0 0 auto;text-align:right;display:flex;flex-direction:column;gap:1px}
+.d-px{font-size:19px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.d-chg{font-size:12.5px;font-weight:700;white-space:nowrap}
+.vcard2{padding:20px;margin-bottom:12px}
+.vcard2.sig{background:rgba(240,68,82,.12)}
+.vcard2 .vd-t{font-size:21px;font-weight:800;letter-spacing:-.03em;line-height:1.3;color:#fff;word-break:keep-all}
+.vcard2.wait .vd-t{color:#E3E7ED}
+.vcard2 .vd-r{font-size:13.5px;color:var(--muted);margin-top:6px;line-height:1.45;word-break:keep-all}
+.num3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.num3 .n3{background:var(--card);border-radius:16px;padding:14px 6px 12px;text-align:center;display:flex;flex-direction:column;gap:4px;min-width:0}
+.n3-k{font-size:12px;color:var(--dim);font-weight:700}
+.n3-v{font-size:15.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;color:#fff}
+.n3-v.sl{color:#8B95A1}
+.n3-p{font-size:11.5px;font-weight:700;color:var(--dim)}
+.n3-p.up{color:#FF6B77}
+.n3-p.down{color:#64A0FF}
+.chart-card{padding:14px 12px;margin-bottom:16px}
+.act2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.act-big{height:54px;font-size:16px;font-weight:800;border-radius:16px}
+.ref-acc{padding:16px 20px;margin-top:0;margin-bottom:16px;border-top:0}
+.ref-acc>summary{font-size:15px;font-weight:800;color:var(--muted)}
+.ref-acc[open]>summary{color:#fff}
+.card.more{padding-top:16px}
+
+/* ---------- 내 투자 (실전 | 가상) ---------- */
+.invseg{margin-bottom:14px}
+.invseg button{height:44px;font-size:15px;font-weight:800}
+.psearch-card{padding:18px 20px}
+.psearch{position:relative;display:flex;align-items:center}
+.psearch svg{position:absolute;left:14px;width:18px;height:18px;stroke:var(--dim);fill:none;stroke-width:2;stroke-linecap:round;pointer-events:none}
+.pinput{padding-left:42px}
+#paperSug{margin-top:4px;max-height:280px;overflow-y:auto;overscroll-behavior:contain}
+.order-card{padding:20px}
+.ord-head{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.ord-l{flex:1;min-width:0}
+.ord-nm{font-size:19px;font-weight:800;letter-spacing:-.02em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ord-tk{font-size:12px;color:var(--dim);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ord-r{flex:0 0 auto;text-align:right}
+.ord-px{font-size:22px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.ord-chg{font-size:13px;font-weight:700;white-space:nowrap}
+.trade2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.tbtn{display:inline-flex;align-items:center;justify-content:center;height:56px;border-radius:16px;font-size:19px;font-weight:800;letter-spacing:-.01em;color:#fff;white-space:nowrap}
+.tbtn.buy{background:#F04452}
+.tbtn.sell{background:#3182F6}
+.tbtn:disabled{opacity:.35}
+.tbtn:active{opacity:.85}
+.tbtn.block{width:100%}
+.ord-sub{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.45}
+.lnk{color:var(--accent);font-weight:700;font-size:12.5px;text-decoration:underline}
+.pos{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.pos:last-child{border-bottom:0}
+.pos-main{flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;padding:8px;border-radius:12px;min-height:48px}
+.pos.on .pos-main{background:rgba(255,255,255,.05)}
+.pos-i{flex:1;min-width:0;display:flex;flex-direction:column}
+.pos-i .n{font-size:15px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pos-i .l{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pos-r{flex:0 0 auto;text-align:right;display:flex;flex-direction:column}
+.pos-r .a{font-size:14px;font-weight:800;white-space:nowrap}
+.pos-r .b{font-size:12px;font-weight:700;white-space:nowrap}
+.pbtn-sell{flex:0 0 auto;height:44px;padding:0 14px;border-radius:12px;background:#3182F6;color:#fff;font-size:15px;font-weight:800;white-space:nowrap}
+.pbtn-sell:active{opacity:.85}
+
+/* ---------- 전략 (3줄 카드 + 접힌 자세히 보기) ---------- */
+.stg-lines{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+.stg-line{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;padding:18px 20px;margin-bottom:0}
+.stg-line:active{opacity:.85}
+.sl-t{font-size:17px;font-weight:800;letter-spacing:-.02em;color:#fff}
+.sl-d{font-size:13.5px;font-weight:600;color:var(--muted);line-height:1.45;word-break:keep-all}
+.sl-p{font-size:13px;color:var(--dim)}
+.sl-p b{color:#7FD8A8;font-weight:800}
+.stg-det{padding:0;margin-bottom:12px;overflow:hidden}
+.stg-det>summary{list-style:none;display:flex;align-items:center;gap:6px;padding:18px 20px;font-size:14.5px;font-weight:700;color:var(--muted);cursor:pointer;min-height:52px}
+.stg-det>summary::-webkit-details-marker{display:none}
+.stg-det>summary:after{content:"＋";margin-left:auto;color:var(--dim)}
+.stg-det[open]>summary{color:#fff}
+.stg-det[open]>summary:after{content:"－"}
+.stg-in{padding:0 0 6px}
+.stg-in .card{padding:16px;margin:0 12px 12px;border-radius:16px;background:var(--card2)}
+.stg-in .final-card{border:0}
+.stg-in .seg{margin:0 12px 12px;width:calc(100% - 24px)}
+@media (max-width:360px){.hero-v{font-size:24px}.n3-v{font-size:14.5px}}
+
+/* v8.1.0 홈 보유 액션 카드 (최상단) */
+.holdcard{padding:18px 0 6px;margin-bottom:16px}
+.holdcard .s-list-h{padding:0 20px 4px}
+
+/* v8.1.0 검수 보정: 상세 기간 탭 5개가 360px에서도 한 줄에 */
+.chart-card .tstrip{gap:6px}
+.chart-card .tstrip .tab{padding:0 11px;font-size:13px}
+
+/* v8.1.0: 가상 자금 초기화 버튼 — .down 색 규칙이 배경까지 덮어 invisible 되던 v8 버그 수정 */
+.btn.ghost.down{background:transparent;color:#64A0FF!important;border:1px solid rgba(49,130,246,.45)}
+.btn.ghost.down:active{background:rgba(49,130,246,.12)}
