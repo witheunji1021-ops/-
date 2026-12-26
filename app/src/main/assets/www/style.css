@@ -453,6 +453,7 @@ select.input{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .krrow .t{font-size:13px;font-weight:700;color:var(--text)}
 .krrow .d{font-size:12px;color:var(--muted);line-height:1.55;margin-top:2px}
 .krrow.bad .t{color:var(--muted)}
+.krrow.good .t{color:#7FD8A8}
 .krtax{margin-top:6px;display:flex;flex-direction:column}
 .krtax-r{display:grid;grid-template-columns:.7fr 1.55fr 1.25fr 1.2fr 1.2fr;gap:3px 4px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--muted)}
 .krtax-r:last-child{border-bottom:0}
@@ -858,3 +859,168 @@ main{padding:8px 20px calc(96px + var(--safe-b))}
 /* v8.1.0: 가상 자금 초기화 버튼 — .down 색 규칙이 배경까지 덮어 invisible 되던 v8 버그 수정 */
 .btn.ghost.down{background:transparent;color:#64A0FF!important;border:1px solid rgba(49,130,246,.45)}
 .btn.ghost.down:active{background:rgba(49,130,246,.12)}
+
+/* =====================================================================
+   v8.2.0 — Blend-B/A/C + 투자금 자동 계산기 + 13612W + 종목 원형 배지
+            + 차트 크로스헤어 + 마이크로 인터랙션 (blur·무거운 그림자 0)
+   ===================================================================== */
+/* ---------- 마이크로 인터랙션: :active 미세 축소 (transform GPU) ---------- */
+.btn{transition:transform .12s ease,opacity .12s ease,background-color .16s ease}
+.btn:active{transform:scale(.98)}
+.tbtn,.smore,.hero-pill,.rebal-pill,.brow,.bl-sc,.bc-chip,.srow,.hrow,.d-back,.pbtn-sell,.stg-det>summary{transition:transform .12s ease,opacity .12s ease,background-color .16s ease}
+.tbtn:active,.smore:active,.hero-pill:active,.rebal-pill:active,.brow:active,.bl-sc:active,.bc-chip:active,.srow:active,.hrow:active,.d-back:active,.pbtn-sell:active,.stg-det>summary:active{transform:scale(.98)}
+/* ---------- 바텀시트 슬라이드 업 ---------- */
+@keyframes sheetUp{from{transform:translate3d(0,100%,0)}to{transform:translate3d(0,0,0)}}
+@keyframes sheetFade{from{opacity:0}to{opacity:1}}
+.sheet-bg.on{animation:sheetFade .18s ease-out}
+.sheet-bg.on .sheet{animation:sheetUp .26s cubic-bezier(.22,.8,.24,1);will-change:transform}
+/* ---------- 세그먼트 슬라이드 인디케이터 ---------- */
+.seg.blend-seg,.seg.invseg{position:relative}
+.seg .seg-ind{position:absolute;top:4px;left:4px;height:calc(100% - 8px);border-radius:12px;background:var(--card2);transform:translate3d(calc(var(--bi,0) * (100% + 4px)),0,0);transition:transform .24s cubic-bezier(.22,.8,.24,1);will-change:transform;pointer-events:none;z-index:0}
+.seg.blend-seg .seg-ind{width:calc((100% - 8px - 8px) / 3)}
+.seg.invseg .seg-ind{width:calc((100% - 8px - 4px) / 2)}
+.seg.blend-seg button,.seg.invseg button{position:relative;z-index:1;background:transparent}
+.seg.blend-seg button.on,.seg.invseg button.on{background:transparent;color:#fff}
+.seg.blend-seg{margin-bottom:14px}
+.seg.blend-seg button{font-size:13px;font-weight:800;letter-spacing:-.02em;padding:0 2px;overflow:hidden;text-overflow:ellipsis}
+/* ---------- 종목 원형 배지 (36px) ---------- */
+.symb{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;letter-spacing:-.03em;line-height:1;background:var(--card2);color:#fff;white-space:nowrap}
+.symb.w3{font-size:9.5px;letter-spacing:-.05em}
+.symb.t-coral{background:#3B2024;color:#FF8A93}
+.symb.t-blue{background:#1B2F52;color:#7FB4FF}
+.symb.t-teal{background:#10383A;color:#4FD1C5}
+.symb.t-purple{background:#2B2250;color:#B8A1FF}
+.symb.t-amber{background:#3A2C12;color:#F5C451}
+.symb.t-sky{background:#16324A;color:#6FC2FF}
+.symb.t-green{background:#143626;color:#5ED6A0}
+.symb.t-magenta{background:#3A1F45;color:#F39BFF}
+.symb.t-gold{background:#3A2E10;color:#FFD166}
+.symb.t-lime{background:#23360F;color:#A8E063}
+.symb.t-cyan{background:#10313D;color:#5BD6F0}
+.symb.t-orange{background:#3C2612;color:#FFA45C}
+.symb.t-steel{background:#232C3A;color:#9FB6D4}
+.symb.t-indigo{background:#1F2350;color:#96A2FF}
+/* 홈 2줄 리스트: 배지(36) + 순위(26) 만큼 들여쓰기 */
+.srow-l1{gap:8px}
+.srow-l2{padding-left:78px}
+/* ---------- 월말 리밸런싱 D-day 알약 ---------- */
+.rebal-pill{display:flex;align-items:center;gap:8px;width:100%;height:44px;padding:0 16px;margin:-4px 0 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-align:left}
+.rebal-pill .rp-ic{flex:0 0 auto;font-size:14px;line-height:1}
+.rebal-pill .rp-t{flex:1;min-width:0;font-size:13.5px;font-weight:700;color:#E3E7ED;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rebal-pill .rp-t b{color:#7FD8A8;font-weight:800}
+.rebal-pill .rp-go{margin-left:auto;color:var(--dim);font-size:18px;line-height:1}
+/* ---------- Blend 핵심 숫자 카드 ---------- */
+.bl-hero{padding:18px 18px 16px;margin-bottom:12px}
+.bl-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.bl-name{font-size:19px;font-weight:800;letter-spacing:-.03em;color:#fff}
+.bl-sub{font-size:12.5px;font-weight:700;color:var(--dim)}
+.bl-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.bl-n{background:var(--card2);border-radius:14px;padding:13px 4px;text-align:center;min-width:0}
+.bl-nv{display:block;font-size:15px;font-weight:800;letter-spacing:-.03em;color:#fff;white-space:nowrap}
+.bl-n:first-child .bl-nv{color:#7FD8A8}
+.bl-exp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--dim)}
+.bl-exp b{color:#E3E7ED;font-weight:800;font-size:13px}
+/* ---------- 내 투자금 자동 계산기 ---------- */
+.blend-calc{padding:18px}
+.bc-amtwrap{position:relative;margin-bottom:10px}
+.bc-amtwrap .input{height:54px;padding:0 36px 0 14px;font-size:20px;font-weight:800;letter-spacing:-.02em;text-align:right}
+.bc-amtwrap .bc-won{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:700;color:var(--dim);pointer-events:none}
+.bc-chips{display:flex;gap:6px;margin-bottom:4px}
+.bc-chip{flex:1;height:40px;border-radius:12px;background:var(--card2);font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
+.bc-chip.on{background:rgba(49,130,246,.22);color:#8FC0FF}
+#blendCalcBody{display:flex;flex-direction:column;margin-top:4px}
+.brow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 0;min-height:62px;border-top:1px solid var(--line)}
+.brow:first-child{border-top:0}
+.brow-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.brow-l1{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.brow-nm{flex:1;min-width:0;font-size:14.5px;font-weight:800;letter-spacing:-.02em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow-code{font-size:11.5px;font-weight:600;color:var(--dim);margin-left:5px;letter-spacing:0}
+.brow-amt{flex:0 0 auto;font-size:15.5px;font-weight:800;letter-spacing:-.02em;color:#fff;white-space:nowrap}
+.brow-l2{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.brow-l2 b{color:#E3E7ED;font-weight:800}
+.brow-w{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.brow-px{flex:0 0 auto;color:var(--dim)}
+.brow-go{flex:0 0 auto;color:var(--dim);font-size:18px;line-height:1;margin-left:-2px}
+.bc-sum{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;padding-top:12px;border-top:1px solid var(--line2)}
+.sumok{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:13px;background:rgba(94,214,160,.14);color:#7FD8A8;font-size:12px;font-weight:800;white-space:nowrap}
+.sumok.bad{background:rgba(240,68,82,.16);color:#FF8A93}
+.bc-tot{font-size:14px;font-weight:800;color:#fff;white-space:nowrap}
+.bc-kv{margin-top:4px}
+.bc-kv .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:12.5px;color:var(--muted)}
+.bc-kv .kv small{color:var(--dim);font-size:11px;margin-left:4px}
+.bc-kv .kv b{color:#fff;font-weight:800}
+.bc-warn{margin-top:6px;font-size:12px;color:#F5C451;font-weight:600}
+.bc-acts{display:flex;gap:8px;margin-top:14px}
+.bc-acts .bc-add{flex:1}
+.bc-acts .bc-copy{flex:0 0 76px;padding:0}
+/* ---------- 13612W 모멘텀 그리드 ---------- */
+.bl-sc-card{padding:18px}
+.bl-sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bl-sc{display:flex;align-items:center;gap:6px;height:42px;padding:0 10px;border-radius:12px;background:var(--card2);text-align:left;min-width:0}
+.sc-dot{flex:0 0 8px;width:8px;height:8px;border-radius:4px;background:#8B95A1}
+.sc-dot.t-coral{background:#FF8A93}.sc-dot.t-blue{background:#7FB4FF}.sc-dot.t-teal{background:#4FD1C5}.sc-dot.t-purple{background:#B8A1FF}
+.sc-dot.t-amber{background:#F5C451}.sc-dot.t-sky{background:#6FC2FF}.sc-dot.t-green{background:#5ED6A0}.sc-dot.t-magenta{background:#F39BFF}
+.sc-dot.t-gold{background:#FFD166}.sc-dot.t-lime{background:#A8E063}.sc-dot.t-cyan{background:#5BD6F0}.sc-dot.t-orange{background:#FFA45C}
+.sc-dot.t-steel{background:#9FB6D4}.sc-dot.t-indigo{background:#96A2FF}
+.sc-nm{flex:1;min-width:0;font-size:12px;font-weight:700;color:#E3E7ED;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-v{flex:0 0 auto;font-size:13px;font-weight:800;color:#8B95A1}
+.bl-sc.pos .sc-nm{color:#fff}
+/* ---------- 종목 상세: 이번 달 Blend 비중 알약 ---------- */
+.bl-pill{display:flex;align-items:center;gap:8px;margin:-4px 0 12px;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:13px}
+.bl-pill .blp-n{font-weight:800;color:#fff}
+.bl-pill b{color:#7FD8A8;font-weight:800}
+.bl-pill .blp-s{margin-left:auto;font-size:12px;color:var(--dim)}
+/* ---------- 차트 읽기줄 + 크로스헤어 ---------- */
+.chart-read{background:var(--card2);border-radius:12px;padding:10px 12px;margin-bottom:10px;min-height:54px}
+.chart-read .cr-l1{display:flex;align-items:baseline;gap:8px}
+.chart-read .cr-d{font-size:12.5px;font-weight:700;color:var(--muted)}
+.chart-read .cr-c{font-size:17px;font-weight:800;letter-spacing:-.02em;color:#fff;margin-left:auto}
+.chart-read .cr-p{font-size:12.5px;font-weight:800;min-width:62px;text-align:right}
+.chart-read .cr-l2{font-size:11.5px;color:var(--dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chart-wrap{position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.ch-cross{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;display:none}
+.ch-cross.on{display:block}
+.ch-cross .cx{position:absolute;width:1px;background:rgba(255,255,255,.55)}
+.ch-cross .cy{position:absolute;height:1px;background:rgba(255,255,255,.45)}
+.ch-cross .cd{position:absolute;width:9px;height:9px;border-radius:5px;background:#fff;transform:translate(-50%,-50%)}
+.chart-hint{font-size:11.5px;color:var(--dim);padding:2px 2px 0}
+/* ---------- Blend 구성 아코디언 ---------- */
+.bsub{padding:11px 0;border-top:1px solid var(--line)}
+.bsub:first-of-type{border-top:0;padding-top:2px}
+.bsub-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bsub-h b{font-size:14px;font-weight:800;color:#fff}
+.bsub-w{font-size:13px;font-weight:800;color:#7FD8A8}
+.bsub-d{font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:4px}
+.bsub-n{font-size:12px;color:var(--dim);margin-top:3px}
+/* ---------- 모션 최소화 설정 존중 ---------- */
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ---------- v8.2.0: 터치 영역 ≥44px (토스증권 터치 타깃 기준) ---------- */
+.tab{height:44px;padding:0 14px;border-radius:22px}
+.btn.sm{height:44px;border-radius:13px}
+.btn.xs{height:36px}
+.d-back{flex:0 0 44px;width:44px;height:44px}
+.hero-pill{height:44px;border-radius:22px}
+.bc-chip{height:44px}
+.bl-sc{height:46px}
+.rebal-pill{height:46px}
+
+/* ---------- v8.2.0 2차 폴리싱: 1차 캡처에서 잡은 잘림·대비·위계 수정 ---------- */
+/* 홈 2줄 리스트: 배지36·순위24·간격6 → 둘째 줄 '1순위 · 소량 매수' 잘림 0 */
+.srow-l1{gap:6px}
+.srow-l2{padding-left:72px;gap:8px}
+.srow .rank{flex:0 0 24px;width:24px;height:24px;border-radius:12px;font-size:12.5px}
+/* 계산기 행: 코드·비중·주수를 둘째 줄로 내려 이름 잘림 0 */
+.brow-nm{font-size:14.5px}
+.brow-l2{font-size:12px}
+/* 종목 상세 헤더: 긴 ETF 이름 + 큰 금액이 한 줄에 다 보이도록 */
+.d-nm .dn{font-size:17px;letter-spacing:-.03em}
+.d-nm .dt{font-size:11px}
+.d-px{font-size:17.5px}
+/* Blend 세그먼트 인디케이터 대비 강화 */
+.seg .seg-ind{background:#34343F}
+/* ---------- v8.2.0 3차: 터치 타깃 44px 마감 (세그먼트·돋보기·상태칩) ---------- */
+.seg.blend-seg button,.stg-in .seg button{height:44px}
+.iconbtn{width:44px;height:44px}
+.appbar .iconbtn{flex:0 0 44px}
+.livechip{position:relative}
+.livechip:after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
