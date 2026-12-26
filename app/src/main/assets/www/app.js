@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   종목 타점 대시보드 PRO — v8.3.0 page script (DIFF 주문서 + 비중 스택 바 + 12년 곡선 + 네이티브 알림 + 당겨서 새로고침)
+   종목 타점 대시보드 PRO — v8.4.0 page script (원탭 체크리스트 반영·되돌리기 + 오늘 할 일 배너 + 초성 스마트 검색 + 손절·평단·목표 게이지)
    3 tabs: 홈(오늘 살 것 1초 판단) / 내 투자(실전 | 가상) / 전략(3줄 카드)
    + 종목 상세는 탭이 아니라 뒤로가기 화면(pg-detail) — 종목을 탭하면 즉시 열린다.
    Data: api/load · api/quote · api/backtest · api/market · api/feargreed · api/search
@@ -19,6 +19,10 @@ const PRESETS = {
   custom: { name: '직접 설정', hold: null }
 };
 const POPULAR = [['069500.KS', 'KODEX 200'], ['005930.KS', '삼성전자'], ['000660.KS', 'SK하이닉스'], ['229200.KS', 'KODEX 코스닥150'], ['000270.KS', '기아'], ['GOOGL', '알파벳 A'], ['BTC-USD', '비트코인']];
+/* v8.4.0: 검색창 '인기 국내 ETF' 원탭 + 신호 필터(국내 ETF) 판별 */
+const POPULAR_ETF = [['069500.KS', 'KODEX 200'], ['360750.KS', 'TIGER 미국S&P500'], ['459580.KS', 'KODEX CD금리액티브'], ['148070.KS', 'KOSEF 국고채10년'], ['133690.KS', 'TIGER 미국나스닥100'], ['229200.KS', 'KODEX 코스닥150'], ['161510.KS', 'PLUS 고배당주'], ['418660.KS', 'TIGER 나스닥100 2X']];
+const ETF_BRAND_RE = /^(KODEX|TIGER|PLUS|ACE|KOSEF|SOL|RISE|KBSTAR|ARIRANG|HANARO|TIMEFOLIO|WOORI|히어로즈|마이다스|에셋플러스)/i;
+const SIG_FILTERS = [['all', '전체'], ['p1', '1순위'], ['etf', '국내 ETF'], ['fav', '관심']];
 /* v7.2.0 국내 전용: 기본 관심종목 칩 5개 = 국내 핵심 (KODEX 200 · 삼성전자 · SK하이닉스 · KODEX 코스닥150 · 기아).
    관심종목 기본 칩은 네트워크를 기다리지 않고 부팅 즉시 띄운다 (0.00초). */
 const DEFAULT_SYM = '069500.KS';
@@ -26,7 +30,7 @@ const DEFAULT_WATCH = ['069500.KS', '005930.KS', '000660.KS', '229200.KS', '0002
 const DEFAULT_WATCH_NAMES = { '069500.KS': 'KODEX 200', '005930.KS': '삼성전자', '000660.KS': 'SK하이닉스', '229200.KS': 'KODEX 코스닥150', '000270.KS': '기아' };
 /* v7.2.0 국내 전용: Offline-First(0.00초 즉시 오픈) 유지 + 국내 종목은 네이버 금융 한국 서버 직결, 해외만 Yahoo 폴백.
    실시간 갱신은 100% 백그라운드로 돌리고 상단 우측 상태 칩만 갱신한다 (스켈레톤 없음). */
-const APP_VERSION = '8.3.0';
+const APP_VERSION = '8.4.0';
 const CACHE_PREFIX = 'stp_q_v72:';
 const CACHE_IDX_KEY = 'stp_q_v72_idx';
 const CACHE_MAX_SYMS = 5;
@@ -285,20 +289,49 @@ function rebalInfo() {
   const md = (ltd.getMonth() + 1) + '/' + ltd.getDate();
   return { days: days, md: md, dow: dow, dday: days <= 0 ? 'D-DAY' : ('D-' + days), text: (days <= 0 ? 'D-DAY' : 'D-' + days) + ' (' + md + ' ' + dow + ')' };
 }
-function rebalGo() { goTab('strategy'); }
-function rebalPillHtml() {
+/* v8.4.0: 오늘 할 일 배너 — 보유가 있으면 주문서 체크리스트로, 없으면 Blend 계산기로 바로 이동 */
+function rebalGo() {
+  if (S.real && S.real.length) {
+    S.invSeg = 'real'; goTab('invest');
+    try { const el = $('#diffCard'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); } catch (e) { }
+    return;
+  }
+  goTab('strategy');
+}
+function urgentHoldCount() {
+  let n = 0;
+  (S.real || []).forEach(function (h) {
+    if (!h || !h.sym) return;
+    const q = S.quotes && S.quotes[h.sym]; if (!q) return;
+    try { const e = evalHolding(h, q); if (e.ok && holdBadgeOf(e).c !== 'keep') n++; } catch (x) { }
+  });
+  return n;
+}
+function todayTodoHtml() {
   const r = rebalInfo();
-  return `<button type="button" class="rebal-pill" data-act="rebalGo" aria-label="월말 리밸런싱 ${esc(r.text)} · 전략 계산기 열기">
-    <span class="rp-ic" aria-hidden="true">📅</span><span class="rp-t">월말 리밸런싱 <b class="num">${esc(r.text)}</b></span><span class="rp-go" aria-hidden="true">›</span>
+  const hasReal = !!(S.real && S.real.length);
+  const urg = hasReal ? urgentHoldCount() : 0;
+  const tail = hasReal ? '체크리스트 보기' : '금액 다시 맞춰보기';
+  return `<button type="button" class="rebal-pill" data-act="rebalGo" aria-label="오늘 할 일 · 월말 리밸런싱 ${esc(r.text)} · ${esc(tail)}">
+    <span class="rp-ic" aria-hidden="true">📅</span><span class="rp-t"><em class="rp-k">오늘 할 일</em>${urg ? ' 확인 필요 <b class="num num-warn">' + urg + '개</b> ·' : ''} <span class="rp-m">월말 리밸런싱 <b class="num">${esc(r.text)}</b></span> <span class="rp-a">· ${esc(tail)}</span></span><span class="rp-go" aria-hidden="true">›</span>
   </button>`;
 }
+function rebalPillHtml() { return todayTodoHtml(); }
 
 let toastTimer = null;
-function toast(msg) {
+/* v8.4.0: opt.act 가 있으면 토스트 안에 '되돌리기' 같은 액션 버튼을 붙이고 더 오래(5초) 띄운다 */
+function toast(msg, opt) {
   const el = $('#toast'); if (!el) return;
-  el.textContent = msg; el.classList.add('on');
-  if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
+  if (toastTimer) { clearTimeout(toastTimer); toastTimer = 0; }
+  const dur = (opt && opt.dur) ? Number(opt.dur) : 2200;
+  if (opt && opt.act) {
+    el.className = 'toast on has-act';
+    el.innerHTML = '<span class="toast-t">' + esc(msg) + '</span><button type="button" class="toast-act" data-act="' + esc(opt.act) + '">' + esc(opt.label || '되돌리기') + '</button>';
+  } else {
+    el.className = 'toast on';
+    el.textContent = msg;
+  }
+  toastTimer = setTimeout(() => { el.className = 'toast'; el.textContent = ''; }, dur);
 }
 /* v7.0.3: raw engine/native error -> 한 줄 원인 (에러 카드에 표시) */
 function friendlyError(raw) {
@@ -603,10 +636,14 @@ function prioItemHtml(it) {
   const tpCls = tpV != null && tpV > 0 ? 'up' : (tpV != null && tpV < 0 ? 'down' : 'flat');
   const pts = (tp != null || sp != null)
     ? `<span class="sr-pts num">${tp != null ? '<b class="tp ' + tpCls + '">' + esc(tp) + '</b>' : ''}${tp != null && sp != null ? '<i>/</i>' : ''}${sp != null ? '<b class="sl">' + esc(sp) + '</b>' : ''}</span>` : '';
-  return `<button type="button" class="srow${it.rank === 1 ? ' r1' : ''}" data-act="openDetail" data-sym="${esc(x.symbol || '')}" aria-label="${esc(x.name || x.symbol)} 상세 보기">
+  const fav = isFavSig(x.symbol);
+  return `<div class="sroww${it.rank === 1 ? ' r1' : ''}">
+  <button type="button" class="srow${it.rank === 1 ? ' r1' : ''}" data-act="openDetail" data-sym="${esc(x.symbol || '')}" aria-label="${esc(x.name || x.symbol)} 상세 보기">
     <span class="srow-l1">${symBadgeHtml(x.symbol, x.name)}<span class="rank">${it.rank}</span><span class="sname">${esc(x.name || x.symbol)}</span>${x.market === 'US' ? '<span class="pus">미국 직접</span>' : ''}<span class="spx num">${priceTxt}</span></span>
     <span class="srow-l2"><span class="stag2">${esc(verdictFor(x.symbol).badge)}</span>${pts}</span>
-  </button>`;
+  </button>
+  <button type="button" class="sfav${fav ? ' on' : ''}" data-act="sigFav" data-sym="${esc(x.symbol || '')}" aria-pressed="${fav ? 'true' : 'false'}" aria-label="${esc(x.name || x.symbol)} 관심 신호 ${fav ? '빼기' : '담기'}">${fav ? '★' : '☆'}</button>
+</div>`;
 }
 /* v8.1.0 히어로 — 오늘 살 종목 한 줄 결론 + 시장 알약 1개(탭하면 방어선 4줄 아코디언) */
 function heroCardHtml() {
@@ -644,18 +681,30 @@ function priorityCardHtml() {
   const md = prioModel();
   const asof = md.asof;
   const mmdd = asof.length >= 10 ? asof.slice(5, 7) + '/' + asof.slice(8, 10) : (asof || '');
-  const all = md.p1.concat(md.p2, md.p3).sort((a, b) => a.rank - b.rank);
+  const pf = prioFiltered(md);
+  const fl = pf.list;
   const TOPN = 5;
-  const shown = S.sigMore ? all : all.slice(0, TOPN);
+  const shown = S.sigMore ? fl : fl.slice(0, TOPN);
   let rows = shown.map(prioItemHtml).join('');
-  if (!all.length) rows = '<div class="s-empty">오늘은 쉬어도 돼요 · CD금리 파킹 추천</div>';
-  const more = all.length > TOPN
+  if (!fl.length) {
+    const subTxt = pf.f === 'fav' ? '각 종목 오른쪽 ☆를 누르면 여기에 모아 보여드려요' : (pf.f === 'p1' ? '아래 전체 신호에서 2·3순위 신호를 확인해 보세요' : '전체 신호에서 오늘의 후보를 확인해 보세요');
+    rows = (pf.f === 'all')
+      ? '<div class="s-empty">오늘은 쉬어도 돼요 · CD금리 파킹 추천</div>'
+      : `<div class="s-empty sig-empty"><div class="se-t">${pf.f === 'fav' ? '아직 별표한 관심 신호가 없어요' : (pf.f === 'p1' ? '오늘은 1순위 신호가 없어요' : '오늘은 국내 ETF 신호가 없어요')}</div><div class="se-s">${esc(subTxt)}</div><button type="button" class="btn sm" data-act="sigFilter" data-v="all">전체 신호 보기</button></div>`;
+  }
+  const more = fl.length > TOPN
     ? (S.sigMore
       ? `<button type="button" class="smore" data-act="sigMore">접기</button>`
-      : `<button type="button" class="smore" data-act="sigMore">나머지 ${all.length - TOPN}개 더 보기</button>`)
+      : `<button type="button" class="smore" data-act="sigMore">나머지 ${fl.length - TOPN}개 더 보기</button>`)
     : '';
+  const filters = `<div class="sigfilters" role="tablist" aria-label="신호 필터">${SIG_FILTERS.map(function (f) {
+    const on = pf.f === f[0];
+    return `<button type="button" role="tab" aria-selected="${on ? 'true' : 'false'}" class="sigf${on ? ' on' : ''}" data-act="sigFilter" data-v="${f[0]}">${esc(f[1])}<b class="num">${pf.counts[f[0]]}</b></button>`;
+  }).join('')}</div>`;
+  const title = pf.f === 'all' ? '전체 순위' : (pf.f === 'p1' ? '1순위 신호' : (pf.f === 'etf' ? '국내 ETF 신호' : '관심 신호'));
   return `<div class="card s-list" id="priorityCard">
-    <div class="s-list-h"><span>전체 순위</span><span class="src">${mmdd ? esc(mmdd) + ' 종가' : ''}</span></div>
+    <div class="s-list-h"><span>${title}</span><span class="src">${mmdd ? esc(mmdd) + ' 종가' : ''}</span></div>
+    ${filters}
     <div class="slist">${rows}</div>
     ${more}
   </div>`;
@@ -696,7 +745,40 @@ function detailBack() {
 }
 function sigPick(sym) { openDetail(sym); }
 function sigChartGo(sym) { openDetail(sym); }
-function sigFilterGo(v) { S.sigFilter = (v === 'p1' || v === 'p2' || v === 'p3') ? v : 'all'; markDirty('home'); render(); }
+function isEtfSignal(x) {
+  const nm = String((x && x.name) || ''), sy = String((x && x.symbol) || '');
+  return !!BLEND_ETFS[sy] || ETF_BRAND_RE.test(nm) || /ETF/i.test(nm);
+}
+function isFavSig(sym) { return (S.fav || []).indexOf(String(sym || '')) >= 0; }
+function saveFav() { try { lset('sigFav_v84', JSON.stringify(S.fav || [])); } catch (e) { } }
+function sigFavToggle(sym) {
+  if (!sym) return;
+  const had = isFavSig(sym);
+  if (had) S.fav = (S.fav || []).filter(function (x) { return x !== sym; });
+  else S.fav = (S.fav || []).concat([sym]);
+  saveFav();
+  toast(had ? '관심에서 뺐어요' : '관심 신호에 담았어요');
+  markDirty('home');
+  if (S.tab === 'home') renderTab('home');
+}
+function sigFilterGo(v) {
+  S.sigFilter = (v === 'p1' || v === 'etf' || v === 'fav') ? v : 'all';
+  S.sigMore = false;
+  markDirty('home');
+  if (S.tab === 'home') renderTab('home'); else render();
+}
+function prioFiltered(md) {
+  const all = md.p1.concat(md.p2, md.p3).sort(function (a, b) { return a.rank - b.rank; });
+  const f = S.sigFilter || 'all';
+  let list = all;
+  if (f === 'p1') list = all.filter(function (it) { return it.kind === 'p1'; });
+  else if (f === 'etf') list = all.filter(function (it) { return isEtfSignal(it.x); });
+  else if (f === 'fav') list = all.filter(function (it) { return isFavSig(it.x.symbol); });
+  return { all: all, list: list, f: f,
+    counts: { all: all.length, p1: all.filter(function (it) { return it.kind === 'p1'; }).length,
+      etf: all.filter(function (it) { return isEtfSignal(it.x); }).length,
+      fav: all.filter(function (it) { return isFavSig(it.x.symbol); }).length } };
+}
 function sigMoreGo() { S.sigMore = !S.sigMore; markDirty('home'); if (S.tab === 'home') renderTab('home'); }
 function mktToggleGo() { S.mktOpen = !S.mktOpen; markDirty('home'); if (S.tab === 'home') renderTab('home'); }
 function signalNameOf(sym) {
@@ -753,7 +835,9 @@ const S = {
   /* v7.1.0 offline-first: 백그라운드 실시간 상태 + 매크로 스위칭 + 표시 중인 시세 출처 */
   liveState: 'loading', liveErr: '', liveSeq: 0, macro: null, macroAt: 0, macroBusy: false, source: 'none',
   /* v7.1.0: 오늘 신호 뜬 종목 (공개 피드 · 12/24 번들) */
-  signals: null, signalsAt: 0, signalsBusy: false, signalsErr: '', sigFilter: 'all'
+  signals: null, signalsAt: 0, signalsBusy: false, signalsErr: '', sigFilter: 'all',
+  /* v8.4.0: 주문서 체크리스트 · 실전 현금 · 관심 신호(별) · 체결 되돌리기 스냅샷 */
+  realCash: 0, diffChk: { sig: '', map: {} }, fav: [], lastApply: null
 };
 const lossPct = 1;   // 1회 허용 손실률 기본 1%
 const BT_TTL = 30 * 60 * 1000;   // 백테스트 결과 캠시 30분
@@ -818,7 +902,13 @@ function loadPrefs() {
   try { const h = JSON.parse(lget('real_holdings') || '[]'); S.real = Array.isArray(h) ? h : []; } catch (e) { S.real = []; }
   try { const bl = JSON.parse(lget('blendV82') || 'null'); if (bl) { if (BLENDS[bl.b]) S.blend = bl.b; if (isNum(bl.amt) && Number(bl.amt) > 0) S.blendAmt = Math.floor(Number(bl.amt)); } } catch (e) { }
   notifyLoad();
+  try { const rcRaw = lget('real_cash_v84'); if (rcRaw != null && isFinite(Number(rcRaw))) S.realCash = Math.round(Number(rcRaw)); } catch (e) { }
+  try { const fv = JSON.parse(lget('sigFav_v84') || '[]'); if (Array.isArray(fv)) S.fav = fv.map(String); } catch (e) { S.fav = []; }
+  try { const dc = JSON.parse(lget('diffChk_v84') || 'null'); if (dc && typeof dc === 'object' && dc.map && typeof dc.map === 'object') S.diffChk = { sig: String(dc.sig || ''), map: dc.map }; } catch (e) { }
 }
+function realCash() { const v = Number(S.realCash); return isFinite(v) ? Math.round(v) : 0; }
+function saveRealCash() { try { lset('real_cash_v84', String(realCash())); } catch (e) { } }
+function saveDiffChk() { try { lset('diffChk_v84', JSON.stringify(S.diffChk || { sig: '', map: {} })); } catch (e) { } }
 function savePaper() { lset('paper_v1', JSON.stringify(S.paper)); }
 function saveReal() { lset('real_holdings', JSON.stringify(S.real)); lset('real_holdings_updated', new Date().toISOString()); }
 function saveChart() { lset('chartV7', JSON.stringify(S.chart)); }
@@ -1206,16 +1296,39 @@ function glossSheet(key) {
     <div class="note" style="margin-top:12px">용어가 더 궁금하면 <b>전략·가이드 → 쉬운 가이드</b>에서 한 번에 볼 수 있어요.</div>`);
 }
 
-/* ---------- search sheet ---------- */
+/* ---------- search sheet (v8.4.0: 초성·부분일치·6자리 코드 + 최근 본 종목 + 인기 국내 ETF) ---------- */
+const CHO_LIST = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function choseongOf(str) {
+  let out = '';
+  const s = String(str || '');
+  for (let i = 0; i < s.length; i++) {
+    const ch = s.charAt(i), c = s.charCodeAt(i);
+    if (c >= 0xAC00 && c <= 0xD7A3) out += CHO_LIST.charAt(Math.floor((c - 0xAC00) / 588));
+    else if (/[a-z0-9]/i.test(ch)) out += ch.toLowerCase();
+  }
+  return out;
+}
+function isChosungQuery(q) { return /^[ㄱ-ㅎ]+$/.test(String(q || '')); }
+function isSubseq(needle, hay) {
+  let i = 0;
+  for (let j = 0; j < hay.length && i < needle.length; j++) { if (hay.charAt(j) === needle.charAt(i)) i++; }
+  return i === needle.length;
+}
 function openSearchSheet(pickMode) {
   S.search = { q: '', res: [], busy: false, seq: 0, timer: null, pick: pickMode || null };
   const recent = S.recent.map(r => `<button type="button" class="tab" data-act="pick" data-sym="${esc(r.sym)}">${esc(r.name || r.sym)}</button>`).join('');
+  const etf = POPULAR_ETF.map(p => `<button type="button" class="tab etf" data-act="pick" data-sym="${esc(p[0])}">${esc(p[1])}</button>`).join('');
   const pop = POPULAR.map(p => `<button type="button" class="tab" data-act="pick" data-sym="${esc(p[0])}">${esc(p[1])}</button>`).join('');
   openSheet(`<div class="head"><div class="t">종목 찾기</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
-    <input class="input" id="searchInput" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="종목명 · 티커 · 6자리 코드 (현대차, TSLA, 005930)" aria-label="종목 검색" value="">
-    <div class="sec-title" style="margin-top:14px">인기 종목</div>
-    <div class="pastsearches">${pop}</div>
-    ${recent ? `<div class="sec-title">최근 본 종목</div><div class="pastsearches">${recent}</div>` : ''}
+    <input class="input" id="searchInput" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="종목명 · 초성(ㅅㅅ) · 6자리 코드" aria-label="종목 검색" value="">
+    <div id="searchIdle">
+      <div class="sec-title" style="margin-top:14px">최근 본 종목</div>
+      ${recent ? `<div class="pastsearches">${recent}</div>` : '<div class="sub recent-empty">아직 없어요 · 종목을 열어 보면 여기에 쌓여요</div>'}
+      <div class="sec-title" style="margin-top:14px"><span>인기 국내 ETF</span><span class="sp"></span><span class="src nw">한 번에 바로 보기</span></div>
+      <div class="pastsearches etfs">${etf}</div>
+      <div class="sec-title" style="margin-top:14px">인기 종목</div>
+      <div class="pastsearches">${pop}</div>
+    </div>
     <div id="searchRes"></div>`);
   const inp = $('#searchInput');
   if (inp) { inp.addEventListener('input', onSearchInput); setTimeout(() => inp.focus(), 60); }
@@ -1224,13 +1337,21 @@ function openSearchSheet(pickMode) {
 function localSearch(q) {
   const qq = String(q || '').trim().toLowerCase().replace(/\s+/g, '');
   if (!qq) return [];
-  const exact = [], part = [];
+  const choQ = isChosungQuery(qq);
+  const exact = [], prefix = [], part = [];
   (S.catalog || []).forEach(c => {
-    const nm = String(c.name || '').toLowerCase().replace(/\s+/g, ''), sy = String(c.symbol || '').toLowerCase();
-    if (nm === qq || sy === qq || sy.split('.')[0] === qq) exact.push(c);
+    const nm = String(c.name || '').toLowerCase().replace(/\s+/g, ''), sy = String(c.symbol || '').toLowerCase(), code = sy.split('.')[0];
+    if (nm === qq || sy === qq || code === qq) { exact.push(c); return; }
+    if (choQ) {
+      const cho = choseongOf(c.name);
+      if (cho.indexOf(qq) === 0) prefix.push(c);
+      else if (cho.indexOf(qq) > 0 || (qq.length <= 3 && isSubseq(qq, cho))) part.push(c);
+      return;
+    }
+    if (nm.indexOf(qq) === 0 || code.indexOf(qq) === 0) prefix.push(c);
     else if (nm.indexOf(qq) >= 0 || sy.indexOf(qq) >= 0) part.push(c);
   });
-  return exact.concat(part).slice(0, 8).map(c => ({ symbol: c.symbol, name: c.name, market: c.market, ticker: c.symbol }));
+  return exact.concat(prefix, part).slice(0, 8).map(c => ({ symbol: c.symbol, name: c.name, market: c.market, ticker: c.symbol }));
 }
 function searchResults() {
   const out = [], seen = {};
@@ -1245,11 +1366,13 @@ function sugHtml(it) {
 function renderSearchRes() {
   const box = $('#searchRes'); if (!box) return;
   const qq = S.search.q.trim();
+  const idle = $('#searchIdle');
+  if (idle) { if (qq) idle.classList.add('hide'); else idle.classList.remove('hide'); }
   if (!qq) { box.innerHTML = ''; return; }
   const list = searchResults();
   let html = list.map(sugHtml).join('');
   if (S.search.busy) html += '<div class="sug-empty">전 종목 실시간 검색 중…</div>';
-  const direct = /^\d{6}$/.test(qq) || /^[A-Za-z][A-Za-z0-9.\-^=]{0,11}$/.test(qq) || /[가-힣]/.test(qq);
+  const direct = !/^[ㄱ-ㅎ]+$/.test(qq) && (/^\d{6}$/.test(qq) || /^[A-Za-z][A-Za-z0-9.\-^=]{0,11}$/.test(qq) || /[가-힣]/.test(qq));
   if (direct && !list.some(x => String(x.symbol).toUpperCase() === qq.toUpperCase() || String(x.symbol).split('.')[0] === qq || x.name === qq)) {
     html += `<button type="button" class="sug-item" data-act="pick" data-sym="${esc(qq)}"><span class="n">“${esc(qq)}” 직접 조회</span><span class="c">→</span></button>`;
   }
@@ -1674,7 +1797,7 @@ function renderDetail() {
 function updatePaperBuySheet() {
   const box = $('#pbEst'); if (!box) return;
   const sym = ($('#pbSym') || {}).value; const q = S.quotes[sym] || (S.quote && S.quote.symbol === sym ? S.quote : null);
-  const amt = parseFloat(($('#pbAmt') || {}).value);
+  const amt = parseNumInput(($('#pbAmt') || {}).value);
   if (!q || !q.quote || !isNum(q.quote.price)) { box.innerHTML = '<div><span>현재가를 확인하는 중이에요</span><b>—</b></div>'; return; }
   if (!isFinite(amt) || amt <= 0) { box.innerHTML = '<div><span>금액을 입력하면</span><b>예상 주수·잔여 현금을 계산해요</b></div>'; return; }
   const p = S.paper, cur = q.currency || 'KRW', price = q.quote.price, feeSide = p.feeOn ? feeSideOf(cur, q.market) : 0;
@@ -1693,17 +1816,23 @@ function openPaperBuySheet(sym) {
   openSheet(`<div class="head"><div class="t">${esc(name)} 가상매수</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
     <input type="hidden" id="pbSym" value="${esc(sym)}">
     <div class="sub" style="margin-bottom:10px">현재가 ${price != null ? money(price, q.currency) : '—'} · 가상 현금 ${money(p.cash, 'KRW')}</div>
-    <div class="field"><label for="pbAmt">매수 금액 (원)</label><input class="input num" id="pbAmt" type="number" inputmode="numeric" min="0" step="1000" value="${defAmt}"></div>
-    <div class="row" style="margin-bottom:12px"><button type="button" class="btn sm" data-act="pbPct" data-v="25">25%</button><button type="button" class="btn sm" data-act="pbPct" data-v="50">50%</button><button type="button" class="btn sm" data-act="pbPct" data-v="100">전액</button></div>
+    <div class="field"><label for="pbAmt">매수 금액 (원)</label><input class="input num" id="pbAmt" type="text" inputmode="numeric" autocomplete="off" value="${nf(defAmt, 0)}"></div>
+    <div class="qrow" style="margin-bottom:12px">
+      <button type="button" class="qbt" data-act="pbQuick" data-v="add10">+10만</button>
+      <button type="button" class="qbt" data-act="pbQuick" data-v="add100">+100만</button>
+      <button type="button" class="qbt" data-act="pbPct" data-v="25">25%</button>
+      <button type="button" class="qbt" data-act="pbPct" data-v="50">50%</button>
+      <button type="button" class="qbt" data-act="pbPct" data-v="100">전액</button>
+    </div>
     <div class="trade-sum" id="pbEst"></div>
     <button type="button" class="tbtn buy block" data-act="paperBuyConfirm">매수</button>
     <div class="note" style="margin-top:8px">가상 거래라 실제 돈이 들지 않아요.</div>`);
   const inp = $('#pbAmt');
-  if (inp) inp.addEventListener('input', () => { try { inp.value = inp.value.replace(/[^0-9.]/g, ''); } catch (e) { } updatePaperBuySheet(); });
+  if (inp) inp.addEventListener('input', () => { try { inp.value = fmtCommaInput(inp.value); } catch (e) { } updatePaperBuySheet(); });
   updatePaperBuySheet();
 }
 function paperBuyConfirm() {
-  const sym = ($('#pbSym') || {}).value; const amt = parseFloat(($('#pbAmt') || {}).value);
+  const sym = ($('#pbSym') || {}).value; const amt = parseNumInput(($('#pbAmt') || {}).value);
   if (!sym) return;
   if (!isFinite(amt) || amt <= 0) { toast('금액을 입력해 주세요'); return; }
   S.paperSym = sym; lset('paperSymV81', sym);
@@ -1810,11 +1939,17 @@ function renderReal() {
   let html = '';
   if (sm.has) html += realSummaryHtml();
   html += diffCardHtml();
-  html += `<div class="card tight"><div class="sub">실제로 가진 종목을 넣으면 지금 팔지·더 살지 알려드려요.</div>
-    <button type="button" class="btn primary block" style="margin-top:12px" data-act="holdAdd">＋ 종목 추가하기</button></div>`;
-
+  if (list.length) {
+    html += `<div class="card tight"><div class="sub">실제로 가진 종목을 넣으면 지금 팔지·더 살지 알려드려요.</div>
+      <button type="button" class="btn primary block" style="margin-top:12px" data-act="holdAdd">＋ 종목 추가하기</button></div>`;
+  } else {
+    html += `<div class="card emptycard"><div class="empty"><div class="t">아직 등록한 종목이 없어요</div>실제로 보유 중인 종목을 등록하면<br>지금 팔아야 할지, 더 사야 할지 알려드려요.
+      <button type="button" class="btn primary block" style="margin-top:14px" data-act="holdAdd">＋ 첫 종목 등록하기</button>
+      <div class="empty-acts"><button type="button" class="btn sm" data-act="goTab" data-v="strategy">Blend 추천으로 시작하기</button><button type="button" class="btn sm" data-act="openSearch">종목 검색해서 담기</button></div>
+      <div class="note" style="margin-top:12px">기록은 이 기기에만 저장돼요. 어디에도 전송되지 않아요.</div></div></div>`;
+  }
   if (!list.length) {
-    html += `<div class="card"><div class="empty"><div class="t">아직 등록한 종목이 없어요</div>실제로 보유 중인 종목을 등록하면<br>지금 팔아야 할지, 더 사야 할지 알려드려요.<div class="note" style="margin-top:10px">기록은 이 기기에만 저장돼요. 어디에도 전송되지 않아요.</div></div></div>`;
+    /* 빈 상태: 위 안내 카드에서 등록·추천·검색 액션을 모두 제공 */
   } else {
     list.forEach(h => {
       const q = S.quotes[h.sym];
@@ -1832,7 +1967,7 @@ function renderReal() {
         <div class="msg">${esc(e.sig.msg)}</div>
         ${e.sig.sub ? `<div class="submsg">${esc(e.sig.sub)}</div>` : ''}
         ${holdGaugeHtml(h, e, sm.total)}
-        ${e.posPct != null ? `<div class="distbar"><div class="bar ${e.posPct >= 85 ? 'up' : e.posPct <= 15 ? 'down' : ''}"><i style="width:${e.posPct.toFixed(0)}%"></i></div><div class="distrow"><span>손절 ${money(e.stop, cur)}</span><span>${e.posPct.toFixed(0)}%</span><span>익절 ${money(e.target, cur)}</span></div></div>` : ''}
+        ${priceGaugeHtml(e, h.avg)}
         <div class="grid2" style="margin-top:12px">
           <div class="stat"><div class="k">현재가</div><div class="v num">${money(e.price, cur)}</div><div class="s">20일 변동폭 ${e.atr == null ? '—' : fx(e.atr, cur === 'KRW' ? 0 : 2)}</div></div>
           <div class="stat"><div class="k">평가금액</div><div class="v num">${money(e.evalV, cur)}</div><div class="s">${e.heldDays == null ? '매수일 미입력' : '보유 ' + e.heldDays + '거래일'}</div></div>
@@ -1878,8 +2013,8 @@ function holdFormHtml(h) {
       <input class="input" id="hfSymQ" type="search" autocomplete="off" placeholder="현재 조회 종목 또는 종목명 검색" value="${esc(name + ' (' + sym + ')')}">
       <div id="hfSug"></div></div>
     <div class="inline2">
-      <div class="field"><label for="hfAvg">평단가</label><input class="input num" id="hfAvg" type="number" inputmode="decimal" step="any" min="0" placeholder="예: 72000" value="${esc(f.avg)}"></div>
-      <div class="field"><label for="hfQty">보유 수량(주)</label><input class="input num" id="hfQty" type="number" inputmode="decimal" step="any" min="0" placeholder="예: 10" value="${esc(f.qty)}"></div>
+      <div class="field"><label for="hfAvg">평단가</label><input class="input num" id="hfAvg" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 72,000" value="${f.avg === '' ? '' : esc(fmtQtyInput(f.avg))}"></div>
+      <div class="field"><label for="hfQty">보유 수량(주)</label><input class="input num" id="hfQty" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 10" value="${f.qty === '' ? '' : esc(fmtQtyInput(f.qty))}"></div>
     </div>
     <div class="inline2">
       <div class="field"><label for="hfDate">매수일</label><input class="input num" id="hfDate" type="date" value="${esc(f.buyDate)}" max="${today}"></div>
@@ -1915,8 +2050,8 @@ function saveHoldForm() {
   const id = ($('#hfId') || {}).value || '';
   const sym = ($('#hfSym') || {}).value || '';
   const name = ($('#hfSymQ') || {}).value || '';
-  const avg = parseFloat(($('#hfAvg') || {}).value);
-  const qty = parseFloat(($('#hfQty') || {}).value);
+  const avg = parseNumInput(($('#hfAvg') || {}).value);
+  const qty = parseNumInput(($('#hfQty') || {}).value);
   if (!sym) { toast('종목을 검색해서 선택해 주세요'); return; }
   if (!isFinite(avg) || avg <= 0) { toast('평단가를 입력해 주세요'); return; }
   if (!isFinite(qty) || qty <= 0) { toast('보유 수량을 입력해 주세요'); return; }
@@ -1925,7 +2060,7 @@ function saveHoldForm() {
     sym: sym, name: (name || '').replace(/\s*\(.*\)$/, '') || catalogName(sym),
     avg: avg, qty: qty, buyDate: ($('#hfDate') || {}).value || '', stage: parseInt(($('#hfStage') || {}).value || '1', 10),
     preset: ($('#hfPreset') || {}).value || 'v6r',
-    targetPct: parseFloat(($('#hfTp') || {}).value), stopPct: parseFloat(($('#hfSp') || {}).value),
+    targetPct: parseNumInput(($('#hfTp') || {}).value), stopPct: parseNumInput(($('#hfSp') || {}).value),
     updatedAt: new Date().toISOString()
   };
   if (id) { S.real = S.real.map(x => x.id === id ? rec : x); toast('보유 종목을 수정했어요'); }
@@ -1940,13 +2075,13 @@ function holdSellSheet(id) {
   openSheet(`<div class="head"><div class="t">일부매도 기록</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
     <div class="sub" style="margin-bottom:12px">${esc(h.name || catalogName(h.sym))} · 보유 ${Number(h.qty).toLocaleString('ko-KR')}주 · 평단 ${money(h.avg, cur)}</div>
     <input type="hidden" id="hsId" value="${esc(h.id)}">
-    <div class="field"><label for="hsQty">매도한 수량(주)</label><input class="input num" id="hsQty" type="number" inputmode="decimal" step="any" min="0" max="${h.qty}" placeholder="예: ${Math.max(1, Math.floor(h.qty / 2))}" value=""></div>
-    <div class="row" style="margin-bottom:12px"><button type="button" class="btn sm" data-act="hsHalf">절반</button><button type="button" class="btn sm" data-act="hsAll">전량</button></div>
+    <div class="field"><label for="hsQty">매도한 수량(주)</label><input class="input num" id="hsQty" type="text" inputmode="decimal" autocomplete="off" placeholder="예: ${fmtQtyInput(Math.max(1, Math.floor(h.qty / 2)))}" value=""></div>
+    <div class="qrow" style="margin-bottom:12px"><button type="button" class="qbt" data-act="hsPct" data-v="0.25">25%</button><button type="button" class="qbt" data-act="hsPct" data-v="0.5">50%</button><button type="button" class="qbt" data-act="hsPct" data-v="1">전액</button></div>
     <button type="button" class="btn primary block" data-act="holdSellSave">매도 기록하기</button>`);
 }
 function holdSellSave() {
   const id = ($('#hsId') || {}).value; const h = S.real.find(x => x.id === id); if (!h) return;
-  const n = parseFloat(($('#hsQty') || {}).value);
+  const n = parseNumInput(($('#hsQty') || {}).value);
   if (!isFinite(n) || n <= 0) { toast('수량을 입력해 주세요'); return; }
   if (n >= h.qty) { S.real = S.real.filter(x => x.id !== id); toast('전량 매도로 정리했어요'); }
   else { h.qty = h.qty - n; h.updatedAt = new Date().toISOString(); toast('일부 매도를 기록했어요'); }
@@ -2127,13 +2262,15 @@ function renderPaper() {
         <div class="ord-r"><div class="ord-px num ${dirCls(chgPct)}">${money(price, cur)}</div><div class="ord-chg num ${dirCls(chgPct)}">${chgPct != null ? arrow(chgPct) + ' ' + pctS(chgPct, 2) : ''}</div></div>
       </div>
       <div class="field" style="margin:12px 0 6px"><label for="paperAmt">매수 금액 (원)</label>
-        <input class="input num" id="paperAmt" type="number" inputmode="numeric" min="0" step="1000" placeholder="금액을 입력하거나 비율을 누르세요" value=""></div>
-      <div class="qtyrow">
-        <button type="button" class="tab" data-act="paperPct" data-v="10">10%</button>
-        <button type="button" class="tab" data-act="paperPct" data-v="25">25%</button>
-        <button type="button" class="tab" data-act="paperPct" data-v="50">50%</button>
-        <button type="button" class="tab" data-act="paperPct" data-v="100">전액</button>
+        <input class="input num" id="paperAmt" type="text" inputmode="numeric" autocomplete="off" placeholder="금액 입력 · 퀵 버튼 선택" value=""></div>
+      <div class="qrow">
+        <button type="button" class="qbt" data-act="paperQuick" data-v="add10">+10만</button>
+        <button type="button" class="qbt" data-act="paperQuick" data-v="add100">+100만</button>
+        <button type="button" class="qbt" data-act="paperPct" data-v="25">25%</button>
+        <button type="button" class="qbt" data-act="paperPct" data-v="50">50%</button>
+        <button type="button" class="qbt" data-act="paperPct" data-v="100">전액</button>
       </div>
+      ${held ? `<div class="qrow sellq"><span class="qrow-k">매도</span><button type="button" class="qbt" data-act="paperSellRatio" data-v="0.25" data-sym="${esc(selSym)}">25%</button><button type="button" class="qbt" data-act="paperSellRatio" data-v="0.5" data-sym="${esc(selSym)}">50%</button><button type="button" class="qbt" data-act="paperSellRatio" data-v="1" data-sym="${esc(selSym)}">전액</button></div>` : ''}
       <div class="trade-sum" id="paperSum"></div>
       <div class="trade2">
         <button type="button" class="tbtn buy" data-act="paperBuy">매수</button>
@@ -2185,7 +2322,7 @@ function renderPaper() {
   if (si) si.addEventListener('input', onPaperSearchInput);
 }
 function paperInputKrw() {
-  const el = $('#paperAmt'); const v = el ? parseFloat(el.value) : NaN;
+  const el = $('#paperAmt'); const v = el ? parseNumInput(el.value) : 0;
   return isFinite(v) && v > 0 ? v : 0;
 }
 function updatePaperSum() {
@@ -2509,6 +2646,11 @@ function blendCalcInnerHtml() {
       <span class="bc-won" aria-hidden="true">원</span>
     </div>
     <div class="bc-chips">${chips.map(function (c) { return `<button type="button" class="bc-chip${amt === c[0] ? ' on' : ''}" data-act="blendAmtChip" data-v="${c[0]}">${c[1]}</button>`; }).join('')}</div>
+    <div class="bc-chips bc-addchips">
+      <button type="button" class="bc-chip add" data-act="blendAmtAdd" data-v="100000">+10만</button>
+      <button type="button" class="bc-chip add" data-act="blendAmtAdd" data-v="1000000">+100만</button>
+      <button type="button" class="bc-chip add" data-act="blendAmtClear">초기화</button>
+    </div>
     <div id="blendCalcBody">${blendRowsHtml()}</div>
     <div id="blendCalcFoot">${blendFootHtml()}</div>
     <div class="bc-acts">
@@ -2660,7 +2802,7 @@ function setBlendAmt(n) {
   S.blendAmt = n; blendSave();
   const el = $('#blendAmt'); if (el) el.value = nf(n, 0);
   const chips = document.querySelectorAll ? document.querySelectorAll('.bc-chip') : [];
-  for (let i = 0; i < chips.length; i++) chips[i].classList.toggle('on', Number(chips[i].dataset.v) === n);
+  for (let i = 0; i < chips.length; i++) { if (chips[i].classList.contains('add')) continue; chips[i].classList.toggle('on', Number(chips[i].dataset.v) === n); }
   updateBlendCalc();
 }
 function onBlendAmtInput() {
@@ -2766,6 +2908,198 @@ function copyText(txt, okMsg) {
   return false;
 }
 
+/* =====================================================================
+   v8.4.0 — ① 원탭 체크리스트 → 실전 보유·현금 자동 반영 + 5초 되돌리기
+            ② 손절 ← 평단 → 목표 가격 게이지 · 실전 현금 · 입력 퀵 버튼
+   ===================================================================== */
+function parseNumInput(v) { const n = Number(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; }
+function fmtCommaInput(v) {
+  const s0 = String(v == null ? '' : v).replace(/[^0-9.]/g, '');
+  if (!s0) return '';
+  const p = s0.split('.');
+  p[0] = p[0] ? String(Number(p[0])).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '';
+  return p.length > 1 ? p[0] + '.' + p.slice(1).join('') : p[0];
+}
+function fmtQtyInput(q) {
+  q = Number(q) || 0;
+  const str = String(Math.round(q * 1e6) / 1e6);
+  const p = str.split('.');
+  p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return p.join('.');
+}
+function paperQuick(v) {
+  const inp = $('#paperAmt'); if (!inp) return;
+  const cur = parseNumInput(inp.value);
+  inp.value = nf(Math.max(0, Math.floor(cur + (v === 'add100' ? 1000000 : 100000))), 0);
+  updatePaperSum();
+}
+function pbQuick(v) {
+  const inp = $('#pbAmt'); if (!inp) return;
+  const cur = parseNumInput(inp.value);
+  inp.value = nf(Math.max(0, Math.floor(cur + (v === 'add100' ? 1000000 : 100000))), 0);
+  updatePaperBuySheet();
+}
+
+/* ---------- ② 손절 ← 평단 → 목표 가격 게이지 (● = 현재가) ---------- */
+function priceGaugeModel(e, avg) {
+  if (!e || !e.ok) return null;
+  const stop = Number(e.stop), target = Number(e.target), price = Number(e.price), a = Number(avg);
+  if (!isFinite(stop) || !isFinite(target) || !isFinite(price) || !(target > stop) || !isFinite(a) || a <= 0 || price <= 0) return null;
+  const span = target - stop;
+  const pos = clamp((price - stop) / span, 0, 1) * 100;
+  const avgPos = clamp((a - stop) / span, 0, 1) * 100;
+  let state = 'mid';
+  if (price <= stop) state = 'stop';
+  else if (price >= target) state = 'target';
+  else if (price < a) state = 'below';
+  else state = 'above';
+  return { pos: Math.round(pos * 10) / 10, avgPos: Math.round(avgPos * 10) / 10, stop: stop, target: target, avg: a, price: price,
+    toTargetPct: (target / price - 1) * 100, toStopPct: (stop / price - 1) * 100, state: state };
+}
+function priceGaugeHtml(e, avg) {
+  const g = priceGaugeModel(e, avg); if (!g) return '';
+  const cur = e.cur;
+  const tip = g.state === 'target' ? '목표가 도달 · 팔기 기준'
+    : (g.state === 'stop' ? '손절선 아래 · 점검 필요'
+      : (g.state === 'below' ? '평단 아래 · 목표까지 +' + fx((g.target / g.price - 1) * 100, 1) + '%'
+        : '평단 위 · 목표까지 +' + fx((g.target / g.price - 1) * 100, 1) + '%'));
+  return `<div class="pgauge ${g.state}" aria-label="손절 ${esc(money(g.stop, cur))} · 평단 ${esc(money(g.avg, cur))} · 목표 ${esc(money(g.target, cur))} · 현재가 ${esc(money(g.price, cur))}">
+    <div class="pg-row"><span class="pg-l down">손절 <b class="num">${esc(money(g.stop, cur))}</b></span><span class="pg-c">평단 <b class="num">${esc(money(g.avg, cur))}</b></span><span class="pg-r up">목표 <b class="num">${esc(money(g.target, cur))}</b></span></div>
+    <div class="pg-track" aria-hidden="true"><i class="pg-fill" style="width:${g.pos.toFixed(1)}%"></i><i class="pg-avg" style="left:${g.avgPos.toFixed(1)}%"></i><i class="pg-dot" style="left:${g.pos.toFixed(1)}%"></i></div>
+    <div class="pg-foot"><span class="pg-now num">현재가 <b>${esc(money(g.price, cur))}</b></span><span class="pg-tip">${esc(tip)}</span></div>
+  </div>`;
+}
+
+/* ---------- ① DIFF 체크리스트 (체결 표시) ---------- */
+function diffChkSig(d) { return d.blend.id + '|' + d.amt + '|' + d.rows.map(function (r) { return r.sym + ':' + r.delta; }).join(','); }
+function diffChkSync(d) {
+  const sig = diffChkSig(d);
+  if (!S.diffChk || S.diffChk.sig !== sig) { S.diffChk = { sig: sig, map: {} }; saveDiffChk(); }
+  if (!S.diffChk.map || typeof S.diffChk.map !== 'object') S.diffChk.map = {};
+  return S.diffChk;
+}
+function diffChkOn(sym) { return !!(S.diffChk && S.diffChk.map && S.diffChk.map[sym]); }
+function diffChkToggle(sym) {
+  if (!sym) return;
+  const d = rebalDiffModel(); const ck = diffChkSync(d);
+  const row = d.rows.find(function (r) { return r.sym === sym; });
+  if (!row || !row.delta) return;
+  if (ck.map[sym]) delete ck.map[sym]; else ck.map[sym] = true;
+  saveDiffChk();
+  markDirty('invest'); if (S.tab === 'invest') renderTab('invest');
+}
+function diffChkClear() {
+  const d = rebalDiffModel(); const ck = diffChkSync(d);
+  ck.map = {}; saveDiffChk();
+  markDirty('invest'); if (S.tab === 'invest') renderTab('invest');
+}
+function diffApplyModel() {
+  const d = rebalDiffModel();
+  const rows = d.rows.filter(function (r) { return r.delta !== 0 && diffChkOn(r.sym); });
+  const sells = rows.filter(function (r) { return r.delta < 0; });
+  const buys = rows.filter(function (r) { return r.delta > 0; });
+  let sellAmt = 0, buyAmt = 0;
+  sells.forEach(function (r) { sellAmt += -r.deltaAmt; });
+  buys.forEach(function (r) { buyAmt += r.deltaAmt; });
+  const cashBefore = realCash();
+  const cashAfter = Math.round(cashBefore + sellAmt - buyAmt);
+  return { rows: rows, sells: sells, buys: buys, n: rows.length, sellAmt: Math.round(sellAmt), buyAmt: Math.round(buyAmt),
+    net: Math.round(buyAmt - sellAmt), cashBefore: cashBefore, cashAfter: cashAfter, short: cashAfter < 0 ? -cashAfter : 0 };
+}
+function diffApplySheet() {
+  const m = diffApplyModel();
+  if (!m.n) { toast('체결 표시한 항목이 없어요 · 주문 줄 왼쪽 동그라미를 먼저 눌러 주세요'); return; }
+  const rows = m.rows.map(function (r) {
+    const isSell = r.delta < 0;
+    return `<div class="ap-row"><span class="ap-nm">${esc(r.name)}</span><b class="num ${isSell ? 'down' : 'up'}">${isSell ? '−' + nf(-r.delta, 0) + '주 매도' : '+' + nf(r.delta, 0) + '주 매수'}</b><span class="ap-a num">${isSell ? '+' + nf(-r.deltaAmt, 0) : '−' + nf(r.deltaAmt, 0)}원</span></div>`;
+  }).join('');
+  openSheet(`<div class="head"><div class="t">체결한 항목 반영</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
+    <div class="sub" style="margin-bottom:10px">체크한 <b>${m.n}건</b>을 실전 보유 수량과 현금에 반영할까요?</div>
+    <div class="ap-list">${rows}</div>
+    <div class="ap-sum">
+      <div class="kv"><span>매도 대금 <small>현금 +</small></span><b class="num">+${nf(m.sellAmt, 0)}원</b></div>
+      <div class="kv"><span>매수 금액 <small>현금 −</small></span><b class="num">−${nf(m.buyAmt, 0)}원</b></div>
+      <div class="kv"><span>반영 후 실전 현금</span><b class="num ${m.cashAfter < 0 ? 'down' : ''}">${m.cashAfter < 0 ? '−' + nf(-m.cashAfter, 0) : nf(m.cashAfter, 0)}원</b></div>
+    </div>
+    ${m.short ? `<div class="ap-warn">현금이 ${nf(m.short, 0)}원 부족해요 · 그대로 반영하면 현금이 −${nf(m.short, 0)}원이 돼요.</div>` : ''}
+    <div class="row" style="margin-top:14px"><button type="button" class="btn" style="flex:1" data-act="closeSheet">취소</button><button type="button" class="btn primary" style="flex:1.4" data-act="diffApplyYes">반영하기</button></div>
+    <div class="note" style="margin-top:10px">반영 직후 5초 동안은 아래 <b>되돌리기</b> 버튼으로 원상복구할 수 있어요.</div>`);
+}
+function diffApplyYes() {
+  const m = diffApplyModel();
+  if (!m.n) { closeSheet(); toast('체결 표시한 항목이 없어요'); return; }
+  const snap = { real: JSON.parse(JSON.stringify(S.real || [])), cash: realCash(), map: Object.assign({}, S.diffChk.map), sig: S.diffChk.sig };
+  const today = ymdOf(nowDate());
+  m.sells.forEach(function (r) {
+    let left = -r.delta;
+    const hs = S.real.filter(function (h) { return h.sym === r.sym; });
+    for (let i = 0; i < hs.length && left > 0; i++) {
+      const h = hs[i]; const take = Math.min(h.qty, left);
+      h.qty = h.qty - take; left -= take;
+      if (h.qty <= 1e-9) S.real = S.real.filter(function (x) { return x.id !== h.id; });
+      else h.updatedAt = new Date().toISOString();
+    }
+  });
+  m.buys.forEach(function (r) {
+    const qty = r.delta;
+    const ex = S.real.find(function (h) { return h.sym === r.sym; });
+    if (ex) {
+      const nq = ex.qty + qty;
+      ex.avg = (ex.qty * ex.avg + qty * r.px) / nq; ex.qty = nq;
+      ex.preset = ex.preset || 'blend'; ex.updatedAt = new Date().toISOString();
+    } else {
+      S.real.push({ id: 'h' + Date.now().toString(36) + Math.floor(Math.random() * 1000), sym: r.sym, name: r.name, avg: r.px, qty: qty, buyDate: today, stage: 1, preset: 'blend', updatedAt: new Date().toISOString() });
+    }
+    ensureQuote(r.sym);
+  });
+  S.realCash = m.cashAfter; saveRealCash();
+  S.lastApply = snap;
+  S.diffChk = { sig: '', map: {} }; saveDiffChk();
+  saveReal(); closeSheet();
+  markDirty(['home', 'invest', 'strategy']);
+  if (S.tab === 'invest') renderTab('invest'); else render();
+  toast('체결 ' + m.n + '건을 내 투자에 반영했어요', { act: 'diffUndo', label: '되돌리기', dur: 5000 });
+}
+function diffUndo() {
+  const sp = S.lastApply; if (!sp) return;
+  S.real = JSON.parse(JSON.stringify(sp.real));
+  S.realCash = sp.cash; saveRealCash();
+  S.diffChk = { sig: sp.sig, map: Object.assign({}, sp.map) }; saveDiffChk();
+  S.lastApply = null;
+  saveReal();
+  markDirty(['home', 'invest', 'strategy']);
+  try { const el = $('#toast'); if (el) { el.className = 'toast'; el.textContent = ''; } } catch (e) { }
+  if (S.tab === 'invest') renderTab('invest'); else render();
+  toast('반영을 되돌렸어요');
+}
+
+/* ---------- 실전 현금 (매도+ / 매수− 자동 반영) ---------- */
+function realCashEditSheet() {
+  openSheet(`<div class="head"><div class="t">실전 현금 맞추기</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
+    <div class="sub" style="margin-bottom:10px">증권 계좌의 현금(예수금)을 넣어 두면, 체결 항목을 반영할 때 매도 대금을 더하고 매수 금액을 빼서 자동으로 맞춰드려요.</div>
+    <div class="field"><label for="rcAmt">보유 현금 (원)</label><input class="input num" id="rcAmt" type="text" inputmode="numeric" autocomplete="off" value="${nf(realCash(), 0)}"></div>
+    <div class="qrow">
+      <button type="button" class="qbt" data-act="realCashQuick" data-v="add10">+10만</button>
+      <button type="button" class="qbt" data-act="realCashQuick" data-v="add100">+100만</button>
+      <button type="button" class="qbt" data-act="realCashQuick" data-v="zero">0원</button>
+    </div>
+    <button type="button" class="btn primary block" data-act="realCashSave">현금 저장</button>`);
+}
+function realCashQuick(v) {
+  const inp = $('#rcAmt'); if (!inp) return;
+  const cur = parseNumInput(inp.value);
+  if (v === 'zero') inp.value = '0';
+  else inp.value = nf(Math.max(0, Math.floor(cur + (v === 'add100' ? 1000000 : 100000))), 0);
+}
+function realCashSave() {
+  const inp = $('#rcAmt'); if (!inp) return;
+  const v = Math.round(parseNumInput(inp.value));
+  S.realCash = v; saveRealCash(); closeSheet();
+  toast('실전 현금을 ' + nf(v, 0) + '원으로 맞췄어요');
+  markDirty(['home', 'invest']);
+  if (S.tab === 'invest') renderTab('invest'); else render();
+}
+
 /* ---------- 공통: 종목 현재가 (실시간 시세 → Blend 번들 12/24 종가) ---------- */
 function holdPxOf(sym) {
   const q = S.quotes && S.quotes[sym];
@@ -2831,13 +3165,21 @@ function diffRowHtml(r) {
   const qtxt = isSell ? ('−' + nf(-r.delta, 0) + '주 매도') : (isBuy ? ('+' + nf(r.delta, 0) + '주 매수') : '유지');
   const atxt = isSell ? ('−' + nf(-r.deltaAmt, 0) + '원') : (isBuy ? ('+' + nf(r.deltaAmt, 0) + '원') : '');
   const sub = r.inBlend ? ('목표 ' + wPctTxt(r.w) + ' · 지금 ' + fx(r.curPct, 1) + '%') : 'Blend 외 종목 · 전량 매도';
-  return `<button type="button" class="drow ${cls}" data-act="openDetail" data-sym="${esc(r.sym)}" aria-label="${esc(r.name)} 주문 상세 보기">
-    ${symBadgeHtml(r.sym, r.name)}
-    <span class="drow-main">
-      <span class="drow-l1"><span class="drow-nm">${esc(r.name)}</span><span class="drow-q num">${esc(qtxt)}</span></span>
-      <span class="drow-l2"><span class="drow-s">${esc(sub)}</span><span class="drow-a num">${esc(atxt)}</span></span>
-    </span>
-  </button>`;
+  const canChk = r.delta !== 0;
+  const on = canChk && diffChkOn(r.sym);
+  const chk = canChk
+    ? `<button type="button" class="dchk${on ? ' on' : ''}" data-act="diffChk" data-sym="${esc(r.sym)}" role="checkbox" aria-checked="${on ? 'true' : 'false'}" aria-label="${esc(r.name)} 체결 완료 표시"><i aria-hidden="true"></i></button>`
+    : `<span class="dchk-sp" aria-hidden="true"></span>`;
+  return `<div class="drow ${cls}${on ? ' done' : ''}">
+    ${chk}
+    <button type="button" class="drow-b" data-act="openDetail" data-sym="${esc(r.sym)}" aria-label="${esc(r.name)} 주문 상세 보기">
+      ${symBadgeHtml(r.sym, r.name)}
+      <span class="drow-main">
+        <span class="drow-l1"><span class="drow-nm">${esc(r.name)}</span><span class="drow-q num">${esc(qtxt)}</span></span>
+        <span class="drow-l2"><span class="drow-s">${esc(sub)}</span><span class="drow-a num">${esc(atxt)}</span></span>
+      </span>
+    </button>
+  </div>`;
 }
 function diffCardHtml() {
   const d = rebalDiffModel(), b = d.blend;
@@ -2854,6 +3196,12 @@ function diffCardHtml() {
   else if (d.net < 0) foot = `<div class="kv"><span>매수 − 매도 <small>남는 현금</small></span><b class="num">−${nf(-d.net, 0)}원</b></div>`;
   else foot = `<div class="kv"><span>매수 = 매도</span><b class="num">0원 · 딱 맞아요</b></div>`;
   const list = d.sells.concat(d.buys, d.holds);
+  const ck = diffChkSync(d);
+  const checked = list.filter(function (r) { return r.delta !== 0 && ck.map[r.sym]; });
+  const chkbar = checked.length ? `<div class="dchkbar">
+      <div class="dchkbar-t"><b class="num">${checked.length}건</b> 체결 완료로 표시했어요 <button type="button" class="lnk" data-act="diffChkClear">선택 해제</button></div>
+      <button type="button" class="btn primary block dchk-apply" data-act="diffApply">체결한 항목 내 투자에 반영 (${checked.length}건)</button>
+    </div>` : '';
   return `<div class="card diff-card" id="diffCard">${head}
     <div class="diff-sum"><span class="dsum sell">매도 ${d.nSell}건</span><span class="dsum buy">매수 ${d.nBuy}건</span><span class="dsum">유지 ${d.nHold}건</span></div>
     ${list.map(diffRowHtml).join('')}
@@ -2862,6 +3210,7 @@ function diffCardHtml() {
       <div class="kv"><span>매수 합계</span><b class="num">${d.buyAmt > 0 ? '+' + nf(d.buyAmt, 0) + '원' : '0원'}</b></div>
       ${foot}
     </div>
+    ${chkbar}
     <div class="bc-acts">
       <button type="button" class="btn primary bc-add" data-act="diffCopy">주문서 복사</button>
       <button type="button" class="btn bc-copy" data-act="diffGo">금액 변경</button>
@@ -2929,6 +3278,7 @@ function realSummaryHtml() {
     </div>
     ${stackBarHtml(sm)}
     ${stackLegendHtml(sm)}
+    <div class="rs-cash"><span class="rs-ck">실전 현금 <small>체결 반영 시 자동 반영</small></span><b class="num ${realCash() < 0 ? 'down' : ''}">${realCash() === 0 ? '0원' : (realCash() < 0 ? '−' + nf(-realCash(), 0) + '원' : nf(realCash(), 0) + '원')}</b><button type="button" class="btn xs" data-act="realCashEdit">수정</button></div>
   </div>`;
 }
 function holdGaugeHtml(h, e, total) {
@@ -3163,7 +3513,7 @@ function notifyTest() {
 }
 function backupState() {
   return { app: '종목 타점 대시보드 PRO', v: APP_VERSION, at: nowDate().toISOString(),
-    real: S.real || [], paper: S.paper || null, blend: { b: S.blend, amt: blendAmtSafe() },
+    real: S.real || [], realCash: realCash(), fav: (S.fav || []).slice(), paper: S.paper || null, blend: { b: S.blend, amt: blendAmtSafe() },
     notify: { rebal: !!S.notify.rebal, target: !!S.notify.target }, watch: S.watch || [], chart: S.chart || null };
 }
 function backupJson() { return JSON.stringify(backupState()); }
@@ -3193,6 +3543,8 @@ function restoreBackup(text) {
   try { o = JSON.parse(String(text == null ? '' : text).trim()); } catch (e) { return { ok: false, msg: 'JSON을 읽지 못했어요' }; }
   if (!o || typeof o !== 'object' || (!Array.isArray(o.real) && !o.paper && !o.blend)) return { ok: false, msg: '백업 JSON이 아니에요' };
   if (Array.isArray(o.real)) { S.real = normalizeRealList(o.real); saveReal(); S.liveTried = {}; }
+  if (isNum(o.realCash)) { S.realCash = Math.round(Number(o.realCash)); saveRealCash(); }
+  if (Array.isArray(o.fav)) { S.fav = o.fav.map(String); saveFav(); }
   if (o.paper) { S.paper = normalizePaper(o.paper); savePaper(); }
   if (o.blend && typeof o.blend === 'object') { if (BLENDS[o.blend.b]) S.blend = o.blend.b; if (isNum(o.blend.amt) && Number(o.blend.amt) >= 0) S.blendAmt = Math.floor(Number(o.blend.amt)); blendSave(); }
   if (o.notify && typeof o.notify === 'object') { S.notify.rebal = !!o.notify.rebal; S.notify.target = !!o.notify.target; notifySave(); }
@@ -3230,10 +3582,10 @@ function settingsHtml(keepText) {
       <button type="button" class="btn sm" style="flex:1" data-act="backupCopy">내 데이터 JSON 백업(복사)</button>
       <button type="button" class="btn sm" style="flex:0 0 88px" data-act="backupPaste">붙여넣기</button>
     </div>
-    <div class="field"><label for="backupIn">복원할 JSON 붙여넣기</label><textarea class="input bx-input" id="backupIn" rows="2" spellcheck="false" placeholder='{"app":"종목 타점 대시보드 PRO","v":"8.3.0", ...}'>${esc(keepText || '')}</textarea></div>
+    <div class="field"><label for="backupIn">복원할 JSON 붙여넣기</label><textarea class="input bx-input" id="backupIn" rows="2" spellcheck="false" placeholder='{"app":"종목 타점 대시보드 PRO","v":"8.4.0", ...}'>${esc(keepText || '')}</textarea></div>
     <button type="button" class="btn sm block" data-act="restoreApply">이 JSON으로 복원하기</button>
-    <div class="note" style="margin-top:8px">복원하면 지금 기기의 보유 · 가상투자 · 설정이 덮어써져요. 백업 항목: 실전 보유 · 가상투자 · Blend 선택·금액 · 알림 설정 · 관심종목.</div>
-    <div class="vr-row"><span>종목 타점 대시보드 PRO</span><b class="num">v8.3.0</b></div>`;
+    <div class="note" style="margin-top:8px">복원하면 지금 기기의 보유 · 가상투자 · 설정이 덮어써져요. 백업 항목: 실전 보유·현금 · 가상투자 · Blend 선택·금액 · 알림 설정 · 관심 신호 · 관심종목.</div>
+    <div class="vr-row"><span>종목 타점 대시보드 PRO</span><b class="num">v8.4.0</b></div>`;
 }
 function settingsSheet(keepText) { S.sheetKind = 'settings'; openSheet(settingsHtml(keepText || '')); }
 
@@ -3492,6 +3844,27 @@ function wire() {
     if (act === 'diffCopy') { diffCopy(); return; }
     if (act === 'diffGo') { diffGo(); return; }
     if (act === 'diffView') { diffViewGo(); return; }
+    if (act === 'diffChk') { diffChkToggle(t.dataset.sym); return; }
+    if (act === 'diffChkClear') { diffChkClear(); return; }
+    if (act === 'diffApply') { diffApplySheet(); return; }
+    if (act === 'diffApplyYes') { diffApplyYes(); return; }
+    if (act === 'diffUndo') { diffUndo(); return; }
+    if (act === 'sigFav') { sigFavToggle(t.dataset.sym); return; }
+    if (act === 'realCashEdit') { realCashEditSheet(); return; }
+    if (act === 'realCashSave') { realCashSave(); return; }
+    if (act === 'realCashQuick') { realCashQuick(t.dataset.v); return; }
+    if (act === 'paperQuick') { paperQuick(t.dataset.v); return; }
+    if (act === 'paperSellRatio') { paperSell(t.dataset.sym || paperSymOf(), null, Number(t.dataset.v) || 1); return; }
+    if (act === 'pbQuick') { pbQuick(t.dataset.v); return; }
+    if (act === 'blendAmtAdd') { setBlendAmt(blendAmtSafe() + (Number(t.dataset.v) || 0)); return; }
+    if (act === 'blendAmtClear') { setBlendAmt(0); return; }
+    if (act === 'hsPct') {
+      const h = S.real.find(x => x.id === ($('#hsId') || {}).value); const inp = $('#hsQty'); if (!h || !inp) return;
+      const r = Number(t.dataset.v) || 1;
+      let q = r >= 1 ? h.qty : Math.max(1, Math.floor(h.qty * r));
+      if (q > h.qty) q = h.qty;
+      inp.value = fmtQtyInput(q); return;
+    }
     if (act === 'liveChip') { liveChipTap(); return; }
     if (act === 'macroSheet') { macroSheet(); return; }
     if (act === 'mktToggle') { mktToggleGo(); return; }
@@ -3561,12 +3934,12 @@ function wire() {
     if (act === 'paperFee') { S.paper.feeOn = !S.paper.feeOn; savePaper(); render(); return; }
     if (act === 'paperPct') {
       const pct = Number(t.dataset.v) / 100; const inp = $('#paperAmt');
-      if (inp) inp.value = String(Math.floor(S.paper.cash * pct));
+      if (inp) inp.value = nf(Math.floor(S.paper.cash * pct), 0);
       updatePaperSum(); return;
     }
     if (act === 'paperBuySheet') { openPaperBuySheet(t.dataset.sym || S.sym); return; }
     if (act === 'paperBuyConfirm') { paperBuyConfirm(); return; }
-    if (act === 'pbPct') { const pct = Number(t.dataset.v) / 100; const inp = $('#pbAmt'); if (inp) inp.value = String(Math.floor(S.paper.cash * pct)); updatePaperBuySheet(); return; }
+    if (act === 'pbPct') { const pct = Number(t.dataset.v) / 100; const inp = $('#pbAmt'); if (inp) inp.value = nf(Math.floor(S.paper.cash * pct), 0); updatePaperBuySheet(); return; }
     if (act === 'paperPick') { paperPick(t.dataset.sym); return; }
     if (act === 'paperBuy') { const krw = paperInputKrw(); if (!krw) { toast('금액을 입력해 주세요'); return; } paperBuy(paperSymOf(), krw); return; }
     if (act === 'paperAuto') { const inp = $('#paperAmt'); if (inp) inp.value = String(Math.round(Number(t.dataset.krw) || 0)); updatePaperSum(); return; }
@@ -3579,9 +3952,12 @@ function wire() {
     }
   });
   document.addEventListener('input', function (e) {
-    if (e.target && e.target.id === 'paperAmt') updatePaperSum();
-    if (e.target && e.target.id === 'blendAmt') onBlendAmtInput();
-    if (e.target && e.target.id === 'pbAmt') updatePaperBuySheet();
+    const id = e.target && e.target.id;
+    if (id === 'paperAmt') { const v = fmtCommaInput(e.target.value); if (e.target.value !== v) e.target.value = v; updatePaperSum(); }
+    if (id === 'blendAmt') onBlendAmtInput();
+    if (id === 'pbAmt') { const v = fmtCommaInput(e.target.value); if (e.target.value !== v) e.target.value = v; updatePaperBuySheet(); }
+    if (id === 'hfAvg' || id === 'hfQty' || id === 'rcAmt') { const v = fmtCommaInput(e.target.value); if (e.target.value !== v) e.target.value = v; }
+    if (id === 'hsQty') { const v = fmtQtyInput(e.target.value); if (e.target.value !== v) e.target.value = v; }
   });
   /* v8.2.0: 차트 손가락 크로스헤어 (pointer events 우선 · 없으면 touch 폴백) */
   const chartHit = function (e) { const tg = e.target; return (tg && tg.closest) ? tg.closest('#chartWrap') : null; };

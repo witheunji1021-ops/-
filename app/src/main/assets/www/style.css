@@ -1128,3 +1128,159 @@ main{padding:8px 20px calc(96px + var(--safe-b))}
 .ptr.on{opacity:1}
 .ptr-ring{display:block;width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.18);border-top-color:#7FD8A8}
 .ptr.spin .ptr-ring{animation:spin .8s linear infinite}
+
+/* =====================================================================
+   v8.4.0 — 오늘 할 일 배너 · 신호 필터/별 · 손절·평단·목표 게이지 · 체크리스트
+            · 퀵 입력 버튼 · 토스트 되돌리기 · 접근성/모션 마감
+   ===================================================================== */
+/* ---------- 오늘 할 일 1줄 액션 배너 (히어로 아래) ---------- */
+.rebal-pill{height:54px;padding:0 14px;margin:-4px 0 16px;background:linear-gradient(0deg,rgba(49,130,246,.10),rgba(49,130,246,.10)),var(--card);border:1px solid rgba(49,130,246,.38);border-radius:16px;gap:10px}
+.rebal-pill .rp-k{font-style:normal;display:inline-flex;align-items:center;height:22px;padding:0 8px;margin-right:4px;border-radius:11px;background:rgba(49,130,246,.22);color:#8FC0FF;font-size:11.5px;font-weight:800;letter-spacing:-.01em;vertical-align:1px}
+.rebal-pill .rp-t{font-size:13.5px;font-weight:700;color:#E3E7ED;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rebal-pill .rp-t b{color:#7FD8A8}
+.rebal-pill .rp-t .num-warn{color:#FFD48A}
+.rebal-pill .rp-ic{font-size:15px}
+/* ---------- 신호 필터 필 + 별(관심) ---------- */
+.sigfilters{display:flex;gap:6px;padding:2px 20px 8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sigfilters::-webkit-scrollbar{display:none}
+.sigf{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;height:44px;padding:0 13px;border-radius:22px;background:var(--card2);border:1px solid transparent;font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap;transition:background-color .16s ease,color .16s ease,border-color .16s ease,transform .12s ease}
+.sigf b{font-size:11.5px;font-weight:800;color:var(--dim)}
+.sigf.on{background:rgba(49,130,246,.2);border-color:rgba(49,130,246,.55);color:#fff}
+.sigf.on b{color:#8FC0FF}
+.sigf:active{transform:scale(.97)}
+.sroww{display:flex;align-items:center}
+.sroww+.sroww{border-top:1px solid var(--line)}
+.slist .sroww:first-child{border-top:0}
+.sroww .srow{flex:1;min-width:0;padding-right:4px}
+.sfav{flex:0 0 44px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;color:var(--dim);border-radius:22px;margin-right:6px;transition:color .16s ease,transform .12s ease}
+.sfav.on{color:#F5C451}
+.sfav:active{transform:scale(.9)}
+.s-empty.sig-empty{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 20px 16px;font-weight:600}
+.s-empty .se-t{font-size:14.5px;font-weight:800;color:#E3E7ED}
+.s-empty .se-s{font-size:12.5px;font-weight:600;color:var(--dim);line-height:1.5}
+.s-empty .btn{margin-top:4px}
+/* ---------- 검색 시트: 최근 본 · 인기 국내 ETF ---------- */
+.recent-empty{padding:2px 0 10px}
+.pastsearches.etfs .tab{border-color:rgba(127,216,168,.35);background:rgba(127,216,168,.10);color:#B9EBD0}
+.pastsearches .tab{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---------- DIFF 체크박스 + 체결 반영 바 ---------- */
+.drow{padding:0}
+.drow-b{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;padding:11px 0;min-height:60px;transition:opacity .16s ease}
+.drow-b:active{opacity:.8}
+.dchk{flex:0 0 44px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin-left:-8px}
+.dchk i{position:relative;display:block;width:24px;height:24px;border-radius:12px;border:2px solid #5E6A7C;background:transparent;transition:background-color .16s ease,border-color .16s ease,transform .12s ease}
+.dchk:active i{transform:scale(.9)}
+.dchk.on i{border-color:#3182F6;background:#3182F6}
+.dchk.on i::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.dchk-sp{flex:0 0 28px;width:28px;height:44px;margin-left:-8px}
+.drow.done .drow-b{opacity:.45}
+.drow.done .drow-q{text-decoration:line-through}
+.dchkbar{margin-top:10px;padding-top:10px;border-top:1px solid var(--line2)}
+.dchkbar-t{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:8px}
+.dchkbar-t b{color:#8FC0FF;font-weight:800}
+.dchkbar .dchk-apply{width:100%}
+/* ---------- 체결 반영 확인 시트 ---------- */
+.ap-list{border-top:1px solid var(--line);margin-bottom:8px}
+.ap-row{display:flex;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}
+.ap-nm{flex:1;min-width:0;font-weight:700;color:#E3E7ED;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-row b{flex:0 0 auto;font-weight:800;white-space:nowrap}
+.ap-a{flex:0 0 auto;min-width:88px;text-align:right;font-weight:700;color:var(--muted);white-space:nowrap}
+.ap-sum .kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:13px;color:var(--muted)}
+.ap-sum .kv small{color:var(--dim);font-size:11px;margin-left:2px}
+.ap-sum .kv b{color:#fff;font-weight:800}
+.ap-warn{margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(245,165,36,.12);border:1px solid rgba(245,165,36,.4);font-size:12.5px;font-weight:700;color:#F5C451;line-height:1.5}
+/* ---------- 실전 현금 줄 ---------- */
+.rs-cash{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line2)}
+.rs-ck{flex:1;min-width:0;font-size:12px;font-weight:700;color:var(--muted)}
+.rs-ck small{display:block;font-size:11px;font-weight:600;color:var(--dim);margin-top:1px}
+.rs-cash b{font-size:15px;font-weight:800;color:#fff;white-space:nowrap}
+.rs-cash .btn.xs{flex:0 0 auto;height:44px;padding:0 12px;border-radius:12px}
+/* ---------- 손절 ← 평단 → 목표 가격 게이지 ---------- */
+.pgauge{margin-top:12px;padding:12px 12px 10px;border-radius:14px;background:var(--card2)}
+.pg-row{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.pg-row b{font-weight:800;font-size:12px}
+.pg-row .pg-c{color:#E3E7ED}
+.pg-l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pg-c{flex:0 0 auto;text-align:center}
+.pg-r{flex:1;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis}
+.pg-track{position:relative;height:8px;border-radius:4px;background:#3A3A46;margin:14px 0 10px}
+.pg-fill{position:absolute;left:0;top:0;height:100%;border-radius:4px;background:linear-gradient(90deg,#3182F6,#9AA6B8 55%,#F04452);transition:width .2s ease}
+.pg-avg{position:absolute;top:-4px;width:2px;height:16px;border-radius:1px;background:rgba(255,255,255,.65);transform:translateX(-1px)}
+.pg-dot{position:absolute;top:50%;width:16px;height:16px;border-radius:8px;background:#fff;border:3px solid #17171C;transform:translate(-50%,-50%);transition:left .2s ease}
+.pgauge.stop .pg-dot{background:#3182F6}
+.pgauge.target .pg-dot{background:#F04452}
+.pgauge.below .pg-dot{background:#F5C451}
+.pgauge.above .pg-dot,.pgauge.mid .pg-dot{background:#fff}
+.pg-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.pg-now b{color:#fff;font-weight:800}
+.pg-tip{overflow:hidden;text-overflow:ellipsis}
+.pgauge.stop .pg-tip,.pgauge.target .pg-tip{color:#FFD48A}
+/* ---------- 퀵 입력 버튼 (+10만/+100만/25%/50%/전액) ---------- */
+.qrow{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+.qbt{flex:1 1 0;min-width:48px;height:44px;padding:0 6px;border-radius:12px;background:var(--card2);border:1px solid var(--line2);font-size:13px;font-weight:800;color:#E3E7ED;white-space:nowrap;transition:transform .12s ease,background-color .16s ease}
+.qbt:active{transform:scale(.96);background:#3A3A46}
+.qrow.sellq{align-items:center}
+.qrow.sellq .qbt{color:#8FC0FF;border-color:rgba(49,130,246,.35);background:rgba(49,130,246,.10)}
+.qrow-k{flex:0 0 auto;font-size:12px;font-weight:800;color:var(--muted);padding:0 2px}
+.qrow + .trade-sum{margin-top:8px}
+.bc-addchips{margin-top:6px}
+.bc-addchips .bc-chip.add{color:#8FC0FF;background:rgba(49,130,246,.10)}
+.bc-addchips .bc-chip.add:active{transform:scale(.96)}
+.input.num{text-align:right;font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+/* ---------- 빈 화면 안내 + 원탭 액션 ---------- */
+.empty-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.emptycard .empty{padding:26px 16px 24px}
+/* ---------- 토스트 되돌리기 ---------- */
+.toast.has-act{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;pointer-events:auto;text-align:left;border-radius:14px}
+.toast-t{font-weight:700}
+.toast-act{flex:0 0 auto;height:44px;padding:0 14px;border-radius:12px;background:#17171C;color:#8FC0FF;font-size:13.5px;font-weight:800;white-space:nowrap}
+.toast-act:active{opacity:.8}
+/* ---------- 탭 전환 페이드 (150~220ms) ---------- */
+@keyframes pageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.page.on{animation:pageIn .18s ease-out}
+::selection{background:rgba(49,130,246,.35)}
+@media (prefers-reduced-motion:reduce){.page.on{animation:none}}
+
+/* ---------- v8.4.0 1차 폴리싱: 360px 실측에서 잡은 잘림 0 보정 ---------- */
+/* 오늘 할 일 배너: 긴 문구는 자연스럽게 2줄로 (말줄임 잘림 0) */
+.rebal-pill{height:auto;min-height:56px;padding:10px 14px}
+.rebal-pill .rp-t{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.42;font-size:13px;display:block}
+/* 신호 필터 필 4개가 360px에서 한 줄에 다 보이도록 */
+.sigfilters{gap:5px}
+.sigf{padding:0 11px;font-size:12.5px;gap:3px}
+.sigf b{font-size:11px}
+/* 홈 2줄 리스트: 별(44px) 자리 확보 + 둘째 줄 글자 크기 미세 조정 (잘림 0) */
+.sroww .srow{padding:13px 2px 13px 20px}
+.sfav{margin-right:0}
+.srow-l2{padding-left:66px;gap:6px}
+.stag2{font-size:12.5px}
+.sr-pts{font-size:12.5px;gap:4px}
+/* DIFF 주문서: 체크박스 자리 확보 후 이름·설명·금액이 다 보이게 */
+.dchk{margin-left:-14px}
+.drow-b{gap:8px}
+.diff-card .symb{flex:0 0 30px;width:30px;height:30px;font-size:11px}
+.diff-card .symb.w3{font-size:8.5px}
+.drow-l1{gap:6px}
+.drow-nm{font-size:13.5px}
+.drow-q{font-size:13.5px}
+.drow-l2{font-size:11.5px;gap:6px}
+.drow-a{font-size:11.5px}
+
+/* ---------- v8.4.0 2차 폴리싱 (1차 캡처에서 찾아 고친 곳) ---------- */
+/* ② 오늘 할 일: '월말 리밸런싱 D-4'는 한 덩어리로, 나머지 문구가 둘째 줄로 자연스럽게 */
+.rebal-pill .rp-m{white-space:nowrap}
+/* ③ 홈 리스트: 둘째 줄 잘림 0 + 긴 ETF 이름은 두 줄로 (말줄임 잘림 0) */
+.srow-l2{padding-left:60px;gap:5px}
+.stag2{font-size:12px}
+.sr-pts{font-size:12px;gap:3px}
+.srow .sname{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;font-size:15.5px}
+/* ④ DIFF 주문서 설명줄 5px 잘림 해소 */
+.dchk{margin-left:-16px}
+.drow-l2{font-size:11px;gap:5px}
+.drow-a{font-size:11px}
+/* ⑥ 가격 게이지: 손절·평단·목표 라벨은 가운데 정렬 범례(평단 눈금 막대와 겹침 0) */
+.pg-c{text-align:center}
+/* ② 오늘 할 일: '· 금액 다시 맞춰보기'는 한 덩어리로 둘째 줄에 */
+.rebal-pill .rp-a{display:inline-block;white-space:nowrap;color:#8FC0FF;font-weight:800}
+/* ⑧ 숫자 입력 placeholder 좌측 정렬 */
+.input.num::placeholder{text-align:left;font-weight:600}
