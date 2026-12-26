@@ -1024,3 +1024,107 @@ main{padding:8px 20px calc(96px + var(--safe-b))}
 .appbar .iconbtn{flex:0 0 44px}
 .livechip{position:relative}
 .livechip:after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+
+/* =====================================================================
+   v8.3.0 — DIFF 리밸런싱 주문서 · 자산 비중 스택 바 · 12년 실측 곡선
+            설정 시트(알림 스위치·백업/복원) · 당겨서 새로고침
+   ===================================================================== */
+/* ---------- ① 내 투자(실전) 상단 요약: 총 평가금 · 총 손익 + 컬러 스택 비중 바 ---------- */
+.rs-card{padding:18px}
+.rs-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.rs-col{min-width:0}
+.rs-right{text-align:right}
+.rs-k{font-size:12px;font-weight:700;color:var(--dim)}
+.rs-v{font-size:24px;font-weight:800;letter-spacing:-.03em;color:#fff;line-height:1.2;margin-top:2px;white-space:nowrap}
+.rs-pv{font-size:15px;font-weight:800;letter-spacing:-.02em;line-height:1.25;margin-top:2px;white-space:nowrap}
+.rs-pp{font-size:12.5px;font-weight:800;line-height:1.25}
+.stackbar{display:flex;width:100%;height:12px;border-radius:6px;overflow:hidden;background:var(--card2);margin-top:14px}
+.stackbar .sb-seg{display:block;height:100%;min-width:2px;border-right:1px solid #202027}
+.stackbar .sb-seg:last-child{border-right:0}
+.sb-seg.t-coral{background:#FF8A93}.sb-seg.t-blue{background:#7FB4FF}.sb-seg.t-teal{background:#4FD1C5}.sb-seg.t-purple{background:#B8A1FF}
+.sb-seg.t-amber{background:#F5C451}.sb-seg.t-sky{background:#6FC2FF}.sb-seg.t-green{background:#5ED6A0}.sb-seg.t-magenta{background:#F39BFF}
+.sb-seg.t-gold{background:#FFD166}.sb-seg.t-lime{background:#A8E063}.sb-seg.t-cyan{background:#5BD6F0}.sb-seg.t-orange{background:#FFA45C}
+.sb-seg.t-steel{background:#9FB6D4}.sb-seg.t-indigo{background:#96A2FF}
+.sb-leg{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:10px}
+.sbl{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.sb-dot{display:inline-block;width:7px;height:7px;border-radius:4px}
+.sb-dot.t-coral{background:#FF8A93}.sb-dot.t-blue{background:#7FB4FF}.sb-dot.t-teal{background:#4FD1C5}.sb-dot.t-purple{background:#B8A1FF}
+.sb-dot.t-amber{background:#F5C451}.sb-dot.t-sky{background:#6FC2FF}.sb-dot.t-green{background:#5ED6A0}.sb-dot.t-magenta{background:#F39BFF}
+.sb-dot.t-gold{background:#FFD166}.sb-dot.t-lime{background:#A8E063}.sb-dot.t-cyan{background:#5BD6F0}.sb-dot.t-orange{background:#FFA45C}
+.sb-dot.t-steel{background:#9FB6D4}.sb-dot.t-indigo{background:#96A2FF}
+.sbl b{color:#E3E7ED;font-weight:800}
+/* ---------- ② 원클릭 리밸런싱 매매 주문서 (DIFF) ---------- */
+.diff-card{padding:18px}
+.diff-empty{font-size:16px;font-weight:800;color:#E3E7ED;letter-spacing:-.02em}
+.diff-sum{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 2px}
+.dsum{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:13px;background:var(--card2);font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
+.dsum.sell{color:#8FC0FF;background:rgba(49,130,246,.16)}
+.dsum.buy{color:#FF8A93;background:rgba(240,68,82,.16)}
+.drow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 0;min-height:60px;border-top:1px solid var(--line)}
+.drow-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.drow-l1{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.drow-nm{flex:1;min-width:0;font-size:14.5px;font-weight:800;letter-spacing:-.02em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drow-q{flex:0 0 auto;font-size:14.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.drow.buy .drow-q{color:var(--up)}
+.drow.sell .drow-q{color:var(--down)}
+.drow.keep .drow-q{color:var(--muted)}
+.drow-l2{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.drow-s{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.drow-a{flex:0 0 auto;color:var(--dim);font-weight:700}
+.drow.buy .drow-a{color:#FF8A93}
+.drow.sell .drow-a{color:#8FC0FF}
+.diff-foot{margin-top:4px;padding-top:10px;border-top:1px solid var(--line2)}
+.diff-foot .kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:12.5px;color:var(--muted)}
+.diff-foot .kv b{color:#fff;font-weight:800}
+.diff-card .bc-copy{flex:0 0 96px}
+.dlink{display:flex;align-items:center;justify-content:center;width:100%;height:44px;margin-top:8px;border-radius:12px;background:transparent;font-size:13px;font-weight:700;color:var(--muted)}
+.bc-difflink{display:flex;align-items:center;justify-content:center;width:100%;height:44px;margin-top:2px;font-size:13px;font-weight:700;color:#8FC0FF}
+/* ---------- ③ 보유 카드: 현재 → 목표 비중 한 줄 게이지 ---------- */
+.wtrack{margin-top:10px}
+.wt-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.wt-c b{color:#fff;font-weight:800}
+.wt-arr{font-style:normal;color:var(--dim);margin:0 2px}
+.wt-d{flex:0 0 auto;font-weight:800}
+.wbar{position:relative;height:8px;border-radius:4px;background:var(--card2);margin-top:6px}
+.wbar .cur{position:absolute;left:0;top:0;height:100%;border-radius:4px;background:#5E6A7C}
+.wbar .tgt{position:absolute;top:-3px;width:2px;height:14px;border-radius:1px;background:#fff;transform:translateX(-1px)}
+.wtrack.miss .wbar .cur{background:#4A5361}
+/* ---------- ④ 12년 실측 수익 곡선 + 연도별 막대 ---------- */
+.cv-card{padding:18px}
+.cv-lg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 8px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.cv-lg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.cv-lg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px}
+.cv-lg b{color:#fff;font-weight:800}
+.cv-read{min-height:46px;background:var(--card2);border-radius:12px;padding:8px 12px;margin-bottom:8px}
+.cv-r1{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:var(--muted)}
+.cv-d{font-weight:700;color:var(--muted)}
+.cv-main{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:800;color:#fff;white-space:nowrap}
+.cv-r2{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;font-weight:700;color:var(--muted);margin-top:2px}
+.cv-r2 b{color:#fff;font-weight:800}
+.cv-r2 span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.cv-read i{display:inline-block;width:7px;height:7px;border-radius:4px;margin-right:4px}
+.cv-line{position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.cv-line svg{display:block;width:100%;height:auto}
+.cv-cur{pointer-events:none}
+.cv-bh{font-size:12.5px;font-weight:800;color:#E3E7ED;margin:12px 0 4px}
+.cv-bh small{font-size:11.5px;font-weight:600;color:var(--dim);margin-left:6px}
+.cv-bars svg{display:block;width:100%;height:auto}
+/* ---------- ⑤ 설정 시트: 알림 스위치 · 백업/복원 ---------- */
+.swrow{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 0;border-top:1px solid var(--line);text-align:left}
+.swrow:first-of-type{border-top:0}
+.sw-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sw-t{font-size:14.5px;font-weight:800;color:#fff;letter-spacing:-.02em}
+.sw-s{font-size:12px;font-weight:600;color:var(--dim)}
+.sw{flex:0 0 48px;width:48px;height:28px;border-radius:14px;background:var(--card2);position:relative;transition:background .15s}
+.sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#8B95A1;transition:transform .15s,background .15s}
+.sw.on{background:rgba(43,214,123,.35)}
+.sw.on i{transform:translateX(20px);background:#2BD67B}
+.sheet .head .x{width:44px;height:44px;border-radius:22px}
+.bx-input{height:auto;min-height:64px;padding:10px 12px;font-size:12px;font-weight:600;line-height:1.5;resize:vertical}
+.vr-row{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding-top:12px;border-top:1px solid var(--line2);font-size:12.5px;font-weight:700;color:var(--muted)}
+.vr-row b{color:#fff;font-weight:800}
+/* ---------- ⑥ 당겨서 새로고침 ---------- */
+.ptr{position:fixed;top:10px;left:50%;z-index:20;width:36px;height:36px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;transform:translate(-50%,-70px);opacity:0;pointer-events:none;transition:opacity .12s}
+.ptr.on{opacity:1}
+.ptr-ring{display:block;width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.18);border-top-color:#7FD8A8}
+.ptr.spin .ptr-ring{animation:spin .8s linear infinite}

@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   종목 타점 대시보드 PRO — v8.2.0 page script (Blend-B/A/C + 투자금 계산기 + 13612W + 차트 크로스헤어)
+   종목 타점 대시보드 PRO — v8.3.0 page script (DIFF 주문서 + 비중 스택 바 + 12년 곡선 + 네이티브 알림 + 당겨서 새로고침)
    3 tabs: 홈(오늘 살 것 1초 판단) / 내 투자(실전 | 가상) / 전략(3줄 카드)
    + 종목 상세는 탭이 아니라 뒤로가기 화면(pg-detail) — 종목을 탭하면 즉시 열린다.
    Data: api/load · api/quote · api/backtest · api/market · api/feargreed · api/search
@@ -26,7 +26,7 @@ const DEFAULT_WATCH = ['069500.KS', '005930.KS', '000660.KS', '229200.KS', '0002
 const DEFAULT_WATCH_NAMES = { '069500.KS': 'KODEX 200', '005930.KS': '삼성전자', '000660.KS': 'SK하이닉스', '229200.KS': 'KODEX 코스닥150', '000270.KS': '기아' };
 /* v7.2.0 국내 전용: Offline-First(0.00초 즉시 오픈) 유지 + 국내 종목은 네이버 금융 한국 서버 직결, 해외만 Yahoo 폴백.
    실시간 갱신은 100% 백그라운드로 돌리고 상단 우측 상태 칩만 갱신한다 (스켈레톤 없음). */
-const APP_VERSION = '8.2.0';
+const APP_VERSION = '8.3.0';
 const CACHE_PREFIX = 'stp_q_v72:';
 const CACHE_IDX_KEY = 'stp_q_v72_idx';
 const CACHE_MAX_SYMS = 5;
@@ -93,6 +93,23 @@ const BLENDS = {
     rows: [['459580.KS',55.0],['148070.KS',30.0],['133690.KS',15.0]] },
   C: { id: 'C', tab: '초방어 · Blend-C', name: 'Blend-C', sub: '초방어 방치형', cagr: 12.97, mdd: -21.92, trades: 0.22, sharpe: 1.06, calmar: 0.59, median: 15.95, y1524: 13.98, isa: 12.23, gen: 11.76, stress50: 12.48,
     rows: [['459580.KS',50.0],['161510.KS',12.5],['411060.KS',12.5],['148070.KS',12.5],['133690.KS',12.5]] },
+};
+
+/* v8.3.0 — 12년 실측 곡선 번들 (research/isa-etf-king/results.json · 2015-05-29~2026-12-24 · 원화 · 국내 상장 ETF · 왕복 0.10% 비용 차감)
+   값 = 시작(2015-05-29) 100 기준 누적 지수 ×10 정수 · 월별 마지막 거래일 · 연도별 수익률은 %% 1자리 */
+const CURVE12 = {
+  asof: '2026-12-24', n: 140, m0: 24184,
+  years: [2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026],
+  yA: '-0.3,20.4,1.5,21.0,38.0,25.4,-18.4,14.8,30.8,32.5,12.0',
+  yB: '2.3,21.2,2.8,24.3,37.7,27.6,-21.5,21.9,36.1,33.4,9.9',
+  yC: '5.0,11.5,1.3,20.5,23.0,27.5,-11.0,20.4,35.6,21.6,-1.9',
+  yS: '14.4,7.7,-1.4,37.5,9.4,41.1,-15.4,29.9,43.6,14.3,0.0',
+  yK: '10.2,27.1,-17.3,14.4,35.5,3.0,-24.1,24.6,-9.4,94.2,35.0',
+  cB: '1001,978,1047,1002,1004,1005,1013,1027,960,1013,977,974,1018,964,978,982,986,984,1005,1051,1049,1066,1071,1104,1145,1145,1165,1172,1191,1235,1246,1273,1387,1362,1306,1315,1339,1389,1414,1483,1483,1358,1343,1309,1326,1350,1399,1501,1431,1458,1528,1556,1541,1546,1583,1627,1649,1585,1572,1677,1794,1851,2007,2150,2034,1930,2079,2241,2272,2257,2304,2412,2408,2483,2568,2699,2618,2701,2816,2860,2564,2577,2691,2552,2478,2379,2481,2481,2462,2448,2328,2246,2270,2286,2369,2434,2506,2582,2607,2664,2544,2517,2585,2737,2787,2857,3008,3012,3112,3288,3210,3194,3228,3457,3536,3726,3746,3691,3667,3623,3685,3906,4142,4156,4479,4839,4881,4969,5504,5691,5204,5840,6728,6800,5956,5955,6008,5537,5416,5462',
+  cA: '1001,981,1053,1008,1008,1011,1023,1037,971,1024,976,976,1017,960,961,965,968,960,984,1033,1026,1039,1043,1073,1111,1114,1127,1134,1155,1201,1217,1244,1360,1332,1283,1289,1307,1358,1383,1449,1447,1324,1305,1262,1263,1279,1326,1421,1359,1377,1443,1479,1464,1463,1490,1527,1536,1489,1494,1582,1693,1748,1893,2014,1907,1795,1944,2107,2132,2125,2167,2251,2244,2301,2373,2495,2430,2495,2603,2643,2388,2388,2480,2371,2314,2229,2309,2317,2316,2294,2186,2156,2164,2137,2196,2245,2288,2360,2394,2434,2315,2292,2340,2475,2491,2544,2676,2675,2757,2897,2828,2816,2850,3033,3091,3236,3249,3216,3210,3148,3167,3371,3560,3568,3840,4167,4196,4289,4799,5002,4533,5071,5894,6011,5248,5233,5294,4882,4775,4804',
+  cC: '1002,982,1034,1003,986,1041,1039,1055,1011,1054,1042,1049,1094,1051,1067,1060,1065,1058,1067,1108,1098,1112,1116,1150,1180,1178,1203,1216,1225,1241,1222,1235,1300,1298,1239,1259,1291,1329,1346,1394,1398,1327,1318,1252,1271,1276,1318,1391,1339,1372,1424,1429,1436,1426,1474,1509,1570,1489,1413,1556,1629,1651,1763,1879,1791,1720,1791,1855,1887,1875,1914,2007,2015,2099,2166,2257,2205,2254,2328,2365,2225,2225,2358,2287,2213,2116,2237,2239,2176,2195,2143,2106,2164,2179,2224,2251,2266,2311,2311,2373,2326,2292,2423,2535,2643,2719,2836,2844,2932,3091,3050,3038,3053,3243,3335,3437,3462,3397,3309,3296,3376,3480,3669,3710,3944,4124,4175,4179,4368,4373,4215,4601,4956,4895,4502,4531,4526,4284,4052,4099',
+  cS: '998,980,1053,1001,963,1021,1038,1046,984,1045,1019,1020,1093,1038,1061,1063,1036,1068,1130,1197,1172,1185,1168,1193,1201,1230,1234,1229,1282,1289,1269,1289,1357,1331,1260,1283,1322,1375,1416,1467,1471,1386,1393,1271,1358,1425,1464,1566,1525,1556,1640,1632,1648,1643,1723,1748,1814,1681,1501,1636,1760,1719,1816,1959,1846,1726,1872,1913,1971,2024,2114,2198,2206,2286,2383,2487,2460,2529,2593,2699,2490,2451,2657,2553,2450,2337,2530,2552,2485,2637,2487,2284,2360,2516,2520,2644,2658,2779,2778,2859,2771,2687,2823,2967,3148,3249,3447,3400,3491,3651,3639,3619,3624,3865,4062,4261,4291,4164,3960,3830,3961,4076,4341,4402,4560,4777,4910,4869,4867,4845,4802,5172,5595,5662,5261,5179,5119,5028,4805,4867',
+  cK: '1005,971,938,894,912,968,945,940,908,924,963,961,955,959,988,1006,1009,1004,999,1035,1071,1076,1122,1149,1223,1252,1261,1235,1271,1339,1306,1316,1353,1272,1283,1315,1266,1223,1216,1222,1229,1080,1112,1088,1188,1179,1153,1186,1097,1157,1112,1079,1144,1156,1158,1245,1209,1139,1009,1099,1140,1195,1277,1311,1326,1288,1482,1687,1759,1784,1804,1837,1857,1907,1848,1826,1748,1692,1631,1738,1583,1598,1619,1573,1570,1367,1434,1427,1252,1336,1430,1319,1437,1425,1460,1477,1538,1538,1561,1521,1489,1393,1543,1643,1541,1633,1729,1690,1661,1777,1765,1681,1607,1583,1516,1489,1559,1574,1578,1602,1706,1968,2082,2047,2257,2762,2644,2893,3676,4476,3587,4772,6440,6620,5209,5151,5243,4352,3915,3906',
 };
 
 /* ---------------- glossary (쉬운 말 + 비유 + 예시) ---------------- */
@@ -721,6 +738,8 @@ const S = {
   paperSym: DEFAULT_SYM, paperSearch: { q: '', res: [], busy: false, seq: 0, timer: null },
   /* v8.2.0: Blend-B/A/C · 투자금 계산기 · 13612W 실시간 · 차트 크로스헤어 */
   blend: 'B', blendAmt: 10000000, blendLive: {}, blendBusy: {}, blendAt: {}, chartGeom: null, chartDrag: false,
+  /* v8.3.0: 설정 시트 · 네이티브 알림 · 12년 곡선 툴팁 · 당겨서 새로고침 */
+  notify: { rebal: false, target: false }, cvGeom: null, cvDrag: false, cvIdx: -1, sheetKind: '', pullBusy: false,
   chart: { period: '3M', ma: true, bb: true, kc: false, ref: false, zoom: 1, pan: 0 },
   loading: false, error: '', updatedAt: 0,
   search: { q: '', res: [], busy: false, seq: 0, timer: null },
@@ -798,6 +817,7 @@ function loadPrefs() {
   try { const p = JSON.parse(lget('paper_v1') || 'null'); S.paper = normalizePaper(p); } catch (e) { S.paper = normalizePaper(null); }
   try { const h = JSON.parse(lget('real_holdings') || '[]'); S.real = Array.isArray(h) ? h : []; } catch (e) { S.real = []; }
   try { const bl = JSON.parse(lget('blendV82') || 'null'); if (bl) { if (BLENDS[bl.b]) S.blend = bl.b; if (isNum(bl.amt) && Number(bl.amt) > 0) S.blendAmt = Math.floor(Number(bl.amt)); } } catch (e) { }
+  notifyLoad();
 }
 function savePaper() { lset('paper_v1', JSON.stringify(S.paper)); }
 function saveReal() { lset('real_holdings', JSON.stringify(S.real)); lset('real_holdings_updated', new Date().toISOString()); }
@@ -1051,8 +1071,9 @@ function ensureVerifyData() {
     if (!S.fg || !Object.keys(S.fg.markets || {}).length) loadFearLazy(false);
   }
 }
-function refreshAll() {
-  if (!S.booted) return;
+function refreshAll(opts) {
+  if (!S.booted) return Promise.resolve(false);
+  opts = opts || {};
   const seq = ++S.liveSeq;
   const sym = S.sym;
   S.loading = true; S.loadingSince = Date.now(); renderAppbar();
@@ -1073,18 +1094,20 @@ function refreshAll() {
   const pF = apiGet('api/feargreed?fresh=1').then(r => { if (r.ok && r.json && r.json.feargreed) { S.fg = r.json.feargreed; S.fgAt = Date.now(); saveFgCache(); } });
   const pX = loadMacroLive(true);
   const pS = loadSignalsLive(true);
-  Promise.all([pQ, pM, pF, pX, pS]).then(() => {
+  return Promise.all([pQ, pM, pF, pX, pS]).then(() => {
     S.loading = false; S.updatedAt = Date.now();
     dropBtCache(sym);
     markDirty(); render();
     ensureVerifyData();
-    if (S.tab === 'strategy') blendEnsureScores(true);
+    if (S.tab === 'strategy' || opts.blend) blendEnsureScores(true);
     ensureHoldingQuotes(true);
+    return true;
   }).catch(e => {
     S.loading = false;
     S.liveState = 'error'; S.liveErr = String((e && e.message) || e || 'refresh_failed');
     toast('갱신 실패 · ' + friendlyError(S.liveErr));
     renderAppbar(); render();
+    return false;
   });
 }
 function ensureQuote(sym) {
@@ -1170,10 +1193,11 @@ function scheduleIdleData(delay) {
    ===================================================================== */
 function openSheet(inner) {
   const bg = $('#sheetBg'), sh = $('#sheet');
+  S.sheetKind = '';
   sh.innerHTML = '<div class="grab"></div>' + inner;
   bg.classList.add('on'); bg.setAttribute('aria-hidden', 'false');
 }
-function closeSheet() { const bg = $('#sheetBg'); if (bg) { bg.classList.remove('on'); bg.setAttribute('aria-hidden', 'true'); } S.form = null; }
+function closeSheet() { const bg = $('#sheetBg'); if (bg) { bg.classList.remove('on'); bg.setAttribute('aria-hidden', 'true'); } S.form = null; S.sheetKind = ''; }
 function glossSheet(key) {
   const g = GLOSS[key]; if (!g) return;
   openSheet(`<div class="head"><div class="t">${esc(g.t)}</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
@@ -1782,7 +1806,10 @@ function evalHolding(h, q) {
 function renderReal() {
   const host = $('#investBody'); if (!host) return;
   const list = S.real || [];
+  const sm = realSummaryModel();
   let html = '';
+  if (sm.has) html += realSummaryHtml();
+  html += diffCardHtml();
   html += `<div class="card tight"><div class="sub">실제로 가진 종목을 넣으면 지금 팔지·더 살지 알려드려요.</div>
     <button type="button" class="btn primary block" style="margin-top:12px" data-act="holdAdd">＋ 종목 추가하기</button></div>`;
 
@@ -1804,6 +1831,7 @@ function renderReal() {
         <div class="badge ${e.sig.key}"><i></i>${esc(e.sig.badge)}</div>
         <div class="msg">${esc(e.sig.msg)}</div>
         ${e.sig.sub ? `<div class="submsg">${esc(e.sig.sub)}</div>` : ''}
+        ${holdGaugeHtml(h, e, sm.total)}
         ${e.posPct != null ? `<div class="distbar"><div class="bar ${e.posPct >= 85 ? 'up' : e.posPct <= 15 ? 'down' : ''}"><i style="width:${e.posPct.toFixed(0)}%"></i></div><div class="distrow"><span>손절 ${money(e.stop, cur)}</span><span>${e.posPct.toFixed(0)}%</span><span>익절 ${money(e.target, cur)}</span></div></div>` : ''}
         <div class="grid2" style="margin-top:12px">
           <div class="stat"><div class="k">현재가</div><div class="v num">${money(e.price, cur)}</div><div class="s">20일 변동폭 ${e.atr == null ? '—' : fx(e.atr, cur === 'KRW' ? 0 : 2)}</div></div>
@@ -2487,6 +2515,7 @@ function blendCalcInnerHtml() {
       <button type="button" class="btn primary bc-add" data-act="blendAddReal">내 투자에 담기</button>
       <button type="button" class="btn bc-copy" data-act="blendCopy">복사</button>
     </div>
+    <button type="button" class="bc-difflink" data-act="diffView">보유 종목과 비교한 리밸런싱 주문서 보기 ›</button>
   </div>`;
 }
 /* ---------- 📊 13612W 모멘텀 (번들 0.00초 → 실시간 자동 갱신) ---------- */
@@ -2593,6 +2622,7 @@ function renderStrategy() {
   let html = '';
   html += blendSegHtml();
   html += `<div id="blendSummary">${blendSummaryHtml()}</div>`;
+  html += `<div id="blendCurve">${curveCardHtml()}</div>`;
   html += `<div id="blendCalc">${blendCalcInnerHtml()}</div>`;
   html += `<div id="blendScores">${blendScoresHtml()}</div>`;
   html += `<div id="blendDetails">${blendDetailsInnerHtml()}</div>`;
@@ -2612,6 +2642,8 @@ function blendSelect(v) {
       btns[i].setAttribute('aria-selected', on ? 'true' : 'false');
     }
     const sum = $('#blendSummary'); if (sum) sum.innerHTML = blendSummaryHtml();
+    S.cvDrag = false;
+    const cv = $('#blendCurve'); if (cv) cv.innerHTML = curveCardHtml();
     const calc = $('#blendCalc'); if (calc) calc.innerHTML = blendCalcInnerHtml();
     const sc = $('#blendScores'); if (sc) sc.innerHTML = blendScoresHtml();
     const dt = $('#blendDetails'); if (dt) dt.innerHTML = blendDetailsInnerHtml();
@@ -2664,10 +2696,7 @@ function blendCopy() {
   const txt = '[' + b.name + '] ' + nf(blendAmtSafe(), 0) + '원 배분 (12/24 종가)\n' +
     rows.map(function (r) { return r.m.nm + '(' + r.m.code + ') ' + wonMan(r.alloc) + ' · ' + r.qty + '주'; }).join('\n') +
     '\n총 매수 ' + nf(sm.cost, 0) + '원 · 잔여 ' + nf(sm.cash, 0) + '원';
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast('배분표를 복사했어요'); }, function () { toast(txt); });
-    else toast(txt);
-  } catch (e) { toast(txt); }
+  copyText(txt, '배분표를 복사했어요');
 }
 /* ---------- 13612W 실시간 갱신 (네이버 금융 직결 · 실패하면 번들 유지) ---------- */
 function blendEnsureScores(force) {
@@ -2697,6 +2726,545 @@ function updateBlendLiveDom() {
   const body = $('#blendCalcBody');
   if (body && document.activeElement !== $('#blendAmt')) body.innerHTML = blendRowsHtml();
 }
+/* =====================================================================
+   v8.3.0 — ① 원클릭 리밸런싱 매매 주문서(DIFF) · ② 자산 비중 스택 바
+            ③ 12년 실측 수익 곡선 + 연도별 막대 · ④ 설정(알림 · 백업/복원) · ⑤ 당겨서 새로고침
+   ===================================================================== */
+function copyText(txt, okMsg) {
+  const s = String(txt == null ? '' : txt);
+  try {
+    if (window.NativeBridge && window.NativeBridge.copyToClipboard) { window.NativeBridge.copyToClipboard(s); toast(okMsg || '복사했어요'); return true; }
+  } catch (e) { }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(s).then(function () { toast(okMsg || '복사했어요'); }, function () { toast('복사가 막혔어요 · 길게 눌러 복사해 주세요'); });
+      return true;
+    }
+  } catch (e) { }
+  try {
+    if (document.createElement && document.body && document.body.appendChild) {
+      const ta = document.createElement('textarea');
+      ta.value = s; ta.setAttribute('readonly', 'readonly');
+      ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = (document.execCommand && document.execCommand('copy'));
+      document.body.removeChild(ta);
+      if (ok) { toast(okMsg || '복사했어요'); return true; }
+    }
+  } catch (e) { }
+  toast('복사가 막혔어요 · 길게 눌러 복사해 주세요');
+  return false;
+}
+
+/* ---------- 공통: 종목 현재가 (실시간 시세 → Blend 번들 12/24 종가) ---------- */
+function holdPxOf(sym) {
+  const q = S.quotes && S.quotes[sym];
+  if (q && q.quote && isNum(q.quote.price) && Number(q.quote.price) > 0) return Number(q.quote.price);
+  const bm = BLEND_ETFS[sym];
+  if (bm && isNum(bm.px) && Number(bm.px) > 0) return Number(bm.px);
+  return 0;
+}
+
+/* =====================================================================
+   ① 원클릭 리밸런싱 매매 주문서 (DIFF 계산기)
+   목표 = 선택한 Blend(BI) 목표 비중 × 투자금(S.blendAmt) · 현재 = 실전 보유 수량 × 현재가
+   차이 → +N주 매수(빨강) / −N주 매도(파랑) / 유지(회색) · 매도 먼저 → 매수 다음 정렬
+   ===================================================================== */
+function rebalDiffModel() {
+  const b = blendOf(), amt = blendAmtSafe();
+  const holdings = (S.real || []).filter(function (h) { return h && h.sym; });
+  const bySym = {};
+  holdings.forEach(function (h) {
+    const qty = Number(h.qty) || 0, avg = Number(h.avg) || 0;
+    const px = holdPxOf(h.sym) || avg;
+    const p = bySym[h.sym] || (bySym[h.sym] = { sym: h.sym, name: h.name || catalogName(h.sym), qty: 0, px: px });
+    p.qty += qty; if (!p.px) p.px = px;
+    if (!p.name) p.name = h.name || catalogName(h.sym);
+  });
+  const has = holdings.length > 0;
+  const rows = [], seen = {};
+  (b.rows || []).forEach(function (r) {
+    const sym = r[0], w = Number(r[1]), m = BLEND_ETFS[sym] || {};
+    const h = bySym[sym] || null;
+    const px = (h && h.px) || holdPxOf(sym) || Number(m.px) || 0;
+    const curQty = h ? h.qty : 0;
+    const tgtAmt = amt * w / 100;
+    const tgtQty = px > 0 ? Math.floor(tgtAmt / px + 1e-9) : 0;
+    const delta = tgtQty - curQty;
+    rows.push({ sym: sym, name: m.nm || (h && h.name) || catalogName(sym), w: w, px: px, curQty: curQty, curAmt: curQty * px,
+      tgtAmt: tgtAmt, tgtQty: tgtQty, delta: delta, deltaAmt: delta * px, inBlend: true });
+    seen[sym] = 1;
+  });
+  Object.keys(bySym).forEach(function (sym) {
+    if (seen[sym]) return;
+    const h = bySym[sym], px = h.px || 0;
+    rows.push({ sym: sym, name: h.name, w: 0, px: px, curQty: h.qty, curAmt: h.qty * px, tgtAmt: 0, tgtQty: 0,
+      delta: -h.qty, deltaAmt: -h.qty * px, inBlend: false });
+  });
+  let curTotal = 0;
+  rows.forEach(function (r) { curTotal += r.curAmt; });
+  rows.forEach(function (r) { r.curPct = curTotal > 0 ? (r.curAmt / curTotal * 100) : 0; });
+  const sells = [], buys = [], holds = [];
+  rows.forEach(function (r) { if (r.delta < 0) sells.push(r); else if (r.delta > 0) buys.push(r); else holds.push(r); });
+  sells.sort(function (a, c) { return a.deltaAmt - c.deltaAmt; });
+  buys.sort(function (a, c) { return c.deltaAmt - a.deltaAmt; });
+  let sellAmt = 0, buyAmt = 0;
+  sells.forEach(function (r) { sellAmt += -r.deltaAmt; });
+  buys.forEach(function (r) { buyAmt += r.deltaAmt; });
+  return { has: has, blend: b, amt: amt, rows: rows, sells: sells, buys: buys, holds: holds,
+    sellAmt: sellAmt, buyAmt: buyAmt, net: buyAmt - sellAmt, curTotal: curTotal,
+    nSell: sells.length, nBuy: buys.length, nHold: holds.length };
+}
+function diffRowHtml(r) {
+  const isSell = r.delta < 0, isBuy = r.delta > 0;
+  const cls = isSell ? 'sell' : (isBuy ? 'buy' : 'keep');
+  const qtxt = isSell ? ('−' + nf(-r.delta, 0) + '주 매도') : (isBuy ? ('+' + nf(r.delta, 0) + '주 매수') : '유지');
+  const atxt = isSell ? ('−' + nf(-r.deltaAmt, 0) + '원') : (isBuy ? ('+' + nf(r.deltaAmt, 0) + '원') : '');
+  const sub = r.inBlend ? ('목표 ' + wPctTxt(r.w) + ' · 지금 ' + fx(r.curPct, 1) + '%') : 'Blend 외 종목 · 전량 매도';
+  return `<button type="button" class="drow ${cls}" data-act="openDetail" data-sym="${esc(r.sym)}" aria-label="${esc(r.name)} 주문 상세 보기">
+    ${symBadgeHtml(r.sym, r.name)}
+    <span class="drow-main">
+      <span class="drow-l1"><span class="drow-nm">${esc(r.name)}</span><span class="drow-q num">${esc(qtxt)}</span></span>
+      <span class="drow-l2"><span class="drow-s">${esc(sub)}</span><span class="drow-a num">${esc(atxt)}</span></span>
+    </span>
+  </button>`;
+}
+function diffCardHtml() {
+  const d = rebalDiffModel(), b = d.blend;
+  const head = `<div class="sec-title"><span>🧾 리밸런싱 주문서</span><span class="sp"></span><span class="src nw">${esc(b.name)} · 목표 ${nf(d.amt, 0)}원</span></div>`;
+  if (!d.has) {
+    return `<div class="card diff-card" id="diffCard">${head}
+      <div class="diff-empty">지금은 신규 매수 기준이에요</div>
+      <div class="sub" style="margin:6px 0 2px">보유 종목을 등록하면 ${esc(b.name)} 목표 비중과 비교해 오늘 사고팔 주문서를 만들어 드려요.</div>
+      <button type="button" class="dlink" data-act="diffGo">${esc(b.tab)} 계산기에서 금액 맞추기 ›</button>
+    </div>`;
+  }
+  let foot = '';
+  if (d.net > 0) foot = `<div class="kv"><span>매수 − 매도 <small>현금에서 보태요</small></span><b class="num">${nf(d.net, 0)}원</b></div>`;
+  else if (d.net < 0) foot = `<div class="kv"><span>매수 − 매도 <small>남는 현금</small></span><b class="num">−${nf(-d.net, 0)}원</b></div>`;
+  else foot = `<div class="kv"><span>매수 = 매도</span><b class="num">0원 · 딱 맞아요</b></div>`;
+  const list = d.sells.concat(d.buys, d.holds);
+  return `<div class="card diff-card" id="diffCard">${head}
+    <div class="diff-sum"><span class="dsum sell">매도 ${d.nSell}건</span><span class="dsum buy">매수 ${d.nBuy}건</span><span class="dsum">유지 ${d.nHold}건</span></div>
+    ${list.map(diffRowHtml).join('')}
+    <div class="diff-foot">
+      <div class="kv"><span>매도 합계</span><b class="num">${d.sellAmt > 0 ? '−' + nf(d.sellAmt, 0) + '원' : '0원'}</b></div>
+      <div class="kv"><span>매수 합계</span><b class="num">${d.buyAmt > 0 ? '+' + nf(d.buyAmt, 0) + '원' : '0원'}</b></div>
+      ${foot}
+    </div>
+    <div class="bc-acts">
+      <button type="button" class="btn primary bc-add" data-act="diffCopy">주문서 복사</button>
+      <button type="button" class="btn bc-copy" data-act="diffGo">금액 변경</button>
+    </div>
+  </div>`;
+}
+function diffCopyText() {
+  const d = rebalDiffModel(), b = d.blend;
+  const code = function (s) { return String(s).replace(/\.(KS|KQ)$/i, ''); };
+  const L = ['[' + b.name + ' 리밸런싱 주문서 · ' + ymdOf(nowDate()) + ' · 목표 ' + nf(d.amt, 0) + '원]'];
+  if (d.sells.length) { L.push('■ 매도 (' + d.sells.length + '건)'); d.sells.forEach(function (r) { L.push('· ' + r.name + '(' + code(r.sym) + ') ' + nf(-r.delta, 0) + '주 · −' + nf(-r.deltaAmt, 0) + '원 ← 지금 ' + nf(r.curQty, 0) + '주' + (r.inBlend ? '' : ' (Blend 외)')); }); }
+  if (d.buys.length) { L.push('■ 매수 (' + d.buys.length + '건)'); d.buys.forEach(function (r) { L.push('· ' + r.name + '(' + code(r.sym) + ') ' + nf(r.delta, 0) + '주 · +' + nf(r.deltaAmt, 0) + '원 ← 지금 ' + nf(r.curQty, 0) + '주'); }); }
+  if (d.holds.length) { L.push('■ 유지 (' + d.holds.length + '건)'); d.holds.forEach(function (r) { L.push('· ' + r.name + '(' + code(r.sym) + ') ' + nf(r.curQty, 0) + '주'); }); }
+  L.push('합계 · 매도 −' + nf(d.sellAmt, 0) + '원 / 매수 +' + nf(d.buyAmt, 0) + '원');
+  return L.join('\n');
+}
+function diffCopy() { return copyText(diffCopyText(), '주문서를 복사했어요'); }
+function diffGo() {
+  goTab('strategy');
+  try { const el = $('#blendCalcCard'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); } catch (e) { }
+}
+function diffViewGo() {
+  S.invSeg = 'real'; goTab('invest');
+  try { const el = $('#diffCard'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); } catch (e) { }
+}
+
+/* =====================================================================
+   ② 내 투자(실전) 자산 비중 가로 스택 바 + 목표 vs 현재 게이지
+   ===================================================================== */
+function realSummaryModel() {
+  const list = (S.real || []).filter(function (h) { return h && h.sym; });
+  const map = {}; let total = 0, cost = 0;
+  list.forEach(function (h) {
+    const qty = Number(h.qty) || 0, avg = Number(h.avg) || 0;
+    const px = holdPxOf(h.sym) || avg;
+    const ev = px * qty; total += ev; cost += avg * qty;
+    const it = map[h.sym] || (map[h.sym] = { sym: h.sym, name: h.name || catalogName(h.sym), ev: 0, qty: 0 });
+    it.ev += ev; it.qty += qty;
+  });
+  const items = Object.keys(map).map(function (k) { const it = map[k]; it.pct = total > 0 ? (it.ev / total * 100) : 0; return it; })
+    .sort(function (a, b) { return b.ev - a.ev; });
+  const pnl = total - cost, pnlPct = cost > 0 ? ((total / cost - 1) * 100) : 0;
+  return { has: list.length > 0, total: total, cost: cost, pnl: pnl, pnlPct: pnlPct, items: items };
+}
+function stackBarHtml(sm) {
+  return `<div class="stackbar" role="img" aria-label="자산 비중 막대">${sm.items.map(function (it) {
+    const b = symBadge(it.sym, it.name);
+    return `<i class="sb-seg t-${b.tone}" style="width:${it.pct.toFixed(2)}%"></i>`;
+  }).join('')}</div>`;
+}
+function stackLegendHtml(sm) {
+  return `<div class="sb-leg">${sm.items.map(function (it) {
+    const b = symBadge(it.sym, it.name); const m = BLEND_ETFS[it.sym];
+    const nm = (m && m.short) ? m.short : (it.name.length > 7 ? it.name.slice(0, 7) + '…' : it.name);
+    return `<span class="sbl"><i class="sb-dot t-${b.tone}"></i>${esc(nm)} <b class="num">${fx(it.pct, 1)}%</b></span>`;
+  }).join('')}</div>`;
+}
+function realSummaryHtml() {
+  const sm = realSummaryModel(); if (!sm.has) return '';
+  const cl = dirCls(sm.pnl);
+  return `<div class="card rs-card" id="realSummary">
+    <div class="rs-top">
+      <div class="rs-col"><div class="rs-k">총 평가금</div><div class="rs-v num">${nf(sm.total, 0)}원</div></div>
+      <div class="rs-col rs-right"><div class="rs-k">총 손익</div><div class="rs-pv num ${cl}">${sm.pnl === 0 ? '0원' : (arrow(sm.pnl) + ' ' + signed(sm.pnl, 0) + '원')}</div><div class="rs-pp num ${cl}">${pctS(sm.pnlPct, 2)}</div></div>
+    </div>
+    ${stackBarHtml(sm)}
+    ${stackLegendHtml(sm)}
+  </div>`;
+}
+function holdGaugeHtml(h, e, total) {
+  const curPct = total > 0 ? (e.evalV / total * 100) : 0;
+  const bp = blendWeightOf(h.sym);
+  const curW = clamp(curPct, 0, 100).toFixed(1);
+  if (!bp) {
+    return `<div class="wtrack miss"><div class="wt-row"><span class="wt-c">현재 <b class="num">${fx(curPct, 1)}%</b></span><span class="wt-d flat">${esc(blendOf().name)}에는 없는 종목</span></div><div class="wbar"><i class="cur" style="width:${curW}%"></i></div></div>`;
+  }
+  const tgt = bp.w, delta = tgt - curPct;
+  const tiny = Math.abs(delta) < 0.05;
+  const dcls = tiny ? 'flat' : (delta > 0 ? 'up' : 'down');
+  const dtxt = tiny ? '딱 맞아요' : ((delta > 0 ? '+' : '−') + Math.abs(delta).toFixed(1) + '%p ' + (delta > 0 ? '부족' : '초과'));
+  return `<div class="wtrack"><div class="wt-row"><span class="wt-c">현재 <b class="num">${fx(curPct, 1)}%</b><i class="wt-arr">→</i>목표 <b class="num">${wPctTxt(tgt)}</b></span><span class="wt-d num ${dcls}">${esc(dtxt)}</span></div>
+    <div class="wbar"><i class="cur" style="width:${curW}%"></i><i class="tgt" style="left:${clamp(tgt, 0, 100).toFixed(1)}%"></i></div></div>`;
+}
+
+/* =====================================================================
+   ③ 12년 실측 수익 곡선 & 연도별 막대 (SVG · 터치/호버 툴팁)
+   번들 CURVE12 = research/isa-etf-king/results.json (2015-05-29~2026-12-24 · 원화 · 비용 차감)
+   ===================================================================== */
+const CV_COL = { B: '#7FD8A8', A: '#8FC0FF', C: '#F5C451', S: '#FF9B6B', K: '#8B95A1' };
+const CV_W = 320, CV_H = 150, CV_PL = 4, CV_PR = 4, CV_PT = 12, CV_PB = 20;
+let __cvCache = null;
+function curveData() {
+  if (__cvCache) return __cvCache;
+  const par = function (s) { return String(s || '').split(',').map(Number); };
+  const c = { n: CURVE12.n, years: CURVE12.years,
+    yr: { B: par(CURVE12.yB), A: par(CURVE12.yA), C: par(CURVE12.yC), S: par(CURVE12.yS), K: par(CURVE12.yK) },
+    eq: { B: par(CURVE12.cB), A: par(CURVE12.cA), C: par(CURVE12.cC), S: par(CURVE12.cS), K: par(CURVE12.cK) } };
+  ['B', 'A', 'C', 'S', 'K'].forEach(function (k) { c.eq[k] = c.eq[k].map(function (v) { return v / 10; }); });
+  __cvCache = c; return c;
+}
+function curveLabelOf(idx) {
+  const m = CURVE12.m0 + idx, y = Math.floor(m / 12), mo = m % 12 + 1;
+  return y + '.' + (mo < 10 ? '0' + mo : mo);
+}
+function curveSvgHtml(blendId) {
+  const c = curveData(), n = c.n;
+  const keys = [blendId, 'S', 'K'];
+  let lo = Infinity, hi = -Infinity;
+  keys.forEach(function (k) { c.eq[k].forEach(function (v) { if (v < lo) lo = v; if (v > hi) hi = v; }); });
+  const yMin = Math.floor(lo / 50) * 50, yMax = Math.ceil(hi / 50) * 50;
+  const pw = CV_W - CV_PL - CV_PR, ph = CV_H - CV_PT - CV_PB;
+  const X = function (i) { return CV_PL + (i / (n - 1)) * pw; };
+  const Y = function (v) { return CV_PT + (1 - (v - yMin) / (yMax - yMin)) * ph; };
+  let grid = '';
+  for (let g = 0; g <= 2; g++) {
+    const y = Y(yMin + (yMax - yMin) * g / 2).toFixed(1);
+    grid += `<line x1="${CV_PL}" y1="${y}" x2="${CV_W - CV_PR}" y2="${y}" stroke="rgba(255,255,255,.07)" stroke-width="1"/>`;
+  }
+  let ticks = '';
+  for (let i = 0; i < n; i++) {
+    const m = CURVE12.m0 + i;
+    if ((m % 12) === 0) {
+      const y = Math.floor(m / 12), x = X(i).toFixed(1);
+      ticks += `<line x1="${x}" y1="${CV_H - CV_PB}" x2="${x}" y2="${CV_H - CV_PB + 3}" stroke="rgba(255,255,255,.2)" stroke-width="1"/><text x="${x}" y="${CV_H - CV_PB + 13}" font-size="8.5" fill="#8B95A1" text-anchor="middle">${String(y).slice(2)}</text>`;
+    }
+  }
+  let lines = '';
+  [['S', 1.2], ['K', 1.2], [blendId, 2.2]].forEach(function (it) {
+    const k = it[0];
+    const pts = c.eq[k].map(function (v, i) { return X(i).toFixed(1) + ',' + Y(v).toFixed(1); }).join(' ');
+    lines += `<polyline fill="none" stroke="${CV_COL[k]}" stroke-width="${it[1]}" stroke-linejoin="round" stroke-linecap="round" points="${pts}"/>`;
+  });
+  const cur = `<line id="cvCur" x1="${CV_PL}" y1="${CV_PT}" x2="${CV_PL}" y2="${CV_H - CV_PB}" stroke="rgba(255,255,255,.55)" stroke-width="1" style="display:none"/>`
+    + `<g id="cvDots" style="display:none">`
+    + `<circle id="cvD0" r="3.4" fill="${CV_COL[blendId]}" stroke="#202027" stroke-width="1.4"/>`
+    + `<circle id="cvD1" r="3" fill="${CV_COL.S}" stroke="#202027" stroke-width="1.4"/>`
+    + `<circle id="cvD2" r="3" fill="${CV_COL.K}" stroke="#202027" stroke-width="1.4"/></g>`;
+  const html = `<svg viewBox="0 0 ${CV_W} ${CV_H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="12년 누적 수익 곡선 — ${esc(BLENDS[blendId].name)} vs S&P500 vs KODEX 200">${grid}<line x1="${CV_PL}" y1="${CV_H - CV_PB}" x2="${CV_W - CV_PR}" y2="${CV_H - CV_PB}" stroke="rgba(255,255,255,.16)" stroke-width="1"/>${lines}${ticks}${cur}</svg>`;
+  return { html: html, geom: { W: CV_W, H: CV_H, n: n, pl: CV_PL, pr: CV_PR, pt: CV_PT, pb: CV_PB, pw: pw, ph: ph, yMin: yMin, yMax: yMax } };
+}
+function curveBarsSvgHtml(blendId) {
+  const c = curveData(), ys = c.years, v = c.yr[blendId];
+  const W = 320, H = 112, L = 2, R = 2, T = 12, B = 24;
+  const pw = W - L - R, ph = H - T - B;
+  let hi = 0, lo = 0;
+  v.forEach(function (x) { if (x > hi) hi = x; if (x < lo) lo = x; });
+  const span = Math.max(1, hi - lo);
+  const Z = function (val) { return T + (hi - val) / span * ph; };
+  const y0 = Z(0);
+  const colW = pw / ys.length, barW = Math.min(18, colW * 0.58);
+  let out = `<line x1="${L}" y1="${y0.toFixed(1)}" x2="${W - R}" y2="${y0.toFixed(1)}" stroke="rgba(255,255,255,.16)" stroke-width="1"/>`;
+  ys.forEach(function (yr, i) {
+    const val = v[i], cx = L + colW * (i + 0.5);
+    const yv = Z(val), top = Math.min(yv, y0), hgt = Math.max(1.5, Math.abs(yv - y0));
+    const col = val >= 0 ? '#F04452' : '#3182F6';
+    out += `<rect x="${(cx - barW / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${barW.toFixed(1)}" height="${hgt.toFixed(1)}" rx="2.5" fill="${col}" opacity="0.92"/>`;
+    const ty = val >= 0 ? (top - 2.6) : (top + hgt + 8.6);
+    const sign = val > 0 ? '+' : (val < 0 ? '−' : '');
+    out += `<text x="${cx.toFixed(1)}" y="${ty.toFixed(1)}" font-size="8.2" font-weight="700" fill="${val >= 0 ? '#FF8A93' : '#8FC0FF'}" text-anchor="middle">${sign}${Math.abs(val).toFixed(1)}</text>`;
+    out += `<text x="${cx.toFixed(1)}" y="${H - 5}" font-size="8.4" fill="#8B95A1" text-anchor="middle">${String(yr).slice(2)}</text>`;
+  });
+  return out;
+}
+function curveReadHtml(idx) {
+  const id = BLENDS[S.blend] ? S.blend : 'B';
+  const c = curveData(); idx = clamp(idx == null ? c.n - 1 : idx, 0, c.n - 1);
+  const fmt = function (k) { return fx(c.eq[k][idx], 1); };
+  const dot = function (k) { return `<i style="background:${CV_COL[k]}"></i>`; };
+  return `<div class="cv-r1"><span class="cv-d num">${esc(curveLabelOf(idx))}${idx === c.n - 1 ? ' · 2026-12-24 종가' : ''}</span><span class="cv-main num">${dot(id)}${esc(BLENDS[id].name)} <b>${fmt(id)}</b></span></div>
+    <div class="cv-r2 num"><span>${dot('S')}S&amp;P500 <b>${fmt('S')}</b></span><span>${dot('K')}KODEX 200 <b>${fmt('K')}</b></span></div>`;
+}
+function curveCardHtml() {
+  const id = BLENDS[S.blend] ? S.blend : 'B';
+  const b = BLENDS[id], c = curveData();
+  const endV = function (k) { return c.eq[k][c.n - 1]; };
+  const mult = function (k) { return (endV(k) / 100).toFixed(2) + '배'; };
+  const svg = curveSvgHtml(id); S.cvGeom = svg.geom;
+  let best = 0, worst = 0;
+  c.yr[id].forEach(function (v, i) { if (v > c.yr[id][best]) best = i; if (v < c.yr[id][worst]) worst = i; });
+  return `<div class="card cv-card" id="curveCard">
+    <div class="sec-title"><span>📈 12년 실측 수익 곡선</span><span class="sp"></span><span class="src nw">2015.5~2026.12 · 비용 차감</span></div>
+    <div class="cv-lg">
+      <span><i style="background:${CV_COL[id]}"></i>${esc(b.name)} <b class="num">${esc(mult(id))}</b></span>
+      <span><i style="background:${CV_COL.S}"></i>S&amp;P500(360750) <b class="num">${esc(mult('S'))}</b></span>
+      <span><i style="background:${CV_COL.K}"></i>KODEX 200 <b class="num">${esc(mult('K'))}</b></span>
+    </div>
+    <div class="cv-read" id="cvRead">${curveReadHtml(c.n - 1)}</div>
+    <div class="cv-line" id="cvLine" aria-label="12년 수익 곡선 · 누르거나 끌면 그 달의 값이 위에 표시돼요">${svg.html}</div>
+    <div class="cv-bh">연도별 수익률 <small>${esc(b.name)} · 최고 ${c.years[best]} ${pctS(c.yr[id][best], 1)} · 최저 ${c.years[worst]} ${pctS(c.yr[id][worst], 1)}</small></div>
+    <div class="cv-bars"><svg viewBox="0 0 320 112" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(b.name)} 연도별 수익률">${curveBarsSvgHtml(id)}</svg></div>
+    <div class="note" style="margin-top:8px">2015.5 시작을 100으로 둔 누적 지수 — 지금 ${esc(b.name)} ${fx(endV(id), 1)} · 1,000만 원이면 ${nf(Math.round(endV(id) * 10), 0)}만 원. 원화 · 국내 상장 ETF · 왕복 0.10% 비용 차감 · 세전.</div>
+  </div>`;
+}
+function curveShowAt(clientX) {
+  const g = S.cvGeom, id = BLENDS[S.blend] ? S.blend : 'B'; if (!g) return;
+  const line = $('#cvLine'); const svg = (line && line.querySelector) ? line.querySelector('svg') : null;
+  if (!line || !svg || !svg.getBoundingClientRect) return;
+  const sr = svg.getBoundingClientRect(); if (!sr || !(sr.width > 0)) return;
+  const vx = clamp((clientX - sr.left) / sr.width * g.W, g.pl, g.W - g.pr);
+  const i = clamp(Math.round((vx - g.pl) / g.pw * (g.n - 1)), 0, g.n - 1);
+  const c = curveData();
+  const X = g.pl + (i / (g.n - 1)) * g.pw;
+  const Y = function (v) { return g.pt + (1 - (v - g.yMin) / (g.yMax - g.yMin)) * g.ph; };
+  const cur = document.getElementById ? document.getElementById('cvCur') : null;
+  if (cur) { cur.setAttribute('x1', X.toFixed(1)); cur.setAttribute('x2', X.toFixed(1)); cur.setAttribute('y1', String(g.pt)); cur.setAttribute('y2', String(g.pt + g.ph)); cur.style.display = ''; }
+  const dots = document.getElementById ? document.getElementById('cvDots') : null; if (dots) dots.style.display = '';
+  [id, 'S', 'K'].forEach(function (k, n) {
+    const d = document.getElementById ? document.getElementById('cvD' + n) : null;
+    if (d) { d.setAttribute('cx', X.toFixed(1)); d.setAttribute('cy', Y(c.eq[k][i]).toFixed(1)); d.setAttribute('fill', CV_COL[k]); }
+  });
+  const read = $('#cvRead'); if (read) read.innerHTML = curveReadHtml(i);
+  S.cvIdx = i;
+}
+function curveShowLatest() {
+  const cur = document.getElementById ? document.getElementById('cvCur') : null; if (cur) cur.style.display = 'none';
+  const dots = document.getElementById ? document.getElementById('cvDots') : null; if (dots) dots.style.display = 'none';
+  const read = $('#cvRead'); if (read) { const c = curveData(); read.innerHTML = curveReadHtml(c.n - 1); }
+  S.cvDrag = false; S.cvIdx = -1;
+}
+
+/* =====================================================================
+   ④ 설정 — 안드로이드 네이티브 알림(AlarmManager) + 데이터 백업/복원
+   ===================================================================== */
+function notifySupported() { return !!(window.NativeBridge && window.NativeBridge.scheduleNotification); }
+function notifySave() { try { lset('notify_v83', JSON.stringify(S.notify)); } catch (e) { } }
+function notifyLoad() { try { const n = JSON.parse(lget('notify_v83') || 'null'); if (n && typeof n === 'object') { S.notify.rebal = !!n.rebal; S.notify.target = !!n.target; } } catch (e) { } }
+function rebalDayDate() {
+  const now = nowDate();
+  const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let y = t.getFullYear(), m = t.getMonth() + 1;
+  let ltd = lastTradingDayOfMonth(y, m);
+  if (t > ltd) { m += 1; if (m > 12) { m = 1; y += 1; } ltd = lastTradingDayOfMonth(y, m); }
+  return ltd;
+}
+function rebalEpochAt(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 15, 20, 0, 0).getTime(); }
+function nextRebalEpoch() {
+  let d = rebalDayDate();
+  if (rebalEpochAt(d) <= nowDate().getTime()) {
+    let y = d.getFullYear(), m = d.getMonth() + 2; if (m > 12) { m -= 12; y += 1; }
+    d = lastTradingDayOfMonth(y, m);
+  }
+  return rebalEpochAt(d);
+}
+function nextWeekdayEpochs(count, hour, minute) {
+  const out = [], now = nowDate();
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let guard = 0;
+  while (out.length < count && guard < 40) {
+    const wd = d.getDay(), key = ymdOf(d);
+    const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour == null ? 15 : hour, minute == null ? 30 : minute, 0, 0).getTime();
+    if (wd !== 0 && wd !== 6 && !KRX_HOLIDAYS[key] && at > now.getTime()) out.push(at);
+    d.setDate(d.getDate() + 1); guard++;
+  }
+  return out;
+}
+function notifyTargetBody() {
+  const list = (S.real || []).filter(function (h) { return h && h.sym; });
+  if (!list.length) return '보유 종목이 없어요 · 오늘 살 종목을 확인해 보세요';
+  const h = list[0], q = S.quotes && S.quotes[h.sym];
+  let extra = '';
+  if (q) { try { const e = evalHolding(h, q); if (e.ok) { if (e.target != null) extra += ' · 목표 ' + money(e.target, e.cur); if (e.stop != null) extra += ' · 손절 ' + money(e.stop, e.cur); } } catch (x) { } }
+  return (list.length > 1 ? ((h.name || catalogName(h.sym)) + ' 외 ' + (list.length - 1) + '종목') : (h.name || catalogName(h.sym))) + extra + ' — 목표가·손절가를 확인해 보세요';
+}
+function notifyPlan() {
+  const plan = [];
+  if (!S.notify.rebal && !S.notify.target) return plan;
+  if (S.notify.rebal) plan.push({ title: '📅 월말 리밸런싱 날이에요', body: blendOf().name + ' 비중을 오늘 종가에 다시 맞춰요 · 앱에서 주문서를 확인하세요', at: nextRebalEpoch() });
+  if (S.notify.target) nextWeekdayEpochs(5, 15, 30).forEach(function (at) { plan.push({ title: '📈 보유 목표가·손절가 점검', body: notifyTargetBody(), at: at }); });
+  return plan;
+}
+function notifyApply() {
+  if (!notifySupported()) return false;
+  try {
+    const nb = window.NativeBridge;
+    if (nb.clearScheduled) nb.clearScheduled();
+    const plan = notifyPlan();
+    if (!S.notify.rebal && !S.notify.target) { nb.setNotifyEnabled(false); return true; }
+    nb.setNotifyEnabled(true);
+    plan.forEach(function (p) { nb.scheduleNotification(p.title, p.body, p.at); });
+    return true;
+  } catch (e) { return false; }
+}
+function notifyToggle(k) {
+  if (k !== 'rebal' && k !== 'target') return;
+  if (!notifySupported()) { toast('알림은 설치한 APK 앱에서 켜져요'); return; }
+  S.notify[k] = !S.notify[k]; notifySave();
+  try { if ((S.notify.rebal || S.notify.target) && window.NativeBridge.requestNotificationPermission) window.NativeBridge.requestNotificationPermission(); } catch (e) { }
+  notifyApply();
+  toast(S.notify[k] ? ('알림을 켰어요 · ' + (k === 'rebal' ? '매월 마지막 거래일 15:20' : '평일 15:30')) : '알림을 껐어요');
+  if (S.sheetKind === 'settings') { const had = ($('#backupIn') || {}).value || ''; settingsSheet(had); }
+}
+function notifyTest() {
+  if (!notifySupported() || !window.NativeBridge.notifyNow) { toast('테스트 알림은 설치한 APK 앱에서 보낼 수 있어요'); return; }
+  try {
+    if (window.NativeBridge.requestNotificationPermission) window.NativeBridge.requestNotificationPermission();
+    window.NativeBridge.notifyNow('📈 종목 타점 대시보드 PRO', '알림 테스트예요 · 목표가·손절가 알림이 이렇게 도착해요');
+    toast('테스트 알림을 보냈어요');
+  } catch (e) { toast('테스트 알림을 보내지 못했어요'); }
+}
+function backupState() {
+  return { app: '종목 타점 대시보드 PRO', v: APP_VERSION, at: nowDate().toISOString(),
+    real: S.real || [], paper: S.paper || null, blend: { b: S.blend, amt: blendAmtSafe() },
+    notify: { rebal: !!S.notify.rebal, target: !!S.notify.target }, watch: S.watch || [], chart: S.chart || null };
+}
+function backupJson() { return JSON.stringify(backupState()); }
+function backupCopy() {
+  const txt = backupJson();
+  return copyText(txt, '내 데이터 JSON을 복사했어요 (' + nf(txt.length, 0) + '자)');
+}
+function backupPaste() {
+  const put = function (t) {
+    const el = $('#backupIn'); if (!el) return;
+    el.value = String(t == null ? '' : t);
+    toast(String(t || '').trim() ? '붙여넣었어요 · 복원하기를 누르세요' : '클립보드가 비어 있어요');
+  };
+  try { if (window.NativeBridge && window.NativeBridge.readClipboard) { const t = window.NativeBridge.readClipboard(); if (t) { put(t); return; } } } catch (e) { }
+  try { if (navigator.clipboard && navigator.clipboard.readText) { navigator.clipboard.readText().then(put, function () { toast('클립보드를 읽지 못했어요 · 길게 눌러 붙여넣어 주세요'); }); return; } } catch (e) { }
+  toast('길게 눌러 붙여넣어 주세요');
+}
+function normalizeRealList(list) {
+  return (Array.isArray(list) ? list : []).filter(function (h) { return h && h.sym && isNum(h.avg) && isNum(h.qty) && Number(h.qty) > 0; }).map(function (h) {
+    return { id: h.id || ('h' + Date.now().toString(36) + Math.floor(Math.random() * 1000)), sym: String(h.sym), name: h.name || catalogName(h.sym),
+      avg: Number(h.avg), qty: Number(h.qty), buyDate: h.buyDate || '', stage: parseInt(h.stage || 1, 10) || 1,
+      preset: PRESETS[h.preset] ? h.preset : 'v6r', targetPct: h.targetPct, stopPct: h.stopPct, updatedAt: h.updatedAt || new Date().toISOString() };
+  });
+}
+function restoreBackup(text) {
+  let o = null;
+  try { o = JSON.parse(String(text == null ? '' : text).trim()); } catch (e) { return { ok: false, msg: 'JSON을 읽지 못했어요' }; }
+  if (!o || typeof o !== 'object' || (!Array.isArray(o.real) && !o.paper && !o.blend)) return { ok: false, msg: '백업 JSON이 아니에요' };
+  if (Array.isArray(o.real)) { S.real = normalizeRealList(o.real); saveReal(); S.liveTried = {}; }
+  if (o.paper) { S.paper = normalizePaper(o.paper); savePaper(); }
+  if (o.blend && typeof o.blend === 'object') { if (BLENDS[o.blend.b]) S.blend = o.blend.b; if (isNum(o.blend.amt) && Number(o.blend.amt) >= 0) S.blendAmt = Math.floor(Number(o.blend.amt)); blendSave(); }
+  if (o.notify && typeof o.notify === 'object') { S.notify.rebal = !!o.notify.rebal; S.notify.target = !!o.notify.target; notifySave(); }
+  if (Array.isArray(o.watch) && o.watch.length) { S.watch = o.watch.slice(0, 12); lset('watchV7', JSON.stringify(S.watch)); }
+  if (o.chart && typeof o.chart === 'object') { S.chart = Object.assign(S.chart, o.chart); saveChart(); }
+  markDirty();
+  if (S.booted) { try { render(); } catch (e) { } }
+  if (typeof ensureHoldingQuotes === 'function') ensureHoldingQuotes(true);
+  return { ok: true, msg: '백업을 복원했어요 · 보유 ' + ((S.real || []).length) + '종목' };
+}
+function restoreApply() {
+  const el = $('#backupIn'); const r = restoreBackup(el ? el.value : '');
+  toast(r.msg);
+  if (r.ok) closeSheet();
+  return r.ok;
+}
+function settingsHtml(keepText) {
+  const r = rebalInfo(); const sup = notifySupported();
+  const sw = function (k, title, sub) {
+    const on = !!S.notify[k];
+    return `<button type="button" class="swrow" data-act="notifyToggle" data-v="${k}" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${esc(title)} ${on ? '켜짐' : '꺼짐'}">
+      <span class="sw-txt"><span class="sw-t">${esc(title)}</span><span class="sw-s">${esc(sub)}</span></span>
+      <span class="sw${on ? ' on' : ''}" aria-hidden="true"><i></i></span>
+    </button>`;
+  };
+  return `<div class="head"><div class="t">설정</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
+    <div class="sec-title" style="margin-top:6px"><span>🔔 알림</span><span class="sp"></span><span class="src nw">${sup ? '이 기기에서 울려요' : 'APK 앱 전용'}</span></div>
+    ${sw('rebal', '월말 리밸런싱 알림', '매월 마지막 거래일 15:20 · 이번 달 ' + r.md + ' (' + r.dow + ')')}
+    ${sw('target', '실전 목표가·손절가 알림', '평일 15:30 · 보유 종목 목표·손절선 점검')}
+    <button type="button" class="btn sm block" style="margin-top:4px" data-act="notifyTest">테스트 알림 1회 보내기</button>
+    <div class="note" style="margin-top:8px">${sup ? '알림은 이 기기에만 울려요. Android 13 이상은 처음 켤 때 알림 권한을 허용해 주세요.' : '알림 스위치는 설치한 APK 앱에서 켜져요. 여기서는 설정만 기억해 둬요.'}</div>
+    <div class="sec-title" style="margin-top:20px"><span>💾 내 데이터 백업 · 복원</span></div>
+    <div class="sub">보유 · 가상투자 · Blend 설정을 JSON으로 복사해 두고, 다른 기기에서 붙여넣어 되살릴 수 있어요.</div>
+    <div class="row" style="margin:10px 0 8px">
+      <button type="button" class="btn sm" style="flex:1" data-act="backupCopy">내 데이터 JSON 백업(복사)</button>
+      <button type="button" class="btn sm" style="flex:0 0 88px" data-act="backupPaste">붙여넣기</button>
+    </div>
+    <div class="field"><label for="backupIn">복원할 JSON 붙여넣기</label><textarea class="input bx-input" id="backupIn" rows="2" spellcheck="false" placeholder='{"app":"종목 타점 대시보드 PRO","v":"8.3.0", ...}'>${esc(keepText || '')}</textarea></div>
+    <button type="button" class="btn sm block" data-act="restoreApply">이 JSON으로 복원하기</button>
+    <div class="note" style="margin-top:8px">복원하면 지금 기기의 보유 · 가상투자 · 설정이 덮어써져요. 백업 항목: 실전 보유 · 가상투자 · Blend 선택·금액 · 알림 설정 · 관심종목.</div>
+    <div class="vr-row"><span>종목 타점 대시보드 PRO</span><b class="num">v8.3.0</b></div>`;
+}
+function settingsSheet(keepText) { S.sheetKind = 'settings'; openSheet(settingsHtml(keepText || '')); }
+
+/* =====================================================================
+   ⑤ 당겨서 새로고침 (홈 · 내 투자 · 전략 맨 위에서 아래로)
+   ===================================================================== */
+const PTR = { y0: null, d: 0, trigger: 56 };
+function ptrMainEl() { try { return (document.querySelector ? document.querySelector('main') : null); } catch (e) { return null; } }
+function ptrShow(d) {
+  const el = $('#ptr'); if (!el) return;
+  el.classList.add('on'); el.classList.remove('spin');
+  const ring = el.querySelector ? el.querySelector('.ptr-ring') : null;
+  if (ring && ring.style) ring.style.transform = 'rotate(' + Math.round(d * 3.4) + 'deg)';
+  if (el.style) el.style.transform = 'translate(-50%,' + Math.round(24 + d * 0.62) + 'px)';
+  const mn = ptrMainEl();
+  if (mn && mn.style) { mn.style.transition = 'none'; mn.style.transform = 'translateY(' + Math.round(d) + 'px)'; }
+}
+function ptrReset() {
+  const el = $('#ptr');
+  if (el) {
+    el.classList.remove('on'); el.classList.remove('spin');
+    if (el.style) el.style.transform = 'translate(-50%,-70px)';
+    const ring = el.querySelector ? el.querySelector('.ptr-ring') : null; if (ring && ring.style) ring.style.transform = '';
+  }
+  const mn = ptrMainEl();
+  if (mn && mn.style) { mn.style.transition = 'transform .18s'; mn.style.transform = ''; }
+  PTR.d = 0;
+}
+function pullRefresh() {
+  if (S.pullBusy) return Promise.resolve(false);
+  S.pullBusy = true;
+  return Promise.resolve(refreshAll({ blend: true })).then(function () { S.pullBusy = false; return true; }, function () { S.pullBusy = false; return false; });
+}
+function ptrTrigger() {
+  const el = $('#ptr');
+  ptrShow(64);
+  if (el) el.classList.add('spin');
+  return pullRefresh().then(function () { ptrReset(); toast('새로고침 완료'); return true; }, function () { ptrReset(); toast('새로고침 실패'); return false; });
+}
+
 function verifyBacktestHtml() {
   const A = analyze(), q = A.q, bt = S.bt && q && S.bt.symbol === q.symbol ? S.bt : null;
   const bench = bt ? (bt.benchmark || null) : null;
@@ -2906,6 +3474,15 @@ function wire() {
     if (act === 'blendAmtChip') { setBlendAmt(Number(t.dataset.v) || 0); return; }
     if (act === 'blendAddReal') { blendAddReal(); return; }
     if (act === 'blendCopy') { blendCopy(); return; }
+    if (act === 'openSettings') { settingsSheet(); return; }
+    if (act === 'notifyToggle') { notifyToggle(t.dataset.v); return; }
+    if (act === 'notifyTest') { notifyTest(); return; }
+    if (act === 'backupCopy') { backupCopy(); return; }
+    if (act === 'backupPaste') { backupPaste(); return; }
+    if (act === 'restoreApply') { restoreApply(); return; }
+    if (act === 'diffCopy') { diffCopy(); return; }
+    if (act === 'diffGo') { diffGo(); return; }
+    if (act === 'diffView') { diffViewGo(); return; }
     if (act === 'liveChip') { liveChipTap(); return; }
     if (act === 'macroSheet') { macroSheet(); return; }
     if (act === 'mktToggle') { mktToggleGo(); return; }
@@ -2969,10 +3546,7 @@ function wire() {
     if (act === 'holdSave') { saveHoldForm(); return; }
     if (act === 'copyHoldings') {
       const txt = S.real.map(h => `${h.name || h.sym}(${h.sym}) 평단 ${h.avg} · ${h.qty}주 · ${h.stage}차 · ${(PRESETS[h.preset] || PRESETS.v6r).name}`).join('\n') || '보유 종목 없음';
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => toast('보유 목록을 복사했어요'), () => toast(txt));
-        else toast(txt);
-      } catch (e) { toast(txt); }
+      copyText(txt, '보유 목록을 복사했어요');
       return;
     }
     if (act === 'paperFee') { S.paper.feeOn = !S.paper.feeOn; savePaper(); render(); return; }
@@ -3016,6 +3590,44 @@ function wire() {
     document.addEventListener('touchend', function () { if (S.chartDrag) chartShowLatest(); }, { passive: true });
     document.addEventListener('touchcancel', function () { if (S.chartDrag) chartShowLatest(); }, { passive: true });
   }
+  /* v8.3.0: 12년 곡선 터치/호버 툴팁 + 당겨서 새로고침 */
+  const cvHit = function (e) { const tg = e.target; return (tg && tg.closest) ? tg.closest('#cvLine') : null; };
+  if (window.PointerEvent) {
+    document.addEventListener('pointerdown', function (e) { if (cvHit(e)) { S.cvDrag = true; curveShowAt(e.clientX); } }, { passive: true });
+    document.addEventListener('pointermove', function (e) {
+      if (S.tab !== 'strategy') return;
+      if (!S.cvDrag) { if (e.pointerType !== 'mouse') return; if (!cvHit(e)) { if (S.cvIdx >= 0) curveShowLatest(); return; } }
+      curveShowAt(e.clientX);
+    }, { passive: true });
+    document.addEventListener('pointerup', function () { if (S.cvDrag) curveShowLatest(); }, { passive: true });
+    document.addEventListener('pointercancel', function () { if (S.cvDrag) curveShowLatest(); }, { passive: true });
+  } else {
+    document.addEventListener('touchstart', function (e) { if (!cvHit(e) || !e.touches || !e.touches.length) return; S.cvDrag = true; curveShowAt(e.touches[0].clientX); }, { passive: true });
+    document.addEventListener('touchmove', function (e) { if (!S.cvDrag || !e.touches || !e.touches.length) return; curveShowAt(e.touches[0].clientX); }, { passive: true });
+    document.addEventListener('touchend', function () { if (S.cvDrag) curveShowLatest(); }, { passive: true });
+    document.addEventListener('touchcancel', function () { if (S.cvDrag) curveShowLatest(); }, { passive: true });
+  }
+  /* v8.3.0: 당겨서 새로고침 — 홈·내 투자·전략 맨 위에서 아래로 당기면 시세 · 13612W · signals 재조회 */
+  document.addEventListener('touchstart', function (e) {
+    if (!e.touches || e.touches.length !== 1) return;
+    if (S.tab === 'detail') return;
+    if ((window.pageYOffset || 0) > 0) return;
+    const bg = $('#sheetBg'); if (bg && bg.classList && bg.classList.contains('on')) return;
+    PTR.y0 = e.touches[0].clientY; PTR.d = 0;
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (PTR.y0 == null || !e.touches || !e.touches.length) return;
+    const dy = e.touches[0].clientY - PTR.y0;
+    if (dy <= 0 || (window.pageYOffset || 0) > 0) { if (PTR.d > 0) { PTR.d = 0; ptrReset(); } return; }
+    PTR.d = Math.min(96, dy * 0.45);
+    ptrShow(PTR.d);
+  }, { passive: true });
+  document.addEventListener('touchend', function () {
+    if (PTR.y0 == null) return;
+    const d = PTR.d; PTR.y0 = null;
+    if (d >= PTR.trigger) ptrTrigger(); else ptrReset();
+  }, { passive: true });
+  document.addEventListener('touchcancel', function () { if (PTR.y0 != null) { PTR.y0 = null; ptrReset(); } }, { passive: true });
   $$('.bnav button').forEach(b => b.addEventListener('click', () => goTab(b.dataset.tab)));
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && S.booted && Date.now() - S.updatedAt > 120000 && !S.loading) refreshAll();

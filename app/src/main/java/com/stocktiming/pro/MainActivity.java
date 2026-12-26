@@ -1,8 +1,17 @@
 package com.stocktiming.pro;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
@@ -60,6 +69,108 @@ public class MainActivity extends Activity {
     private final ConcurrentHashMap<String, String> fetchResults = new ConcurrentHashMap<>();
     private final AtomicInteger fetchIdGen = new AtomicInteger(0);
     private volatile boolean destroyed = false;
+
+    /* =====================================================================
+       v8.3.0 — 로컬 알림 (AlarmManager + BroadcastReceiver · 외부 라이브러리 0)
+       JS: NativeBridge.scheduleNotification(title, body, triggerEpochMs) → 예약
+           NativeBridge.setNotifyEnabled(bool) · requestNotificationPermission() · notifyNow()
+       ===================================================================== */
+    static final String NOTIFY_PREFS = "stp_notify";
+    static final String CHANNEL_ID = "stp_reminders";
+    private static final int REQ_POST_NOTIFICATIONS = 9101;
+
+    static void ensureChannel(Context ctx) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm == null) return;
+                if (nm.getNotificationChannel(CHANNEL_ID) == null) {
+                    NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "리밸런싱 · 목표가 알림", NotificationManager.IMPORTANCE_DEFAULT);
+                    ch.setDescription("월말 리밸런싱 · 실전 목표가·손절가 알림");
+                    nm.createNotificationChannel(ch);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    static int pendingFlag() {
+        return PendingIntent.FLAG_UPDATE_CURRENT
+                | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
+    }
+
+    static PendingIntent alarmIntent(Context ctx, long at, String title, String body) {
+        Intent i = new Intent(ctx, NotifyReceiver.class);
+        i.setAction("com.stocktiming.pro.REMINDER");
+        i.putExtra("at", at);
+        if (title != null) i.putExtra("title", title);
+        if (body != null) i.putExtra("body", body);
+        return PendingIntent.getBroadcast(ctx, (int) (at % 1000000007L), i, pendingFlag());
+    }
+
+    /** 예약 목록을 SharedPreferences 에 기록한다 (재부팅 재예약 · 전체 취소용). */
+    static void recordPending(Context ctx, String title, String body, long at) {
+        try {
+            SharedPreferences sp = ctx.getSharedPreferences(NOTIFY_PREFS, Context.MODE_PRIVATE);
+            String cur = sp.getString("pending", "");
+            StringBuilder sb = new StringBuilder();
+            if (cur != null && cur.length() > 0) {
+                for (String p : cur.split(",")) {
+                    if (p.trim().length() == 0 || p.trim().equals(String.valueOf(at))) continue;
+                    if (sb.length() > 0) sb.append(',');
+                    sb.append(p.trim());
+                }
+            }
+            if (sb.length() > 0) sb.append(',');
+            sb.append(at);
+            sp.edit().putString("pending", sb.toString())
+                    .putString("t_" + at, title == null ? "" : title)
+                    .putString("b_" + at, body == null ? "" : body)
+                    .apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static void scheduleOne(Context ctx, String title, String body, long triggerAt) {
+        try {
+            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            PendingIntent pi = alarmIntent(ctx, triggerAt, title, body);
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+                } else {
+                    am.set(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+                }
+            } catch (Throwable t) {
+                am.set(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static void cancelAll(Context ctx) {
+        try {
+            SharedPreferences sp = ctx.getSharedPreferences(NOTIFY_PREFS, Context.MODE_PRIVATE);
+            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            String cur = sp.getString("pending", "");
+            SharedPreferences.Editor ed = sp.edit().putString("pending", "");
+            if (cur != null && cur.length() > 0) {
+                for (String p : cur.split(",")) {
+                    String t = p.trim();
+                    if (t.length() == 0) continue;
+                    try {
+                        long at = Long.parseLong(t);
+                        if (am != null) am.cancel(alarmIntent(ctx, at, null, null));
+                    } catch (Throwable ignored) {
+                    }
+                    ed.remove("t_" + t).remove("b_" + t);
+                }
+            }
+            ed.apply();
+        } catch (Throwable ignored) {
+        }
+    }
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -471,6 +582,116 @@ public class MainActivity extends Activity {
                 startActivity(intent);
             } catch (Exception ignored) {
             }
+        }
+
+        /* ---------- v8.3.0: 로컬 알림 · 클립보드 브리지 ---------- */
+
+        /** 로컬 알림 1건 예약. triggerEpochMs 는 UTC epoch millis (JS Date.getTime()). */
+        @JavascriptInterface
+        public void scheduleNotification(final String title, final String body, final long triggerEpochMs) {
+            if (destroyed) return;
+            try {
+                if (triggerEpochMs <= System.currentTimeMillis()) return;
+                ensureChannel(MainActivity.this);
+                recordPending(MainActivity.this, title, body, triggerEpochMs);
+                scheduleOne(MainActivity.this, title, body, triggerEpochMs);
+            } catch (Throwable ignored) {
+            }
+        }
+
+        /** 예약해 둔 알림을 모두 취소한다 (다시 예약하기 전에 JS 가 호출). */
+        @JavascriptInterface
+        public void clearScheduled() {
+            try {
+                cancelAll(MainActivity.this);
+            } catch (Throwable ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public void setNotifyEnabled(final boolean enabled) {
+            try {
+                MainActivity.this.getSharedPreferences(NOTIFY_PREFS, MODE_PRIVATE).edit().putBoolean("enabled", enabled).apply();
+            } catch (Throwable ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public boolean isNotifyEnabled() {
+            try {
+                return MainActivity.this.getSharedPreferences(NOTIFY_PREFS, MODE_PRIVATE).getBoolean("enabled", false);
+            } catch (Throwable t) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean hasNotificationPermission() {
+            try {
+                if (Build.VERSION.SDK_INT >= 33) {
+                    return checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+                }
+                return true;
+            } catch (Throwable t) {
+                return true;
+            }
+        }
+
+        /** Android 13+ POST_NOTIFICATIONS 런타임 권한 요청 (UI 스레드). */
+        @JavascriptInterface
+        public void requestNotificationPermission() {
+            try {
+                if (Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    runOnUiThread(() -> {
+                        try {
+                            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_POST_NOTIFICATIONS);
+                        } catch (Throwable ignored) {
+                        }
+                    });
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
+        /** 테스트 알림 1회 즉시 발송. */
+        @JavascriptInterface
+        public void notifyNow(final String title, final String body) {
+            runOnUiThread(() -> {
+                try {
+                    ensureChannel(MainActivity.this);
+                    NotifyReceiver.showNotification(MainActivity.this, title, body);
+                } catch (Throwable ignored) {
+                }
+            });
+        }
+
+        /** 주문서·백업 JSON 복사 (file:// WebView 에서도 동작). */
+        @JavascriptInterface
+        public void copyToClipboard(final String text) {
+            runOnUiThread(() -> {
+                try {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("종목 타점 대시보드", text == null ? "" : text));
+                } catch (Throwable ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String readClipboard() {
+            try {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null && cm.hasPrimaryClip()) {
+                    ClipData cd = cm.getPrimaryClip();
+                    if (cd != null && cd.getItemCount() > 0) {
+                        CharSequence cs = cd.getItemAt(0).coerceToText(MainActivity.this);
+                        if (cs != null) return cs.toString();
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            return "";
         }
     }
 }

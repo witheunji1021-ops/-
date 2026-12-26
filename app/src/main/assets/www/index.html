@@ -7,7 +7,7 @@
 <title>종목 타점 대시보드 PRO</title>
 <link rel="stylesheet" href="style.css">
 <script>
-/* v8.2.0: boot() 전(스크립트 로드·파싱 포함) 발생한 오류를 잡는다. app.js가 로드되면 window.__reportFatal 로 연결되고 __earlyErrors를 재생한다. */
+/* v8.3.0: boot() 전(스크립트 로드·파싱 포함) 발생한 오류를 잡는다. app.js가 로드되면 window.__reportFatal 로 연결되고 __earlyErrors를 재생한다. */
 (function () {
   window.__earlyErrors = window.__earlyErrors || [];
   window.onerror = function (msg, src, line, col, err) {
@@ -44,6 +44,9 @@
     <button type="button" class="iconbtn" id="btnSearch" data-act="openSearch" aria-label="종목 검색">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     </button>
+    <button type="button" class="iconbtn" id="btnSettings" data-act="openSettings" aria-label="설정">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
   </div>
 </header>
 
@@ -74,6 +77,7 @@
 <div class="sheet-bg" id="sheetBg" aria-hidden="true">
   <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 </div>
+<div class="ptr" id="ptr" aria-hidden="true"><span class="ptr-ring"></span></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="fallback_data.js"></script>
