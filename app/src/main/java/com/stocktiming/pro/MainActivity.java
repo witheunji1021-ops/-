@@ -82,11 +82,21 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
+        if (webView != null) {
+            webView.evaluateJavascript(
+                    "(function(){try{return (window.__handleBack&&window.__handleBack())?'1':'0';}catch(e){return '0';}})()",
+                    value -> {
+                        if (!"\"1\"".equals(value)) {
+                            if (webView.canGoBack()) {
+                                webView.goBack();
+                            } else {
+                                MainActivity.super.onBackPressed();
+                            }
+                        }
+                    });
+            return;
         }
+        super.onBackPressed();
     }
 
     private static boolean isAllowedHost(String host) {

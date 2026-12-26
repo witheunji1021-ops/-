@@ -288,6 +288,7 @@ function selectSymbol(sym) {
   if (!sym) return;
   closeSheet();
   S.sym = sym; S.error = ''; S.bt = null; S.btSym = null; S.chart.zoom = 1; S.chart.pan = 0;
+  S.quote = S.quotes[sym] || null;   // cached full quote if any, else skeleton until fetched
   render();
   S.loading = true; renderAppbar();
   apiGet('api/quote?symbol=' + encodeURIComponent(sym)).then(r => {
@@ -517,6 +518,17 @@ function renderHome() {
   /* --- conclusion --- */
   const dec = A.concl;
   html += `<div class="concl ${dec.cls}"><span class="dot"></span><div><div class="t">${esc(dec.t)}</div><div class="d">${esc(dec.d)}</div></div></div>`;
+
+  /* --- 내 실제 보유 알림 (3초 확인) --- */
+  if (S.real && S.real.length) {
+    const cnt = { sell: 0, stop: 0, add: 0, time: 0, keep: 0 }; let firstBadge = null;
+    S.real.forEach(h => { const hq = S.quotes[h.sym]; if (!hq) return; const e = evalHolding(h, hq); if (!e.ok) return; cnt[e.sig.key] = (cnt[e.sig.key] || 0) + 1; if (!firstBadge && e.sig.key !== 'keep') firstBadge = { name: h.name || catalogName(h.sym), badge: e.sig.badge, key: e.sig.key }; });
+    const urgent = cnt.sell + cnt.stop + cnt.add + cnt.time;
+    const cls = cnt.stop ? 'stop' : cnt.sell ? 'sell' : (cnt.add || cnt.time) ? (cnt.add ? 'add' : 'time') : '';
+    const title = urgent ? ('실제 보유 ' + S.real.length + '종목 중 ' + urgent + '종목 확인 필요') : ('실제 보유 ' + S.real.length + '종목 모두 보유 중');
+    const desc = firstBadge ? (firstBadge.name + ' · ' + firstBadge.badge) : (cnt.keep ? '지금 팔거나 더 살 타이밍이 아니에요' : '시세를 불러오는 중…');
+    html += `<button type="button" class="holdalert ${cls}" data-act="goTab" data-v="real"><span class="dot"></span><div><div class="t">${esc(title)}</div><div class="d">${esc(desc)}</div></div><span class="go">›</span></button>`;
+  }
 
   /* --- score + mood --- */
   const sc = A.score; const col = scoreColor(sc);
@@ -1120,7 +1132,7 @@ function renderPaper() {
       <div class="trade-sum" id="paperSum"></div>
       <div class="row">
         <button type="button" class="btn up" style="flex:1" data-act="paperBuy">가상 매수</button>
-        <button type="button" class="btn down" style="flex:1" data-act="paperSellCur" ${held ? '' : 'disabled'}>가상 매도</button>
+        <button type="button" class="btn down" style="flex:1" data-act="paperSellCur" ${held ? '' : 'disabled'}>가상 전량매도</button>
       </div>
       <button type="button" class="btn sm block" style="margin-top:8px" data-act="paperAuto" data-krw="${Math.round(autoKrw)}">V6 1차 20% 자동 주문 — ${autoQty > 0 ? fmtQty(autoQty) + '주 · ' : ''}${money(Math.round(autoKrw), 'KRW')}</button>
       <div class="note" style="margin-top:8px">V6 1차 = 권장 비중(${atrW == null ? '—' : fx(atrW, 1) + '%'})의 20%만 먼저 들어가는 금액이에요. 보유: ${held ? fmtQty(held.qty) + '주 · 평단 ' + money(held.avg, cur) : '없음'}${q.market === 'US' ? ' · 미국 주식은 소수점 4자리까지 매수돼요' : ''}</div>
@@ -1370,6 +1382,7 @@ function wire() {
     if (!t) return;
     const act = t.dataset.act;
     if (act === 'gloss') { glossSheet(t.dataset.v); return; }
+    if (act === 'goTab') { goTab(t.dataset.v); return; }
     if (act === 'closeSheet' && !t) return;
     if (act === 'closeSheet') { closeSheet(); return; }
     if (act === 'dismissOnboard') { lset('onboardV7', '1'); renderHome(); return; }
@@ -1480,5 +1493,11 @@ function boot() {
     ensureHoldingQuotes();
   });
 }
+window.__handleBack = function () {
+  const bg = $('#sheetBg');
+  if (bg && bg.classList.contains('on')) { closeSheet(); return true; }
+  if (S.tab !== 'home') { goTab('home'); return true; }
+  return false;
+};
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

@@ -25,11 +25,11 @@
 
 ## 빌드
 
-GitHub Actions(`.github/workflows/build-apk.yml`)가 `main` 브랜치 푸시 시 `gradle assembleDebug`로 APK를 만들어 Release에 첨부합니다.
-
 ```bash
 gradle assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
 ```
+
+(저장소에 워크플로 권한이 열려 있으면 `.github/workflows/build-apk.yml`로 자동 빌드·Release가 가능합니다. 현재 빌드는 로컬 Gradle 8.7 · JDK 17 · Android SDK 34로 수행했고, 결과 APK는 `apk/stock-timing-pro-v7.0.0.apk`에 있습니다.)
 
 ## 설치
 

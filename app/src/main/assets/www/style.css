@@ -4,7 +4,7 @@
    ===================================================================== */
 :root{
   --bg:#0B0F17; --card:#151B26; --card2:#1B2330; --line:#222B3A; --line2:#2C3749;
-  --text:#F2F5FA; --muted:#9AA6B8; --dim:#727E91;
+  --text:#F2F5FA; --muted:#A3AEC0; --dim:#8794A8;
   --up:#F04452; --down:#3182F6; --warn:#F5A524; --accent:#3182F6;
   --r:20px; --rs:14px;
   --safe-b:env(safe-area-inset-bottom, 0px);
@@ -190,7 +190,7 @@ details.more[open] summary:after{content:"－"}
 .badge i{width:9px;height:9px;border-radius:5px;background:var(--dim);display:inline-block}
 .badge.sell i{background:var(--up)} .badge.sell{border-color:rgba(240,68,82,.5);color:var(--up)}
 .badge.add i{background:var(--down)} .badge.add{border-color:rgba(49,130,246,.5);color:var(--down)}
-.badge.stop i{background:var(--up)} .badge.stop{border-color:rgba(240,68,82,.5);color:var(--up)}
+.badge.stop i{background:var(--down)} .badge.stop{border-color:rgba(49,130,246,.5);color:var(--down)}
 .badge.time i{background:var(--warn)} .badge.time{border-color:rgba(245,165,36,.5);color:var(--warn)}
 .badge.keep i{background:var(--muted)}
 .hold .msg{font-size:14px;font-weight:700;margin-top:8px}
@@ -315,3 +315,21 @@ select.input{appearance:none;-webkit-appearance:none;background-image:linear-gra
 @media (max-width:360px){
   .px{font-size:32px}.grid3{grid-template-columns:1fr 1fr}.mode-grid{grid-template-columns:1fr}.cmp4{grid-template-columns:repeat(2,1fr)}
 }
+
+/* touch target helpers: visually compact controls keep >=44px hit area */
+.chip,.tab,.qbtn,.pill,.btn.sm,.btn.xs,.searchtap,.sug-item,.lamp{position:relative}
+.chip:after,.tab:after,.qbtn:after,.pill:after,.btn.sm:after,.btn.xs:after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+.searchtap:after{content:"";position:absolute;inset:0}
+.btn.sm:after{left:-2px;right:-2px}
+/* home holdings alert */
+.holdalert{display:flex;align-items:center;gap:12px;background:var(--card2);border:1px solid var(--line2);border-radius:var(--r);padding:14px 16px;margin-bottom:12px;text-align:left;width:100%}
+.holdalert .dot{width:10px;height:10px;border-radius:5px;background:var(--dim);flex:0 0 auto}
+.holdalert.sell .dot{background:var(--up)} .holdalert.stop .dot{background:var(--down)} .holdalert.add .dot{background:var(--down)} .holdalert.time .dot{background:var(--warn)}
+.holdalert .t{font-size:15px;font-weight:800}
+.holdalert .d{font-size:12px;color:var(--muted)}
+.holdalert .go{margin-left:auto;color:var(--dim);font-size:18px}
+.pct-wrap{display:inline-flex;align-items:baseline;gap:8px}
+.verdict{font-size:13px;color:var(--muted);line-height:1.6}
+.chart-ctl .btn.no-grow{flex:0 0 46px}
+.holdalert:active{opacity:.85}
+.sheet .input{margin-bottom:2px}
