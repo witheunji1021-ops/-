@@ -2730,6 +2730,14 @@ function updateBlendLiveDom() {
    v8.3.0 — ① 원클릭 리밸런싱 매매 주문서(DIFF) · ② 자산 비중 스택 바
             ③ 12년 실측 수익 곡선 + 연도별 막대 · ④ 설정(알림 · 백업/복원) · ⑤ 당겨서 새로고침
    ===================================================================== */
+function copyFallbackSheet(s) {
+  S.sheetKind = 'copy';
+  openSheet(`<div class="head"><div class="t">복사할 내용</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
+    <div class="sub" style="margin-bottom:8px">이 화면에서는 자동 복사가 막혀 있어요. 아래 내용을 길게 눌러 전체 선택한 뒤 복사해 주세요.</div>
+    <textarea class="input bx-input" id="copyText" rows="8" readonly>${esc(s)}</textarea>
+    <div class="note" style="margin-top:8px">앱(APK)에서는 버튼 한 번으로 바로 복사돼요.</div>`);
+  try { const el = $('#copyText'); if (el && el.select) el.select(); } catch (e) { }
+}
 function copyText(txt, okMsg) {
   const s = String(txt == null ? '' : txt);
   try {
@@ -2737,7 +2745,7 @@ function copyText(txt, okMsg) {
   } catch (e) { }
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(s).then(function () { toast(okMsg || '복사했어요'); }, function () { toast('복사가 막혔어요 · 길게 눌러 복사해 주세요'); });
+      navigator.clipboard.writeText(s).then(function () { toast(okMsg || '복사했어요'); }, function () { toast('복사가 막혔어요 · 길게 눌러 복사해 주세요'); try { copyFallbackSheet(s); } catch (e) { } });
       return true;
     }
   } catch (e) { }
@@ -2754,6 +2762,7 @@ function copyText(txt, okMsg) {
     }
   } catch (e) { }
   toast('복사가 막혔어요 · 길게 눌러 복사해 주세요');
+  try { copyFallbackSheet(s); } catch (e) { }
   return false;
 }
 
