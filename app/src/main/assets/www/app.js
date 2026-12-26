@@ -20,6 +20,10 @@ const POPULAR = [['005930.KS', '삼성전자'], ['000660.KS', 'SK하이닉스'],
 const DEFAULT_SYM = 'GOOGL';
 const DEFAULT_WATCH = ['005930.KS', '000660.KS', 'GOOGL', '229200.KS', 'BTC-USD'];
 const DEFAULT_WATCH_NAMES = { '005930.KS': '삼성전자', '000660.KS': 'SK하이닉스', 'GOOGL': '알파벳 A', '229200.KS': 'KODEX 코스닥150', 'BTC-USD': '비트코인' };
+/* v7.0.4: 스캘레톤 진행 상태 1줄(200ms) + 3초 무응답 시 번들 스냅샷으로 즉시 화면 오픈 */
+const APP_VERSION = '7.0.4';
+const SNAPSHOT_DELAY_MS = 3000;
+const PROGRESS_TICK_MS = 200;
 
 /* ---------------- glossary (쉬운 말 + 비유 + 예시) ---------------- */
 const GLOSS = {
@@ -115,6 +119,65 @@ function friendlyError(raw) {
   return s;
 }
 
+/* =====================================================================
+   v7.0.4 — 번들 스냅샷(12/24 실측 종가, fallback_data.js) + 실시간 진행 상태
+   ===================================================================== */
+function snapshotAsOf() { try { return (window.STP_FALLBACK && window.STP_FALLBACK.asof) || ''; } catch (e) { return ''; } }
+function snapshotQuote(sym) {
+  try {
+    const f = window.STP_FALLBACK; if (!f || !f.symbols) return null;
+    const src = f.symbols[sym]; if (!src) return null;
+    const q = JSON.parse(JSON.stringify(src));
+    q.snapshot = true; q.stale = true; q.lite = true;
+    q.source = '번들 스냅샷 (' + (f.asof || q.asof || '') + ' 종가)';
+    return q;
+  } catch (e) { return null; }
+}
+function snapshotLoadJson(sym) {
+  const key = sym || S.sym || DEFAULT_SYM;
+  const q = snapshotQuote(key);
+  if (!q) return null;
+  return { ok: true, status: 200, json: { ok: true, default_symbol: DEFAULT_SYM, watchlist: DEFAULT_WATCH.slice(), catalog: [], quote: q,
+    feargreed: null, error: null, snapshot: true, snapshotAsOf: snapshotAsOf() || q.asof || '' } };
+}
+function bootProgressText() {
+  const t = (Math.round((S.progElapsed || 0) / PROGRESS_TICK_MS) * PROGRESS_TICK_MS / 1000).toFixed(1) + 's';
+  let p = null;
+  try { p = (window.StockEngine && window.StockEngine.getProgress) ? window.StockEngine.getProgress() : null; } catch (e) { p = null; }
+  const ph = p && p.phase;
+  let msg;
+  if (ph === 'requesting') msg = 'Yahoo 요청 중…' + (p.total > 1 ? ' (' + p.done + '/' + p.total + ')' : '');
+  else if (ph === 'computing') msg = '응답 수신, 계산 중…';
+  else if (ph === 'timeout') msg = '시간 초과';
+  else if (ph === 'done' && p.lastErr) msg = '실시간 실패 (' + p.lastErr + ') · 번들 스냅샷 준비 중…';
+  else if (ph === 'done') msg = '응답 수신 완료';
+  else msg = '시세 요청 준비…';
+  return t + ' · ' + msg;
+}
+function progressTick() {
+  S.progTimer = 0;
+  if (S.booted && S.quote) return;
+  S.progElapsed = (S.progElapsed || 0) + PROGRESS_TICK_MS;
+  S.progressText = bootProgressText();
+  try { const el = document.getElementById('bootProg'); if (el) el.textContent = S.progressText; } catch (e) { }
+  if (S.progElapsed >= 20000) return;   // 20초 상한 — 방어
+  S.progTimer = setTimeout(progressTick, PROGRESS_TICK_MS);
+}
+function startProgress() {
+  if (S.progTimer) { clearTimeout(S.progTimer); S.progTimer = 0; }
+  S.progElapsed = 0;
+  S.progressText = bootProgressText();
+  S.progTimer = setTimeout(progressTick, PROGRESS_TICK_MS);
+}
+function stopProgress() { if (S.progTimer) { clearTimeout(S.progTimer); S.progTimer = 0; } }
+function clearSnapTimer() { if (S.snapTimer) { clearTimeout(S.snapTimer); S.snapTimer = 0; } }
+function applySnapshot(snap, reason) {
+  if (S.quote && !S.snapshot) return;     // 실시간 데이터가 이미 도착하면 스냅샷으로 되돌리지 않는다
+  if (!snap) return;
+  S.snapshotReason = reason || '';
+  applyLoad(snap, true);
+}
+
 /* ---------------- state ---------------- */
 const S = {
   catalog: [], watch: DEFAULT_WATCH.slice(), sym: DEFAULT_SYM, quote: null, quotes: {}, market: null, fg: null,
@@ -129,7 +192,9 @@ const S = {
   dirty: { home: true, chart: true, real: true, paper: true, verify: true }, rendered: {}, booted: false,
   marketAt: 0, fgAt: 0, marketBusy: false, fgBusy: false, idleTimer: 0, renderRaf: 0, chartRaf: 0, symSeq: 0,
   /* v7.0.3 boot/error state */
-  loadSeq: 0, loadFailed: false, fatal: '', loadingSince: 0
+  loadSeq: 0, loadFailed: false, fatal: '', loadingSince: 0,
+  /* v7.0.4 boot progress + bundled snapshot fallback */
+  snapshot: false, snapshotAt: '', snapshotReason: '', snapTimer: 0, progTimer: 0, progElapsed: 0, progressText: ''
 };
 const lossPct = 1;   // 1회 허용 손실률 기본 1%
 const BT_TTL = 30 * 60 * 1000;   // 백테스트 결과 캠시 30분
@@ -223,8 +288,9 @@ function diagnose(q) {
   let lo20 = Infinity; for (let i = n - 20; i < n; i++) lo20 = Math.min(lo20, bars[i][3]);
   out.low20 = lo20;
   out.retLow = lo20 > 0 ? (bars[n - 1][4] / lo20 - 1) * 100 : null;
-  let s = 0; for (let i = n - 60; i < n; i++) s += bars[i][4];
-  out.avg60 = s / 60;
+  /* v7.0.4: 25봉 번들 스냅샷처럼 짧은 시리즈에서도 안전하게 (n < 60 이면 있는 만큼) */
+  const s60 = Math.max(0, n - 60); let s = 0; for (let i = s60; i < n; i++) s += bars[i][4];
+  out.avg60 = s / (n - s60);
   return out;
 }
 
@@ -359,6 +425,7 @@ function setQuote(q) {
   S.quote = q; S.sym = q.symbol; S.quotes[q.symbol] = q;
   if (q.market && typeof q.market === 'object') S.market = q.market;
   S.updatedAt = Date.now(); S.error = '';
+  S.snapshot = false; S.snapshotAt = ''; S.snapshotReason = '';
 }
 function selectSymbol(sym) {
   if (!sym) return;
@@ -366,14 +433,33 @@ function selectSymbol(sym) {
   const mySeq = ++S.symSeq;
   S.sym = sym; S.error = ''; S.bt = null; S.btSym = null; S.btError = ''; S.btLoading = false; S.chart.zoom = 1; S.chart.pan = 0;
   S.quote = S.quotes[sym] || null;   // cached full quote if any, else skeleton until fetched
+  S.snapshot = !!(S.quote && S.quote.snapshot);
+  S.snapshotAt = S.snapshot ? (snapshotAsOf() || S.quote.asof || '') : '';
   markDirty();
   render();
   S.loading = true; renderAppbar();
+  clearSnapTimer();
+  if (!S.quote) {
+    S.loadingSince = Date.now();
+    startProgress();
+    /* v7.0.4: 종목 전환도 3초 안에 응답이 없으면 번들 스냅샷(5종목)으로 먼저 연다 */
+    S.snapTimer = setTimeout(function () {
+      S.snapTimer = 0;
+      if (mySeq !== S.symSeq || S.quote) return;
+      applySnapshot(snapshotLoadJson(sym), 'symbol-delay');
+    }, SNAPSHOT_DELAY_MS);
+  }
   apiGet('api/quote?symbol=' + encodeURIComponent(sym)).then(r => {
     if (mySeq !== S.symSeq) return;
+    clearSnapTimer();
+    stopProgress();
     S.loading = false;
     if (r.ok && r.json && r.json.ok !== false) { setQuote(r.json); pushRecent(r.json.symbol, r.json.name); }
-    else S.error = (r.json && r.json.error) ? r.json.error : '조회 실패';
+    else {
+      const snap = snapshotLoadJson(sym);
+      if (snap) { applySnapshot(snap, 'symbol-fail'); S.error = (r.json && r.json.error) ? r.json.error : '조회 실패'; S.snapshot = true; S.snapshotAt = snapshotAsOf() || snap.json.quote.asof || ''; }
+      else S.error = (r.json && r.json.error) ? r.json.error : '조회 실패';
+    }
     markDirty();
     render();
     ensureHoldingQuotes();
@@ -421,6 +507,7 @@ function refreshAll() {
   if (!S.booted) return;   // v7.0.3: boot 중 visibilitychange가 끼어들어 22개 요청을 한꺼번에 쏘지 않게
   S.loading = true; renderAppbar();
   const sym = S.sym;
+  if (S.snapshot) { markDirty('home'); if (S.tab === 'home') renderTab('home'); }   // 배지 → "실시간 시세 갱신 중…"
   Promise.all([apiGet('api/quote?symbol=' + encodeURIComponent(sym) + '&fresh=1'), apiGet('api/market?fresh=1'), apiGet('api/feargreed?fresh=1')]).then(arr => {
     const r = arr[0];
     if (r.ok && r.json && r.json.ok !== false) { setQuote(r.json); }
@@ -651,11 +738,17 @@ function renderHome() {
         <div class="sub" style="margin:6px 0 12px">${esc(friendlyError('app_error: ' + S.fatal))}</div>
         <div class="row"><button type="button" class="btn primary" style="flex:1" data-act="retryLoad">다시 시도</button></div></div>`;
     } else {
-      html += `<div class="card"><div class="sk sk-line" style="width:40%"></div><div class="sk sk-lg" style="margin:12px 0"></div><div class="sk sk-line" style="width:70%"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:60%"></div><div class="sub" style="margin-top:12px;font-size:12px;opacity:.65">시세를 불러오는 중… (최대 8초 후 결과를 보여드려요)</div></div>`;
+      /* v7.0.4: 200ms마다 경과 초 + 현재 단계 1줄 갱신 ("0.3s · Yahoo 요청 중…") */
+      html += `<div class="card"><div class="sk sk-line" style="width:40%"></div><div class="sk sk-lg" style="margin:12px 0"></div><div class="sk sk-line" style="width:70%"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:60%"></div><div class="sub" style="margin-top:12px;font-size:12px;opacity:.65">시세를 불러오는 중… (최대 8초 후 결과를 보여드려요)</div><div class="bootprog" id="bootProg">${esc(S.progressText || bootProgressText())}</div></div>`;
     }
     host.innerHTML = html; return;
   }
-  if (S.loading && S.quote && S.quote.lite) {
+  /* v7.0.4: 번들 스냅샷으로 먼저 연 상태 — 상단 1줄 배지(원인 + 다시 시도) */
+  if (S.snapshot) {
+    const cause = S.error ? friendlyError(S.error) : (S.loading ? '실시간 시세 갱신 중…' : '실시간 갱신 중…');
+    html += `<div class="livebadge ${S.error ? 'err' : 'warn'}" id="liveBadge"><span class="dot"></span><div class="t">${S.error ? esc(cause) : '오프라인/캐시 기준 · 실시간 갱신 중…'}<span class="s"> · 스냅샷 ${esc(S.snapshotAt || snapshotAsOf() || '12/24')} 종가</span></div><button type="button" class="btn sm no-grow" data-act="retryLoad">다시 시도</button></div>`;
+  }
+  if (S.loading && S.quote && S.quote.lite && !S.snapshot) {
     html += `<div class="card"><div class="sk sk-line" style="width:40%"></div><div class="sk sk-lg" style="margin:12px 0"></div><div class="sk sk-line" style="width:70%"></div></div>`;
   }
 
@@ -1652,19 +1745,21 @@ function wire() {
 /* =====================================================================
    BOOT
    ===================================================================== */
-/* v7.0.3: 어떤 예외·미응답도 스켈레톤을 영구히 남기지 않는다.
-   - window.onerror / unhandledrejection → 화면에 원인 + 다시 시도
-   - boot() 전체 try/catch
-   - api/load 는 최대 8초(요청) / 12초(엔드포인트) 안에 반드시 성공 또는 에러로 끝난다 */
+/* v7.0.4: 어떤 예외·미응답도 스켈레톤을 영구히 남기지 않는다.
+   - 스켈레톤 안에 200ms마다 경과 초 + 현재 단계 1줄 (0.3s · Yahoo 요청 중… / 1.2s · 응답 수신, 계산 중… / 8.0s · 시간 초과)
+   - 3초 안에 실시간 응답이 없으면 번들 스냅샷(12/24 종목)으로 대시보드를 먼저 열고, 상단 배지로 상태를 표시
+   - 실패(8초 타임아웃·HTTP 429·JS 오류)해도 스켈레톤이 아니라 대시보드 + 상단 1줄 실제 원인 배지 + 다시 시도
+   - window.onerror 는 index.html 최상단 인라인 스크립트에서 boot() 전부터 잡는다 */
 function reportFatal(msg, src, line) {
   const text = String(msg || 'unknown error') + (line ? ' (line ' + line + ')' : '');
   S.fatal = text;
-  if (!S.quote) {
-    S.error = 'app_error: ' + text;
-    S.loading = false;
-    try { markDirty(); render(); } catch (e) { }
-  }
+  stopProgress();
+  try {
+    if (!S.quote) { const snap = snapshotLoadJson(S.sym || DEFAULT_SYM); if (snap) applyLoad(snap, true); }
+    if (!S.quote || S.snapshot) { S.error = 'app_error: ' + text; S.loading = false; markDirty(); render(); }
+  } catch (e) { }
 }
+window.__reportFatal = reportFatal;
 window.onerror = function (msg, src, line, col, err) {
   const m = (err && err.message) ? (err.message + ' @' + String(src || '').split('/').pop() + ':' + line) : String(msg || 'error');
   reportFatal(m, src, line);
@@ -1674,16 +1769,32 @@ window.addEventListener('unhandledrejection', function (ev) {
   const r = ev && ev.reason;
   reportFatal('promise: ' + String((r && r.message) || r || 'unhandled rejection'));
 });
+/* v7.0.4: index.html 최상단 인라인 스크립트가 boot() 전에 잡아 둔 오류(__earlyErrors)를 재생 */
+if (window.__earlyErrors && window.__earlyErrors.length) {
+  const ee = window.__earlyErrors.splice(0, window.__earlyErrors.length);
+  ee.forEach(function (e) {
+    try { reportFatal(String(e[0] || 'unknown error') + (e[1] ? ' @' + String(e[1]).split('/').pop() + ':' + e[2] : ''), e[1], e[2]); } catch (x) { }
+  });
+}
 
 function handleLoadFail(rawErr) {
   S.loading = false;
   S.loadFailed = true;
   S.booted = true;
   S.error = String(rawErr || 'unknown_error');
+  stopProgress();
+  /* v7.0.4: 실패해도 회색 스켈레톤/오류 카드 대신 번들 스냅샷 대시보드 + 상단 1줄 원인 배지 + 다시 시도 */
+  if (!S.quote) {
+    const snap = snapshotLoadJson(S.sym || DEFAULT_SYM);
+    if (snap) {
+      try { applyLoad(snap, true); } catch (e) { }
+      S.error = String(rawErr || 'unknown_error'); S.loadFailed = true; S.loading = false;
+    }
+  }
   markDirty();
   render();
 }
-function applyLoad(r) {
+function applyLoad(r, fromSnapshot) {
   const d = (r && r.ok && r.json) ? r.json : null;
   if (!d) {
     handleLoadFail((r && r.json && r.json.error) ? r.json.error : ('load_failed status=' + ((r && r.status) || 0)));
@@ -1702,12 +1813,16 @@ function applyLoad(r) {
     handleLoadFail(d.error || 'quote_unavailable');
     return;
   }
+  S.snapshot = !!fromSnapshot;
+  S.snapshotAt = fromSnapshot ? (d.snapshotAsOf || d.quote.asof || '') : '';
+  stopProgress();
   S.loading = false;
   S.booted = true;
   S.updatedAt = Date.now();
   /* ① 현재가 + 한 줄 결론을 최우선으로 먼저 그림 */
   markDirty();
   render();
+  if (fromSnapshot) return;   // 스냅샷 선오픈 — 실시간 api/load 는 startLoad()가 계속 기다린다
   /* ② 첫 화면이 뜬 뒤에 시장 스냅샷(13종목) + 공포탐욕 6축을 지연 로딩 */
   scheduleIdleData();
   if (S.tab === 'verify') ensureVerifyData();
@@ -1721,15 +1836,32 @@ function applyLoad(r) {
   }, e => reportFatal(e && e.message || e));
   ensureHoldingQuotes();
 }
+function applyLiveLoad(r) {
+  const d = (r && r.ok && r.json) ? r.json : null;
+  if (d && d.quote) { applyLoad(r); return; }
+  /* 실패 응답: 그 사이 다른 경로로 실시간 데이터가 이미 들어왔으면 무시 */
+  if (S.quote && !S.snapshot) { S.loading = false; stopProgress(); return; }
+  handleLoadFail((r && r.json && r.json.error) ? r.json.error : ('load_failed status=' + ((r && r.status) || 0)));
+}
 function startLoad() {
   const mySeq = ++S.loadSeq;
   S.loading = true; S.loadingSince = Date.now();
   renderAppbar();
+  startProgress();
+  clearSnapTimer();
+  /* v7.0.4: 3초 안에 실시간 응답이 없으면 번들 스냅샷으로 먼저 화면을 연다 */
+  S.snapTimer = setTimeout(function () {
+    S.snapTimer = 0;
+    if (mySeq !== S.loadSeq || S.quote || S.booted) return;
+    applySnapshot(snapshotLoadJson(S.sym || DEFAULT_SYM), 'delay');
+  }, SNAPSHOT_DELAY_MS);
   return apiGet('api/load?fg=0').then(r => {
     if (mySeq !== S.loadSeq) return;
-    try { applyLoad(r); } catch (e) { handleLoadFail('app_error: ' + String((e && e.message) || e)); }
+    clearSnapTimer();
+    try { applyLiveLoad(r); } catch (e) { handleLoadFail('app_error: ' + String((e && e.message) || e)); }
   }).catch(e => {
     if (mySeq !== S.loadSeq) return;
+    clearSnapTimer();
     handleLoadFail('app_error: ' + String((e && e.message) || e));
   });
 }
@@ -1744,11 +1876,13 @@ function retryLoad() {
 }
 function openDefaultSymbol() {
   S.error = ''; S.fatal = ''; S.sym = DEFAULT_SYM; S.quote = null; S.loading = true; S.loadingSince = Date.now();
+  S.snapshot = false; S.snapshotAt = '';
   markDirty();
   render();
   startLoad();
 }
 function boot() {
+  window.__stpBooted = true;
   try {
     loadPrefs();
     wire();

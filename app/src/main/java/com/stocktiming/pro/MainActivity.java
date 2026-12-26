@@ -41,8 +41,11 @@ public class MainActivity extends Activity {
     private static final String BG = "#0B0F17";
     private static final String START_URL = "file:///android_asset/www/index.html";
     private static final int FETCH_POOL_SIZE = 6;
-    private static final int FETCH_CONNECT_TIMEOUT_MS = 8000;
-    private static final int FETCH_READ_TIMEOUT_MS = 8000;
+    /** v7.0.4: per-attempt timeouts leave room for one query1 → query2 failover inside the JS 8s budget. */
+    private static final int FETCH_CONNECT_TIMEOUT_MS = 3000;
+    private static final int FETCH_READ_TIMEOUT_MS = 4000;
+    /** v7.0.4: current Chrome/Android User-Agent — old UAs can get blocked by Yahoo's edge. */
+    private static final String USER_AGENT = "Mozilla/5.0 (Linux; Android 15; SM-S921N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
     /** v7.0.3: if JS has not pulled the result yet, call window.__nativeFetchDone(id) again. */
     private static final int NOTIFY_RETRY_MS = 1200;
     private static final int NOTIFY_MAX_ATTEMPTS = 3;
@@ -72,6 +75,11 @@ public class MainActivity extends Activity {
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor(BG));
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        /* v7.0.4: keep chrome://inspect / adb diagnostics available on debug builds of the WebView. */
+        try {
+            WebView.setWebContentsDebuggingEnabled(true);
+        } catch (Throwable ignored) {
+        }
         // Keep the WebView on the hardware (GPU) layer so scrolling stays composited.
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -236,8 +244,37 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Blocking HTTP GET (runs on a pool thread for async calls, or JavaBridge thread for the legacy sync call). */
-    private static String doFetch(String urlStr) {
+    /**
+     * v7.0.4: query1.finance.yahoo.com ↔ query2.finance.yahoo.com failover.
+     * Both hosts serve the same chart API; the alternate host is tried when the first
+     * attempt fails with a network error / HTTP 429 / 5xx.
+     */
+    static String alternateYahooUrl(String urlStr) {
+        try {
+            URL url = new URL(urlStr);
+            String host = url.getHost().toLowerCase(Locale.US);
+            String alt;
+            if (host.equals("query1.finance.yahoo.com")) alt = "query2.finance.yahoo.com";
+            else if (host.equals("query2.finance.yahoo.com")) alt = "query1.finance.yahoo.com";
+            else return null;
+            String file = url.getFile();
+            return "https://" + alt + (file == null || file.isEmpty() ? "/" : file);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** True when the first attempt failed in a way the alternate host might fix. */
+    static boolean shouldFailover(String body) {
+        if (body == null) return true;
+        if (!body.startsWith("{\"__nativeHttpError\"")) return false;      // a real response arrived
+        if (body.contains("\"bad_url\"") || body.contains("\"https_only\"") || body.contains("\"host_not_allowed\"")) return false;
+        if (body.contains("\"error\":\"timeout\"")) return false;          // the JS 8s budget is already spent
+        return true;
+    }
+
+    /** One HTTP GET attempt. Never throws: every failure comes back as a JSON error envelope. */
+    private static String doFetchOnce(String urlStr) {
         HttpURLConnection conn = null;
         try {
             String invalid = validateUrl(urlStr);
@@ -245,12 +282,17 @@ public class MainActivity extends Activity {
             URL url = new URL(urlStr);
             conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
+            conn.setInstanceFollowRedirects(true);
             conn.setConnectTimeout(FETCH_CONNECT_TIMEOUT_MS);
             conn.setReadTimeout(FETCH_READ_TIMEOUT_MS);
-            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36");
+            conn.setRequestProperty("User-Agent", USER_AGENT);
             conn.setRequestProperty("Accept", "application/json,text/plain,*/*");
+            conn.setRequestProperty("Accept-Language", "ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7");
+            conn.setRequestProperty("Cache-Control", "no-cache");
+            conn.setRequestProperty("Connection", "close");
             if (url.getHost().contains("cnn.io")) {
                 conn.setRequestProperty("Referer", "https://edition.cnn.com/markets/fear-and-greed");
+                conn.setRequestProperty("Origin", "https://edition.cnn.com");
             }
             int code = conn.getResponseCode();
             InputStream stream = (code >= 200 && code < 400) ? conn.getInputStream() : conn.getErrorStream();
@@ -293,6 +335,18 @@ public class MainActivity extends Activity {
                 }
             }
         }
+    }
+
+    /** Blocking HTTP GET with query1 ↔ query2 failover (runs on a pool thread for async calls). */
+    private static String doFetch(String urlStr) {
+        String first = doFetchOnce(urlStr);
+        String alt = alternateYahooUrl(urlStr);
+        if (alt == null || !shouldFailover(first)) return first;
+        String second = doFetchOnce(alt);
+        if (second != null && !second.startsWith("{\"__nativeHttpError\"")) return second;
+        // Both failed: prefer a concrete HTTP status error over a network-level one.
+        if (second != null && second.contains("\"error\":\"HTTP ") && first != null && !first.contains("\"error\":\"HTTP ")) return second;
+        return first;
     }
 
     private boolean isNetworkAvailable() {

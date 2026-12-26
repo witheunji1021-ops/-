@@ -8,7 +8,7 @@ const ED = {"CATALOG":[{"symbol":"005930.KS","name":"삼성전자","market":"KR"
    computed locally. No personal data, no server.
    ===================================================================== */
 
-const Engine = { version: '7.0.3', available: true };
+const Engine = { version: '7.0.4', available: true };
 
 const CATALOG = ED.CATALOG;
 const KR_NAME = ED.KR_NAME, US_NAME = ED.US_NAME, CR_NAME = ED.CR_NAME, IDX_NAME = ED.IDX_NAME;
@@ -152,6 +152,29 @@ function finishAsyncFetch(id) {
   cb(txt);
 }
 if (global) global.__nativeFetchDone = finishAsyncFetch;
+
+/* v7.0.4 — live progress for the boot screen ("0.3s · Yahoo 요청 중…").
+   app.js reads Engine.getProgress() every 200ms so a real-device screenshot shows
+   exactly which stage is running or where it stopped. */
+let _prog = { phase: 'idle', ep: '', total: 0, done: 0, ok: 0, err: 0, lastErr: '', lastHost: '', startedAt: 0 };
+function progSet(phase, ep, total) {
+  _prog = { phase: phase, ep: ep || '', total: total || 0, done: 0, ok: 0, err: 0, lastErr: '', lastHost: '', startedAt: Date.now() };
+}
+function hostOf(url) { try { const m = /^https?:\/\/([^\/]+)/i.exec(String(url)); return m ? m[1] : ''; } catch (e) { return ''; } }
+function progNote(url, txt) {
+  _prog.done++;
+  _prog.lastHost = hostOf(url);
+  let e = '';
+  if (txt == null) e = 'empty_result';
+  else {
+    try { const js = JSON.parse(txt); if (js && js.__nativeHttpError) e = netErrText(js.__nativeHttpError); } catch (err) { /* a non-JSON body still counts as a response */ }
+  }
+  if (e) { _prog.err++; _prog.lastErr = e; } else { _prog.ok++; }
+}
+Engine.getProgress = function () {
+  return { phase: _prog.phase, ep: _prog.ep, total: _prog.total, done: _prog.done, ok: _prog.ok, err: _prog.err,
+    lastErr: _prog.lastErr, lastHost: _prog.lastHost, elapsed: _prog.startedAt ? (Date.now() - _prog.startedAt) : 0 };
+};
 
 function isPersistKey(key) { return key === 'cnn_fg' || key.indexOf('nac|') === 0 || key.indexOf('ys|') === 0; }
 function cacheGet(key) {
@@ -1883,23 +1906,30 @@ Engine.handleAsync = function (path) {
   const fresh = q.params.fresh === '1';
   let urls = [];
   try { urls = planUrls(q.ep, q.params).filter((u, i, a) => a.indexOf(u) === i && !isUrlFresh(u, fresh)); } catch (e) { urls = []; }
-  const work = runLimited(urls, ASYNC_CONCURRENCY, asyncHttpText).then(texts => {
+  progSet(urls.length ? 'requesting' : 'computing', q.ep, urls.length);
+  const work = runLimited(urls, ASYNC_CONCURRENCY, u => asyncHttpText(u).then(t => { progNote(u, t); return t; })).then(texts => {
     const pre = Object.create(null);
     for (let i = 0; i < urls.length; i++) if (texts[i] != null) pre[urls[i]] = texts[i];
     _pre = pre; _nb = true; _missing = [];
+    if (_prog.phase === 'requesting') _prog.phase = 'computing';
     let r;
     try { r = Engine.handle(path); }
     catch (e) { r = { status: 500, json: { ok: false, error: String((e && e.message) || e) } }; }
     finally { _pre = null; _nb = false; }
     Engine._lastMissing = _missing || [];
+    if (_prog.phase === 'computing') _prog.phase = 'done';
     return r;
-  }).catch(e => ({ status: 500, json: { ok: false, error: 'engine_error: ' + String((e && e.message) || e) } }));
+  }).catch(e => {
+    if (_prog.phase !== 'timeout') _prog.phase = 'done';
+    return { status: 500, json: { ok: false, error: 'engine_error: ' + String((e && e.message) || e) } };
+  });
   /* v7.0.3: 12s ceiling for the whole endpoint — always resolves with an error object, never hangs */
   return new Promise(function (resolve) {
     let settled = false;
     const t = setTimeout(function () {
       if (settled) return;
       settled = true;
+      if (_prog.phase !== 'done' && _prog.ep === q.ep) _prog.phase = 'timeout';
       resolve({ status: 0, json: { ok: false, error: 'timeout', timeout: true, endpoint: q.ep } });
     }, HANDLE_TIMEOUT_MS);
     work.then(function (r) {

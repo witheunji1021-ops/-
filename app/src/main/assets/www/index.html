@@ -6,6 +6,33 @@
 <meta name="theme-color" content="#0B0F17">
 <title>종목 타점 대시보드 PRO</title>
 <link rel="stylesheet" href="style.css">
+<script>
+/* v7.0.4: boot() 전(스크립트 로드·파싱 포함) 발생한 오류를 잡는다. app.js가 로드되면 window.__reportFatal 로 연결되고 __earlyErrors를 재생한다. */
+(function () {
+  window.__earlyErrors = window.__earlyErrors || [];
+  window.onerror = function (msg, src, line, col, err) {
+    try { window.__earlyErrors.push([String(msg || ''), String(src || ''), line || 0, String((err && err.message) || '')]); } catch (e) { }
+    if (typeof window.__reportFatal === 'function') { try { return window.__reportFatal(msg, src, line, col, err); } catch (e) { } }
+    return false;
+  };
+  window.addEventListener('unhandledrejection', function (ev) {
+    var r = ev && ev.reason;
+    var m = 'promise: ' + String((r && r.message) || r || 'unhandled rejection');
+    try { window.__earlyErrors.push([m, 'promise', 0, '']); } catch (e) { }
+    if (typeof window.__reportFatal === 'function') { try { window.__reportFatal(m, 'promise', 0, 0, r); } catch (e) { } }
+  });
+  /* 1.5초 뒤에도 boot()가 시작되지 않았으면(스크립트 로드·파싱 실패) 빈 화면 대신 원인 + 다시 시도 */
+  setTimeout(function () {
+    if (window.__stpBooted) return;
+    try {
+      var h = document.getElementById('pg-home'); if (!h) return;
+      var e = (window.__earlyErrors && window.__earlyErrors[0]) || null;
+      var why = e ? ('스크립트 오류 · ' + String(e[1] || '').split('/').pop() + ':' + e[2] + ' ' + e[0]) : '스크립트가 1.5초 안에 시작되지 않았어요';
+      h.innerHTML = '<div class="card errcard"><div class="h2">앱을 시작하지 못했어요</div><div class="sub" style="margin:6px 0 12px">' + why.replace(/[<>&]/g, '') + '</div><button type="button" class="btn primary block" onclick="location.reload()">다시 시도</button></div>';
+    } catch (x) { }
+  }, 1500);
+})();
+</script>
 </head>
 <body>
 
@@ -60,6 +87,7 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="fallback_data.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>
