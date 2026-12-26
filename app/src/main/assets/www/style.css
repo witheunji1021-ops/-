@@ -12,7 +12,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
 body{overflow-x:hidden}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 input,select{font:inherit;color:var(--text)}
 input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 a{color:var(--accent);text-decoration:none}
@@ -23,7 +23,8 @@ a{color:var(--accent);text-decoration:none}
 .hide{display:none!important}
 
 /* ---------- header ---------- */
-.appbar{position:sticky;top:0;z-index:30;background:rgba(11,15,23,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+/* v7.0.2: no backdrop-filter blur on the sticky header / fixed bottom nav (GPU readback jank on Android WebView) */
+.appbar{position:sticky;top:0;z-index:30;background:#0B0F17;border-bottom:1px solid var(--line)}
 .appbar-in{display:flex;align-items:center;gap:10px;padding:12px 16px 10px;max-width:720px;margin:0 auto}
 .brand{font-size:18px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
 .brand small{font-size:12px;font-weight:600;color:var(--dim);margin-left:6px}
@@ -36,7 +37,8 @@ a{color:var(--accent);text-decoration:none}
 /* ---------- layout ---------- */
 main{max-width:720px;margin:0 auto;padding:12px 16px calc(92px + var(--safe-b))}
 .page{display:none}
-.page.on{display:block}
+/* contain isolates each page's layout/paint work so a repaint inside one tab does not invalidate the whole document */
+.page.on{display:block;contain:layout style}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:12px}
 .card.tight{padding:14px}
 .card.flat{padding:0;overflow:hidden}
@@ -67,7 +69,7 @@ main{max-width:720px;margin:0 auto;padding:12px 16px calc(92px + var(--safe-b))}
 .searchtap svg{width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round}
 
 /* ---------- chips ---------- */
-.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--text);white-space:nowrap}
 .chip.on{border-color:var(--text);background:var(--card2)}
@@ -279,7 +281,7 @@ select.input{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .guide .e{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.55}
 
 /* ---------- bottom nav ---------- */
-.bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(11,15,23,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#0B0F17;border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
 .bnav-in{display:flex;max-width:720px;margin:0 auto;height:62px}
 .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;color:var(--dim);min-width:0}
 .bnav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -289,7 +291,7 @@ select.input{appearance:none;-webkit-appearance:none;background-image:linear-gra
 /* ---------- sheet / modal ---------- */
 .sheet-bg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}
 .sheet-bg.on{display:flex}
-.sheet{width:100%;max-width:720px;max-height:86vh;overflow-y:auto;background:var(--card);border-radius:24px 24px 0 0;border:1px solid var(--line);padding:10px 18px calc(24px + var(--safe-b))}
+.sheet{width:100%;max-width:720px;max-height:86vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--card);border-radius:24px 24px 0 0;border:1px solid var(--line);padding:10px 18px calc(24px + var(--safe-b))}
 .sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line2);margin:4px auto 12px}
 .sheet .head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .sheet .head .t{font-size:18px;font-weight:800;letter-spacing:-.02em}
@@ -314,6 +316,9 @@ select.input{appearance:none;-webkit-appearance:none;background-image:linear-gra
 
 @media (max-width:360px){
   .px{font-size:32px}.grid3{grid-template-columns:1fr 1fr}.mode-grid{grid-template-columns:1fr}.cmp4{grid-template-columns:repeat(2,1fr)}
+}
+@media (prefers-reduced-motion:reduce){
+  .iconbtn.spin svg,.sk{animation:none}
 }
 
 /* touch target helpers: visually compact controls keep >=44px hit area */

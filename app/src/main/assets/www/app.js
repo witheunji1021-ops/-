@@ -90,25 +90,71 @@ function toast(msg) {
 /* ---------------- state ---------------- */
 const S = {
   catalog: [], watch: [], sym: 'GOOGL', quote: null, quotes: {}, market: null, fg: null,
-  bt: null, btSym: null, btSeq: 0, btLoading: false, btError: '', btAt: 0, btTab: 'full',
+  bt: null, btSym: null, btSeq: 0, btLoading: false, btError: '', btAt: 0, btTab: 'full', btCache: {},
   tab: 'home', vseg: 'bt', fgTab: 'KOSPI',
   chart: { period: '3M', ma: true, bb: true, kc: false, ref: true, zoom: 1, pan: 0 },
   loading: false, error: '', updatedAt: 0,
   search: { q: '', res: [], busy: false, seq: 0, timer: null },
   recent: [], paper: null, real: [], realLoading: {}, wired: false,
-  form: null, sellQty: null
+  form: null, sellQty: null,
+  /* v7.0.2 perf state */
+  dirty: { home: true, chart: true, real: true, paper: true, verify: true }, rendered: {}, booted: false,
+  marketAt: 0, fgAt: 0, marketBusy: false, fgBusy: false, idleTimer: 0, renderRaf: 0, chartRaf: 0, symSeq: 0
 };
 const lossPct = 1;   // 1회 허용 손실률 기본 1%
+const BT_TTL = 30 * 60 * 1000;   // 백테스트 결과 캠시 30분
+const IDLE_DELAY = 350;         // 첫 화면 렌더 후 시장·공포탐욕 지연 로딩까지
+const SEARCH_DEBOUNCE = 260;    // 검색 입력 디바운스
+const RAF = (typeof window !== 'undefined' && window.requestAnimationFrame) ? window.requestAnimationFrame.bind(window) : (fn => setTimeout(fn, 16));
 
 /* ---------------- API ---------------- */
 function apiGet(path) {
   const p = path.replace(/^\//, '');
   if (window.StockEngine && window.StockEngine.available) {
+    /* v7.0.2: async bridge (Promise) — the JS thread is never blocked by HTTP. */
+    if (window.StockEngine.handleAsync) {
+      return window.StockEngine.handleAsync(p).then(r => ({ ok: r.status < 400, status: r.status, json: r.json }))
+        .catch(e => ({ ok: false, status: 500, json: { ok: false, error: String(e && e.message || e) } }));
+    }
     try { const r = window.StockEngine.handle(p); return Promise.resolve({ ok: r.status < 400, status: r.status, json: r.json }); }
     catch (e) { return Promise.resolve({ ok: false, status: 500, json: { ok: false, error: String(e && e.message || e) } }); }
   }
   return fetch(p).then(r => r.json().then(j => ({ ok: r.ok, status: r.status, json: j })).catch(() => ({ ok: r.ok, status: r.status, json: null })))
     .catch(() => ({ ok: false, status: 0, json: null }));
+}
+function markDirty(t) { if (Array.isArray(t)) t.forEach(x => { S.dirty[x] = true; }); else if (t) S.dirty[t] = true; else TABS.forEach(x => { S.dirty[x] = true; }); }
+function renderIfActive(tab) { markDirty(tab); if (S.tab === tab) { renderTab(tab); renderAppbar(); } }
+/* coalesce several background invalidations into one paint */
+function scheduleRender() {
+  if (S.renderRaf) return;
+  S.renderRaf = RAF(() => { S.renderRaf = 0; if (S.dirty[S.tab]) render(); });
+}
+/* ---------------- backtest cache (30 min, memory + localStorage) ---------------- */
+function loadBtCache(sym) {
+  if (!sym) return null;
+  let row = S.btCache[sym];
+  if (!row) {
+    try { const o = JSON.parse(lget('bt_v7_' + sym) || 'null'); if (o && o.at && o.data && o.data.symbol === sym) { row = o; S.btCache[sym] = row; } } catch (e) { }
+  }
+  if (row && (Date.now() - row.at) < BT_TTL) return row;
+  return null;
+}
+function saveBtCache(sym, data) {
+  if (!sym || !data) return;
+  const row = { at: Date.now(), data: data };
+  S.btCache[sym] = row;
+  try {
+    lset('bt_v7_' + sym, JSON.stringify(row));
+    let idx = []; try { idx = JSON.parse(lget('bt_v7_idx') || '[]'); } catch (e) { idx = []; }
+    if (!Array.isArray(idx)) idx = [];
+    idx = idx.filter(x => x !== sym); idx.push(sym);
+    while (idx.length > 4) { const old = idx.shift(); ldel('bt_v7_' + old); }
+    lset('bt_v7_idx', JSON.stringify(idx));
+  } catch (e) { }
+}
+function dropBtCache(sym) {
+  if (!sym) return;
+  delete S.btCache[sym]; ldel('bt_v7_' + sym);
 }
 function loadPrefs() {
   try { const r = JSON.parse(lget('recentV7') || '[]'); if (Array.isArray(r)) S.recent = r.slice(0, 6); } catch (e) { S.recent = []; }
@@ -287,44 +333,74 @@ function setQuote(q) {
 function selectSymbol(sym) {
   if (!sym) return;
   closeSheet();
-  S.sym = sym; S.error = ''; S.bt = null; S.btSym = null; S.chart.zoom = 1; S.chart.pan = 0;
+  const mySeq = ++S.symSeq;
+  S.sym = sym; S.error = ''; S.bt = null; S.btSym = null; S.btError = ''; S.btLoading = false; S.chart.zoom = 1; S.chart.pan = 0;
   S.quote = S.quotes[sym] || null;   // cached full quote if any, else skeleton until fetched
+  markDirty();
   render();
   S.loading = true; renderAppbar();
   apiGet('api/quote?symbol=' + encodeURIComponent(sym)).then(r => {
+    if (mySeq !== S.symSeq) return;
     S.loading = false;
     if (r.ok && r.json && r.json.ok !== false) { setQuote(r.json); pushRecent(r.json.symbol, r.json.name); }
     else S.error = (r.json && r.json.error) ? r.json.error : '조회 실패';
+    markDirty();
     render();
-    if (S.quote && S.quote.symbol === sym) fetchBacktest(sym);
     ensureHoldingQuotes();
+    ensureVerifyData();
   });
 }
-function fetchBacktest(sym) {
+/* v7.0.2: backtest is computed/fetched only when the 검증 tab is opened (or requested), and its
+   result is cached for 30 min in memory + localStorage so re-entering shows it instantly. */
+function fetchBacktest(sym, opts) {
   if (!sym) return;
+  opts = opts || {};
+  const force = !!opts.fresh;
+  if (!force) {
+    const c = loadBtCache(sym);
+    if (c) {
+      S.bt = c.data; S.btSym = sym; S.btAt = c.at; S.btLoading = false; S.btError = '';
+      markDirty('verify');
+      if (S.tab === 'verify') renderTab('verify');
+      return;
+    }
+  } else dropBtCache(sym);
   const mySeq = ++S.btSeq; S.btLoading = true; S.btError = ''; S.btSym = sym;
-  renderVerify();
+  if (S.tab === 'verify') renderTab('verify');   // skeleton first, then compute in a later task
   apiGet('api/backtest?symbol=' + encodeURIComponent(sym)).then(r => {
     if (mySeq !== S.btSeq) return;
     S.btLoading = false; S.btAt = Date.now();
-    if (r.ok && r.json && r.json.ok !== false) { S.bt = r.json; S.btError = ''; }
+    if (r.ok && r.json && r.json.ok !== false) { S.bt = r.json; S.btError = ''; saveBtCache(sym, r.json); }
     else { S.bt = null; S.btError = (r.json && r.json.error) ? r.json.error : '백테스트를 불러오지 못했어요'; }
-    render();
+    markDirty('verify');
+    if (S.tab === 'verify') renderTab('verify');
+    else renderAppbar();
   });
+}
+function ensureVerifyData() {
+  if (S.tab !== 'verify') return;
+  if (S.vseg === 'bt') {
+    if (!S.bt || S.btSym !== S.sym) { if (!(S.btLoading && S.btSym === S.sym)) fetchBacktest(S.sym); }
+  } else if (S.vseg === 'market') {
+    if (!S.market) loadMarketLazy(false);
+    if (!S.fg || !Object.keys(S.fg.markets || {}).length) loadFearLazy(false);
+  }
 }
 function refreshAll() {
   if (S.loading) return;
   S.loading = true; renderAppbar();
   const sym = S.sym;
-  Promise.all([apiGet('api/quote?symbol=' + encodeURIComponent(sym) + '&fresh=1'), apiGet('api/market?fresh=1'), apiGet('api/feargreed')]).then(arr => {
+  Promise.all([apiGet('api/quote?symbol=' + encodeURIComponent(sym) + '&fresh=1'), apiGet('api/market?fresh=1'), apiGet('api/feargreed?fresh=1')]).then(arr => {
     const r = arr[0];
     if (r.ok && r.json && r.json.ok !== false) { setQuote(r.json); }
     else S.error = (r.json && r.json.error) ? r.json.error : '조회 실패';
-    if (arr[1].ok && arr[1].json && arr[1].json.market) S.market = arr[1].json.market;
-    if (arr[2].ok && arr[2].json && arr[2].json.feargreed) S.fg = arr[2].json.feargreed;
+    if (arr[1].ok && arr[1].json && arr[1].json.market) { S.market = arr[1].json.market; S.marketAt = Date.now(); }
+    if (arr[2].ok && arr[2].json && arr[2].json.feargreed) { S.fg = arr[2].json.feargreed; S.fgAt = Date.now(); }
     S.loading = false; S.updatedAt = Date.now();
+    dropBtCache(sym);
+    markDirty();
     render();
-    fetchBacktest(sym);
+    ensureVerifyData();
     ensureHoldingQuotes(true);
   });
 }
@@ -334,7 +410,7 @@ function ensureQuote(sym) {
   S.realLoading[sym] = true;
   return apiGet('api/quote?symbol=' + encodeURIComponent(sym)).then(r => {
     S.realLoading[sym] = false;
-    if (r.ok && r.json && r.json.ok !== false) S.quotes[sym] = r.json;
+    if (r.ok && r.json && r.json.ok !== false) { S.quotes[sym] = r.json; markDirty(['real', 'paper', 'home']); }
     return S.quotes[sym] || null;
   });
 }
@@ -343,7 +419,46 @@ function ensureHoldingQuotes(force) {
   const list = S.real.map(h => h.sym).concat(Object.keys(S.paper.pos || {}));
   const uniq = list.filter((s, i) => list.indexOf(s) === i && !S.quotes[s]);
   if (!uniq.length) return;
-  uniq.forEach(s => { ensureQuote(s).then(() => { if (S.tab === 'real' || S.tab === 'paper') render(); }); });
+  uniq.forEach(s => {
+    ensureQuote(s).then(q => {
+      if (q) { markDirty(['real', 'paper', 'home']); scheduleRender(); }
+    });
+  });
+}
+/* v7.0.2: market snapshot (13 charts) + 6-axis fear&greed run after the first screen is up. */
+function loadMarketLazy(force) {
+  if (S.marketBusy) return;
+  if (!force && S.market && (Date.now() - S.marketAt) < 5 * 60 * 1000) return;
+  S.marketBusy = true;
+  apiGet('api/market' + (force ? '?fresh=1' : '')).then(mr => {
+    S.marketBusy = false;
+    if (mr.ok && mr.json && mr.json.market) {
+      S.market = mr.json.market; S.marketAt = Date.now();
+      markDirty(['home', 'verify', 'real']);
+      scheduleRender();
+    }
+  });
+}
+function loadFearLazy(force) {
+  if (S.fgBusy) return;
+  if (!force && S.fg && S.fg.markets && Object.keys(S.fg.markets).length && (Date.now() - S.fgAt) < 10 * 60 * 1000) return;
+  S.fgBusy = true;
+  apiGet('api/feargreed' + (force ? '?fresh=1' : '')).then(fr => {
+    S.fgBusy = false;
+    if (fr.ok && fr.json && fr.json.feargreed) {
+      S.fg = fr.json.feargreed; S.fgAt = Date.now();
+      markDirty(['home', 'verify']);
+      scheduleRender();
+    }
+  });
+}
+function scheduleIdleData(delay) {
+  if (S.idleTimer) return;
+  S.idleTimer = setTimeout(() => {
+    S.idleTimer = 0;
+    loadMarketLazy(false);
+    loadFearLazy(false);
+  }, delay == null ? IDLE_DELAY : delay);
 }
 
 /* =====================================================================
@@ -428,7 +543,7 @@ function onSearchInput(e) {
         S.search.busy = false;
         renderSearchRes();
       });
-    }, 220);
+    }, SEARCH_DEBOUNCE);
   } else { S.search.busy = false; S.search.seq++; }
   renderSearchRes();
 }
@@ -602,6 +717,11 @@ function marketStateOf(q) {
 /* =====================================================================
    TAB: CHART
    ===================================================================== */
+/* v7.0.2: zoom / pan / period taps and resize are coalesced to one repaint per animation frame */
+function scheduleChartRender() {
+  if (S.chartRaf) return;
+  S.chartRaf = RAF(() => { S.chartRaf = 0; markDirty('chart'); if (S.tab === 'chart') renderTab('chart'); });
+}
 function chartSlice() {
   const q = S.quote; if (!q || !q.candles) return null;
   const c = q.candles.d; if (!c || !c.bars || !c.bars.length) return null;
@@ -1353,22 +1473,36 @@ function verifyGuideHtml() {
 
 /* =====================================================================
    RENDER ROUTER
+   v7.0.2: pages are kept in the DOM; only the active tab is rebuilt and only when it is
+   marked dirty. Background data arrivals mark the affected tabs dirty and just request one
+   coalesced repaint (scheduleRender) instead of rebuilding a hidden tab.
    ===================================================================== */
-function render() {
+function paintChrome() {
   $$('.page').forEach(p => p.classList.toggle('on', p.id === 'pg-' + S.tab));
   $$('.bnav button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
-  if (S.tab === 'home') renderHome();
-  else if (S.tab === 'chart') renderChart();
-  else if (S.tab === 'real') { renderReal(); ensureHoldingQuotes(); }
-  else if (S.tab === 'paper') { renderPaper(); ensureHoldingQuotes(); }
-  else if (S.tab === 'verify') renderVerify();
+}
+function renderTab(tab) {
+  if (tab === 'home') renderHome();
+  else if (tab === 'chart') renderChart();
+  else if (tab === 'real') { renderReal(); ensureHoldingQuotes(); }
+  else if (tab === 'paper') { renderPaper(); ensureHoldingQuotes(); }
+  else if (tab === 'verify') renderVerify();
+  S.dirty[tab] = false; S.rendered[tab] = true;
+}
+function render() {
+  paintChrome();
+  renderTab(S.tab);
   renderAppbar();
 }
 function goTab(tab) {
   if (TABS.indexOf(tab) < 0) return;
   S.tab = tab; lset('lastTab', tab);
   window.scrollTo(0, 0);
-  render();
+  paintChrome();
+  /* v7.0.2: switching back to a tab whose data has not changed keeps the existing DOM (no rebuild) */
+  if (!S.rendered[tab] || S.dirty[tab]) renderTab(tab);
+  renderAppbar();
+  if (tab === 'verify') ensureVerifyData();
 }
 
 /* =====================================================================
@@ -1385,7 +1519,7 @@ function wire() {
     if (act === 'goTab') { goTab(t.dataset.v); return; }
     if (act === 'closeSheet' && !t) return;
     if (act === 'closeSheet') { closeSheet(); return; }
-    if (act === 'dismissOnboard') { lset('onboardV7', '1'); renderHome(); return; }
+    if (act === 'dismissOnboard') { lset('onboardV7', '1'); render(); return; }
     if (act === 'openSearch') { openSearchSheet(); return; }
     if (act === 'pick') { selectSymbol(t.dataset.sym); return; }
     if (act === 'refresh') { refreshAll(); return; }
@@ -1394,17 +1528,17 @@ function wire() {
       if (S.watch.indexOf(sym) >= 0) S.watch = S.watch.filter(x => x !== sym); else S.watch.push(sym);
       lset('watchV7', JSON.stringify(S.watch)); toast(S.watch.indexOf(sym) >= 0 ? '관심종목에 추가했어요' : '관심종목에서 뺐어요'); render(); return;
     }
-    if (act === 'cPeriod') { S.chart.period = t.dataset.v; S.chart.zoom = 1; S.chart.pan = 0; saveChart(); renderChart(); return; }
-    if (act === 'cToggle') { const k = t.dataset.v; S.chart[k] = !S.chart[k]; saveChart(); renderChart(); return; }
-    if (act === 'cZoom') { S.chart.zoom = clamp(S.chart.zoom * (t.dataset.v === 'in' ? 1.25 : 0.8), 0.5, 4); renderChart(); return; }
+    if (act === 'cPeriod') { S.chart.period = t.dataset.v; S.chart.zoom = 1; S.chart.pan = 0; saveChart(); scheduleChartRender(); return; }
+    if (act === 'cToggle') { const k = t.dataset.v; S.chart[k] = !S.chart[k]; saveChart(); scheduleChartRender(); return; }
+    if (act === 'cZoom') { S.chart.zoom = clamp(S.chart.zoom * (t.dataset.v === 'in' ? 1.25 : 0.8), 0.5, 4); scheduleChartRender(); return; }
     if (act === 'cPan') {
       const c = chartSlice(); if (!c) return;
       const n = c.bars.length; const shown = clamp(Math.round(Math.min(n, periodBars()) * S.chart.zoom), Math.min(n, 20), n);
       const step = Math.max(1, Math.round(shown * 0.3));
-      S.chart.pan = clamp(S.chart.pan + (t.dataset.v === 'left' ? step : -step), 0, Math.max(0, n - shown)); renderChart(); return;
+      S.chart.pan = clamp(S.chart.pan + (t.dataset.v === 'left' ? step : -step), 0, Math.max(0, n - shown)); scheduleChartRender(); return;
     }
-    if (act === 'vseg') { S.vseg = t.dataset.v; renderVerify(); window.scrollTo(0, 0); return; }
-    if (act === 'fgTab') { S.fgTab = t.dataset.v; renderVerify(); return; }
+    if (act === 'vseg') { S.vseg = t.dataset.v; renderTab('verify'); window.scrollTo(0, 0); ensureVerifyData(); return; }
+    if (act === 'fgTab') { S.fgTab = t.dataset.v; renderTab('verify'); return; }
     if (act === 'holdAdd') { openHoldForm(null); return; }
     if (act === 'holdEdit') { const h = S.real.find(x => x.id === t.dataset.id); if (h) openHoldForm(h); return; }
     if (act === 'holdDel') {
@@ -1436,7 +1570,7 @@ function wire() {
       } catch (e) { toast(txt); }
       return;
     }
-    if (act === 'paperFee') { S.paper.feeOn = !S.paper.feeOn; savePaper(); renderPaper(); return; }
+    if (act === 'paperFee') { S.paper.feeOn = !S.paper.feeOn; savePaper(); render(); return; }
     if (act === 'paperPct') {
       const pct = Number(t.dataset.v) / 100; const inp = $('#paperAmt');
       if (inp) inp.value = String(Math.floor(S.paper.cash * pct));
@@ -1459,6 +1593,13 @@ function wire() {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && Date.now() - S.updatedAt > 120000 && !S.loading) refreshAll();
   });
+  /* v7.0.2: viewport resize repaints the chart at most once per frame burst */
+  let resizeTimer = 0;
+  window.addEventListener('resize', function () {
+    if (S.tab !== 'chart') return;
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { resizeTimer = 0; markDirty('chart'); if (S.tab === 'chart') renderTab('chart'); }, 120);
+  }, { passive: true });
 }
 
 /* =====================================================================
@@ -1467,29 +1608,35 @@ function wire() {
 function boot() {
   loadPrefs();
   wire();
+  if (window.StockEngine && window.StockEngine.warmup) { try { window.StockEngine.warmup(); } catch (e) { } }
   /* initial skeleton render */
+  markDirty();
   render();
-  apiGet('api/load').then(r => {
+  /* v7.0.2: fg=0 → api/load only fetches the quote chart (no 6-axis fear&greed scan at boot) */
+  apiGet('api/load?fg=0').then(r => {
     const d = r.ok && r.json ? r.json : null;
     if (d) {
       S.catalog = (d.catalog || []).map(c => Array.isArray(c) ? { symbol: c[0], name: c[1], market: c[2] } : c);
       if (lget('watchV7') == null) { S.watch = (d.watchlist || []).slice(); lset('watchV7', JSON.stringify(S.watch)); }
       else { try { const w = JSON.parse(lget('watchV7') || '[]'); S.watch = Array.isArray(w) && w.length ? w : (d.watchlist || []).slice(); } catch (e) { S.watch = (d.watchlist || []).slice(); } }
-      if (d.feargreed) S.fg = d.feargreed;
-      if (d.quote) { S.quote = d.quote; S.quotes[d.quote.symbol] = d.quote; S.sym = d.quote.symbol; S.error = ''; if (d.quote.market && typeof d.quote.market === 'object') S.market = d.quote.market; }
+      if (d.feargreed && d.feargreed.markets && Object.keys(d.feargreed.markets).length) { S.fg = d.feargreed; S.fgAt = Date.now(); }
+      if (d.quote) { S.quote = d.quote; S.quotes[d.quote.symbol] = d.quote; S.sym = d.quote.symbol; S.error = ''; if (d.quote.market && typeof d.quote.market === 'object') { S.market = d.quote.market; S.marketAt = Date.now(); } }
       else if (d.error) S.error = '시세를 불러오지 못했어요 (' + d.error + ')';
       S.updatedAt = Date.now();
     } else S.error = '데이터를 불러오지 못했어요';
+    S.booted = true;
+    /* ① 현재가 + 한 줄 결론을 최우선으로 먼저 그림 */
+    markDirty();
     render();
+    /* ② 첫 화면이 뜬 뒤에 시장 스냅샷(13종목) + 공포탐욕 6축을 지연 로딩 */
+    scheduleIdleData();
+    if (S.tab === 'verify') ensureVerifyData();
     const sym = S.sym || 'GOOGL';
-    /* full quote (lite → full) + backtest */
+    /* ③ full quote (lite → full): the 5-year chart is already cached by api/load */
     apiGet('api/quote?symbol=' + encodeURIComponent(sym)).then(qr => {
-      if (qr.ok && qr.json && qr.json.ok !== false) { setQuote(qr.json); render(); }
-      fetchBacktest(sym);
+      if (qr.ok && qr.json && qr.json.ok !== false) { setQuote(qr.json); markDirty(); scheduleRender(); }
+      ensureVerifyData();
     });
-    /* background: market + fear&greed (if not included in load) */
-    if (!S.market) apiGet('api/market').then(mr => { if (mr.ok && mr.json && mr.json.market) { S.market = mr.json.market; render(); } });
-    if (!S.fg || !Object.keys(S.fg.markets || {}).length) apiGet('api/feargreed').then(fr => { if (fr.ok && fr.json && fr.json.feargreed) { S.fg = fr.json.feargreed; render(); } });
     ensureHoldingQuotes();
   });
 }

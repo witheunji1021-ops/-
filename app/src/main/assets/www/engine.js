@@ -8,7 +8,7 @@ const ED = {"CATALOG":[{"symbol":"005930.KS","name":"삼성전자","market":"KR"
    computed locally. No personal data, no server.
    ===================================================================== */
 
-const Engine = { version: '7.0.0', available: true };
+const Engine = { version: '7.0.2', available: true };
 
 const CATALOG = ED.CATALOG;
 const KR_NAME = ED.KR_NAME, US_NAME = ED.US_NAME, CR_NAME = ED.CR_NAME, IDX_NAME = ED.IDX_NAME;
@@ -36,34 +36,95 @@ function minOf(arr) { let m = Infinity; for (let i = 0; i < arr.length; i++) if 
 function clamp(x, a, b) { if (a == null) a = 0; if (b == null) b = 100; return Math.max(a, Math.min(b, x)); }
 
 /* ---------------- fetch + cache ---------------- */
-let _memCache = {};
-let _httpFn = null;
+/* v7.0.2: chart data is cached in memory (bounded LRU) instead of localStorage so we no
+   longer stringify/write hundreds of KB synchronously on the JS thread; only tiny search
+   and CNN results persist. Network access can be asynchronous through the Android bridge. */
+let _memCache = Object.create(null);
+let _httpFn = null;          // synchronous HTTP hook (tests / legacy fallback)
+let _asyncHttpFn = null;     // Promise-based HTTP hook (async bridge / tests)
+let _pre = null;             // url -> response text filled right before a sync handler runs
+let _nb = false;             // while true, httpText never blocks on the native bridge
+let _missing = null;
+let _cseq = 0;
+let _asyncSeq = 0;
+const _asyncCbs = Object.create(null);
+const CACHE_MAX = 48;
+const ASYNC_CONCURRENCY = 6;
 function setHttp(fn) { _httpFn = fn; }
-function lsGet(k) { try { return global.localStorage ? global.localStorage.getItem(k) : (_memCache['L:' + k] == null ? null : _memCache['L:' + k]); } catch (e) { return null; } }
-function lsSet(k, v) { try { if (global.localStorage) global.localStorage.setItem(k, v); else _memCache['L:' + k] = v; } catch (e) { } }
-function lsDel(k) { try { if (global.localStorage) global.localStorage.removeItem(k); else delete _memCache['L:' + k]; } catch (e) { } }
+function setAsyncHttp(fn) { _asyncHttpFn = fn; }
+function hasOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+function lsGet(k) { try { return global.localStorage ? global.localStorage.getItem(k) : null; } catch (e) { return null; } }
+function lsSet(k, v) { try { if (global.localStorage) global.localStorage.setItem(k, v); } catch (e) { } }
+function lsDel(k) { try { if (global.localStorage) global.localStorage.removeItem(k); } catch (e) { } }
 function nowSec() { return Date.now() / 1000; }
 
 function httpText(url) {
+  if (_pre) {
+    if (hasOwn(_pre, url)) return _pre[url];
+    if (_nb) { if (_missing && _missing.indexOf(url) < 0) _missing.push(url); return null; }
+  }
   if (_httpFn) return _httpFn(url);
   if (global.NativeBridge && global.NativeBridge.fetchUrl) return global.NativeBridge.fetchUrl(url);
   return null;
 }
 
+/* Promise-based fetch through MainActivity.fetchUrlAsync: the request runs on a Java worker
+   thread and calls window.__nativeFetchDone(id); the body is pulled with takeFetchResult(id). */
+function asyncHttpText(url) {
+  if (_asyncHttpFn) return Promise.resolve().then(() => _asyncHttpFn(url));
+  const nb = global.NativeBridge;
+  if (nb && nb.fetchUrlAsync) {
+    return new Promise(function (resolve) {
+      try {
+        const id = 'f' + (++_asyncSeq);
+        _asyncCbs[id] = resolve;
+        nb.fetchUrlAsync(url, id);
+      } catch (e) { resolve(null); }
+    });
+  }
+  return Promise.resolve(httpText(url));
+}
+function finishAsyncFetch(id) {
+  const cb = _asyncCbs[id];
+  if (!cb) return;
+  delete _asyncCbs[id];
+  let txt = null;
+  try { const nb = global.NativeBridge; if (nb && nb.takeFetchResult) txt = nb.takeFetchResult(id); } catch (e) { txt = null; }
+  cb(txt);
+}
+if (global) global.__nativeFetchDone = finishAsyncFetch;
+
+function isPersistKey(key) { return key === 'cnn_fg' || key.indexOf('nac|') === 0 || key.indexOf('ys|') === 0; }
 function cacheGet(key) {
-  const raw = lsGet('stp_c:' + key);
-  if (!raw) return null;
-  try { const o = JSON.parse(raw); return o && o.ts ? o : null; } catch (e) { return null; }
+  const m = _memCache[key];
+  if (m && m.ts) return m;
+  if (isPersistKey(key)) {
+    const raw = lsGet('stp_c:' + key);
+    if (raw) { try { const o = JSON.parse(raw); if (o && o.ts) { o.q = ++_cseq; _memCache[key] = o; return o; } } catch (e) { } }
+  }
+  return null;
 }
 function cacheSet(key, val, ttl) {
+  const row = { ts: nowSec(), ttl: ttl || 600, d: val, q: ++_cseq };
+  _memCache[key] = row;
+  if (isPersistKey(key)) {
+    try { lsSet('stp_c:' + key, JSON.stringify({ ts: row.ts, ttl: row.ttl, d: val })); } catch (e) { }
+    return;
+  }
+  const keys = Object.keys(_memCache);
+  if (keys.length > CACHE_MAX) {
+    keys.sort((a, b) => _memCache[a].q - _memCache[b].q);
+    for (let i = 0; i < keys.length - CACHE_MAX; i++) { const k = keys[i]; if (!isPersistKey(k)) delete _memCache[k]; }
+  }
+}
+/* v7.0.1 kept parsed chart JSON in localStorage; drop those big rows once. */
+function purgeLegacyCache() {
   try {
-    const body = JSON.stringify({ ts: nowSec(), ttl: ttl || 600, d: val });
-    lsSet('stp_c:' + key, body);
-    let idx = [];
-    try { idx = JSON.parse(lsGet('stp_c_idx') || '[]'); } catch (e) { idx = []; }
-    idx = idx.filter(x => x !== key); idx.push(key);
-    while (idx.length > 14) { const old = idx.shift(); lsDel('stp_c:' + old); }
-    lsSet('stp_c_idx', JSON.stringify(idx));
+    if (!global.localStorage || lsGet('stp_cache_v2') === '1') return;
+    let idx = []; try { idx = JSON.parse(lsGet('stp_c_idx') || '[]'); } catch (e) { idx = []; }
+    idx.forEach(k => { if (String(k).indexOf('chart|') === 0) lsDel('stp_c:' + k); });
+    lsDel('stp_c_idx');
+    lsSet('stp_cache_v2', '1');
   } catch (e) { }
 }
 
@@ -101,6 +162,10 @@ function parseChart(res, symbol, intraday) {
 }
 
 let _lastNetErr = '';
+function chartUrl(symbol, rng, interval, prepost) {
+  return 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(symbol) +
+    '?range=' + (rng || '5y') + '&interval=' + (interval || '1d') + '&includePrePost=' + (prepost ? 'true' : 'false');
+}
 function yahooChart(symbol, rng, interval, ttl, fresh, prepost, intraday) {
   rng = rng || '5y'; interval = interval || '1d'; ttl = ttl == null ? 600 : ttl;
   const key = 'chart|' + symbol + '|' + rng + '|' + interval + '|' + (prepost ? 1 : 0);
@@ -110,8 +175,7 @@ function yahooChart(symbol, rng, interval, ttl, fresh, prepost, intraday) {
   }
   let data = null;
   try {
-    const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(symbol) +
-      '?range=' + rng + '&interval=' + interval + '&includePrePost=' + (prepost ? 'true' : 'false');
+    const url = chartUrl(symbol, rng, interval, prepost);
     const txt = httpText(url);
     if (txt) {
       const js = JSON.parse(txt);
@@ -283,7 +347,17 @@ function wickGrade(w) {
   return { key: 'warn', label: '주의', pf: 0.56 };
 }
 
+/* v7.0.2: indicator / resample results are memoised per bars array (WeakMap) so a quote and
+   the backtest for the same symbol share one computeInd pass. */
+const _indMemo = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+const _resMemo = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
 function computeInd(bars) {
+  if (_indMemo) { const hit = _indMemo.get(bars); if (hit) return hit; }
+  const res = computeIndRaw(bars);
+  if (_indMemo) { try { _indMemo.set(bars, res); } catch (e) { } }
+  return res;
+}
+function computeIndRaw(bars) {
   const closes = bars.map(b => b[4]), highs = bars.map(b => b[2]), lows = bars.map(b => b[3]), vols = bars.map(b => b[5]);
   const ma5 = sma(closes, 5), ma10 = sma(closes, 10), ma20 = sma(closes, 20), ma60 = sma(closes, 60), ma100 = sma(closes, 100), ma200 = sma(closes, 200);
   const bb = boll(closes, 20, 2.0), bb25 = boll(closes, 20, 2.5);
@@ -345,6 +419,12 @@ function isoWeekKey(dstr) {
   return isoY + '-' + week;
 }
 function resample(bars, freq) {
+  if (!_resMemo) return resampleRaw(bars, freq);
+  let m = _resMemo.get(bars); if (!m) { m = {}; _resMemo.set(bars, m); }
+  if (!m[freq]) m[freq] = resampleRaw(bars, freq);
+  return m[freq];
+}
+function resampleRaw(bars, freq) {
   const groups = []; let cur = [], key = null;
   for (let i = 0; i < bars.length; i++) {
     const b = bars[i];
@@ -1599,8 +1679,12 @@ function apiLoad(params) {
     if (d && d.bars && d.bars.length) { const p = buildQuoteFrom(cands[0], d, fresh, true); if (p) { p.requested = DEFAULT_SYMBOL; q = p; } }
     if (!q) err = _lastNetErr || 'quote_unavailable';
   } catch (e) { err = String((e && e.message) || e); }
+  /* v7.0.2: the 6-axis fear&greed scan (6 more network charts) is opt-in: the page asks for it
+     lazily after the first screen, so home is not held back by it. */
   let fg = null;
-  try { fg = buildFeargreed(false, null); } catch (e) { fg = { asof: null, markets: {}, cnn: null }; }
+  if (params.fg === '1') {
+    try { fg = buildFeargreed(false, null); } catch (e) { fg = { asof: null, markets: {}, cnn: null }; }
+  }
   const compactCatalog = CATALOG.map(c => [c.symbol, c.name, c.market]);
   return { status: 200, json: { ok: true, default_symbol: DEFAULT_SYMBOL, watchlist: DEFAULT_WATCH, catalog: compactCatalog, quote: q,
     feargreed: fg, error: err, generatedAsOf: q ? q.asof : null } };
@@ -1642,6 +1726,116 @@ function apiSearch(params) {
   return { status: 200, json: { ok: true, q: q, results: res.slice(0, 12) } };
 }
 
+/* =====================================================================
+   v7.0.2 — asynchronous request path
+   The synchronous handlers above stay unchanged. handleAsync() first fetches every URL the
+   handler is going to need *concurrently* through the non-blocking bridge, then runs the
+   sync handler with those responses pre-loaded (_pre), so the JS thread never waits on HTTP.
+   ===================================================================== */
+const CNN_FG_URL = 'https://production.dataviz.cnn.io/index/fearandgreed/graphdata';
+function fgUrls(only) {
+  const urls = [CNN_FG_URL];
+  const keys = only ? [String(only).toUpperCase()] : Object.keys(FG_MARKETS);
+  keys.forEach(k => { if (FG_MARKETS[k]) urls.push(chartUrl(FG_MARKETS[k].symbol, '5y', '1d', false)); });
+  if (!only || String(only).toUpperCase() === 'NASDAQ') urls.push(chartUrl('^VXN', '2y', '1d', false));
+  return urls;
+}
+function marketUrls() {
+  const urls = MARKET_SYMBOLS.map(s => chartUrl(s, '2y', '1d', false));
+  urls.push(chartUrl('BTC-USD', '5y', '1d', false));
+  return urls;
+}
+function isUsTickerCandidate(sym) {
+  return !!sym && sym.charAt(0) !== '^' && !/\.(KS|KQ)$/.test(sym) && !/-USD$/.test(sym) && /^[A-Za-z.\-]+$/.test(sym);
+}
+function quoteUrls(symIn) {
+  const cands = candidates(symIn);
+  const urls = cands.map(c => chartUrl(c, '5y', '1d', false));
+  const first = cands[0] || DEFAULT_SYMBOL;
+  if (isUsTickerCandidate(first)) urls.push(chartUrl(first, '1d', '5m', true));   // extendedHours (US pre/post)
+  return urls;
+}
+function backtestUrls(symIn) {
+  const cands = candidates(symIn);
+  const urls = cands.map(c => chartUrl(c, '5y', '1d', false));
+  urls.push(chartUrl('^VIX', '5y', '1d', false));                                  // v6vixOnInd
+  return urls;
+}
+function searchUrls(q) {
+  return ['https://ac.stock.naver.com/ac?q=' + encodeURIComponent(q) + '&target=' + encodeURIComponent('stock,index,etf'),
+    'https://query2.finance.yahoo.com/v1/finance/search?q=' + encodeURIComponent(q) + '&quotesCount=10&newsCount=0'];
+}
+function planUrls(ep, params) {
+  if (ep === 'load') {
+    const urls = [chartUrl(candidates(DEFAULT_SYMBOL)[0], '5y', '1d', false)];
+    if (params.fg === '1') fgUrls(null).forEach(u => urls.push(u));
+    return urls;
+  }
+  if (ep === 'quote') return quoteUrls(params.symbol || DEFAULT_SYMBOL);
+  if (ep === 'backtest') return backtestUrls(params.symbol || DEFAULT_SYMBOL);
+  if (ep === 'market') return marketUrls();
+  if (ep === 'feargreed') return fgUrls(params.market || null);
+  if (ep === 'search') return params.q ? searchUrls(params.q) : [];
+  return [];
+}
+function runLimited(urls, limit, fn) {
+  const out = new Array(urls.length);
+  let next = 0;
+  function worker() {
+    if (next >= urls.length) return Promise.resolve();
+    const i = next++;
+    return fn(urls[i]).then(t => { out[i] = t; return worker(); }, () => { out[i] = null; return worker(); });
+  }
+  const workers = [];
+  for (let k = 0; k < Math.min(limit, urls.length); k++) workers.push(worker());
+  return Promise.all(workers).then(() => out);
+}
+function parseQuery(path) {
+  const qi = path.indexOf('?');
+  const p = qi >= 0 ? path.slice(0, qi) : path;
+  const params = {};
+  if (qi >= 0) path.slice(qi + 1).split('&').forEach(kv => { const a = kv.split('='); if (a[0]) params[decodeURIComponent(a[0])] = decodeURIComponent((a[1] || '').replace(/\+/g, ' ')); });
+  return { ep: p.replace(/^\/+/, '').replace(/^api\//, ''), params: params };
+}
+/* true when the URL's response is already in the memory cache (skipped by handleAsync prefetch) */
+function chartCacheKeyOfUrl(url) {
+  const m = /\/v8\/finance\/chart\/([^?]+)\?(.*)$/.exec(url);
+  if (!m) return null;
+  const qp = {};
+  m[2].split('&').forEach(kv => { const a = kv.split('='); qp[a[0]] = a[1]; });
+  return 'chart|' + decodeURIComponent(m[1]) + '|' + (qp.range || '5y') + '|' + (qp.interval || '1d') + '|' + (qp.includePrePost === 'true' ? 1 : 0);
+}
+function isUrlFresh(url, fresh) {
+  if (fresh) return false;
+  if (url === CNN_FG_URL) { const r = cacheGet('cnn_fg'); return !!(r && (nowSec() - r.ts) < (r.ttl || 600)); }
+  const k = chartCacheKeyOfUrl(url);
+  if (!k) return false;
+  const row = cacheGet(k);
+  return !!(row && row.d && (nowSec() - row.ts) < (row.ttl || 600));
+}
+Engine.hasAsyncBridge = function () {
+  return !!_asyncHttpFn || !!(global.NativeBridge && global.NativeBridge.fetchUrlAsync);
+};
+Engine.handleAsync = function (path) {
+  if (!Engine.hasAsyncBridge()) return Promise.resolve(Engine.handle(path));
+  const q = parseQuery(path);
+  const fresh = q.params.fresh === '1';
+  let urls = [];
+  try { urls = planUrls(q.ep, q.params).filter((u, i, a) => a.indexOf(u) === i && !isUrlFresh(u, fresh)); } catch (e) { urls = []; }
+  return runLimited(urls, ASYNC_CONCURRENCY, asyncHttpText).then(texts => {
+    const pre = Object.create(null);
+    for (let i = 0; i < urls.length; i++) if (texts[i] != null) pre[urls[i]] = texts[i];
+    _pre = pre; _nb = true; _missing = [];
+    let r;
+    try { r = Engine.handle(path); }
+    catch (e) { r = { status: 500, json: { ok: false, error: String((e && e.message) || e) } }; }
+    finally { _pre = null; _nb = false; }
+    Engine._lastMissing = _missing || [];
+    return r;
+  });
+};
+Engine.warmup = function () { purgeLegacyCache(); };
+
 Engine.handle = function (path) {
   const qi = path.indexOf('?');
   const p = qi >= 0 ? path.slice(0, qi) : path;
@@ -1663,8 +1857,10 @@ Engine.handle = function (path) {
 };
 Engine.core = { computeInd: computeInd, computeSignals: computeSignals, runBacktest: runBacktest, buildQuoteFrom: buildQuoteFrom,
   buildMarket: buildMarket, buildFeargreed: buildFeargreed, searchAll: searchAll, candidates: candidates, yahooChart: yahooChart,
-  resample: resample, parseChart: parseChart, fgForMarket: fgForMarket, fgAxesAt: fgAxesAt, FG_MARKETS: FG_MARKETS };
+  resample: resample, parseChart: parseChart, fgForMarket: fgForMarket, fgAxesAt: fgAxesAt, FG_MARKETS: FG_MARKETS, chartUrl: chartUrl };
 Engine.setHttp = setHttp;
+Engine.setAsyncHttp = setAsyncHttp;
+Engine.clearCache = function () { _memCache = Object.create(null); };
 
 global.StockEngine = Engine;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));
