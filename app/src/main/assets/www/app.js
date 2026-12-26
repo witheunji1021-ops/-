@@ -55,12 +55,15 @@ const SWING_OTHER = [
   { n: '추세 따라가기 (돈치안)', cagr: 6.61, mdd: -70.30, win: 33.8, m6: -53.65, m3: -35.75, note: '비용 0.30% 기준' }
 ];
 const PERF_ROWS = [
-  { n: 'Blend-B', cagr: 15.8, mdd: -23.3, mul: '5.46배', cls: 'etf' },
-  { n: 'Blend-A', cagr: 14.5, mdd: -23.5, mul: '4.80배', cls: 'etf' },
-  { n: 'Blend-C', cagr: 13.0, mdd: -21.9, mul: '4.10배', cls: 'etf' },
-  { n: 'S&P500 (360750)', cagr: 14.7, mdd: -30, mul: '4.87배', cls: 'cmp' },
-  { n: '나스닥100 (133690)', cagr: 19.2, mdd: -31, mul: '~7.7배', cls: 'cmp' },
-  { n: 'KODEX 200', cagr: 12.5, mdd: -51, mul: '3.91배', cls: 'cmp' }
+  { id: 'V16', n: 'VT418-16 (공격)', cagr: 24.92, mdd: -22.44, mul: '13.13배', cls: 'vt' },
+  { id: 'V14', n: 'VT418-14 (균형)', cagr: 21.62, mdd: -20.21, mul: '9.63배', cls: 'vt' },
+  { id: 'V12', n: 'VT418-12 (방어)', cagr: 17.25, mdd: -17.32, mul: '6.31배', cls: 'vt' },
+  { n: '나스닥100 (133690)', cagr: 19.21, mdd: -31.02, mul: '7.64배', cls: 'cmp' },
+  { n: 'S&P500 (360750)', cagr: 14.65, mdd: -30.21, mul: '4.87배', cls: 'cmp' },
+  { id: 'B', n: 'Blend-B', cagr: 15.82, mdd: -23.27, mul: '5.47배', cls: 'etf' },
+  { id: 'A', n: 'Blend-A', cagr: 14.52, mdd: -23.48, mul: '4.80배', cls: 'etf' },
+  { id: 'C', n: 'Blend-C', cagr: 12.97, mdd: -21.92, mul: '4.10배', cls: 'etf' },
+  { n: 'KODEX 200', cagr: 12.50, mdd: -50.53, mul: '3.91배', cls: 'cmp' }
 ];
 /* v8.5.0 — 실부담비용(총보수+기타+중개수수료) 2026-12-24 KOFIA·KRX 공시 기준 · 최저비용 대체 안내 (results.json 실측은 그대로) */
 const ETF_COST = {
@@ -82,7 +85,7 @@ const DEFAULT_WATCH = ['069500.KS', '005930.KS', '000660.KS', '229200.KS', '0002
 const DEFAULT_WATCH_NAMES = { '069500.KS': 'KODEX 200', '005930.KS': '삼성전자', '000660.KS': 'SK하이닉스', '229200.KS': 'KODEX 코스닥150', '000270.KS': '기아' };
 /* v7.2.0 국내 전용: Offline-First(0.00초 즉시 오픈) 유지 + 국내 종목은 네이버 금융 한국 서버 직결, 해외만 Yahoo 폴백.
    실시간 갱신은 100% 백그라운드로 돌리고 상단 우측 상태 칩만 갱신한다 (스켈레톤 없음). */
-const APP_VERSION = '8.5.0';
+const APP_VERSION = '8.6.0';
 const CACHE_PREFIX = 'stp_q_v72:';
 const CACHE_IDX_KEY = 'stp_q_v72_idx';
 const CACHE_MAX_SYMS = 5;
@@ -140,6 +143,11 @@ const BLEND_ETFS = {
   '308620.KS': { code: '308620', nm: 'KODEX 미국채10년선물', short: '미국채10년', badge: '미채', tone: 'indigo', role: '방어', px: 11050, w: -0.5978, hist: [12536.5,12526.7,12492.1,12556.3,12571.1,12585.9,12580.9,12580.9,12615.5,12349.0,12270.0,12210.0,12260.0,12260.0,12280.0,12295.0,12315.0,12370.0,12400.0,12480.0,12515.0,12575.0,12535.0,12530.0,12480.0,12500.0,12435.0,12440.0,12410.0,12225.0,12220.0,12050.0,12065.0,12170.0,12445.0,12230.0,12280.0,12450.0,12500.0,12395.0,12425.0,12390.0,12300.0,12375.0,12395.0,12410.0,12365.0,12425.0,12300.0,12285.0,12420.0,12600.0,12690.0,12570.0,12615.0,12730.0,12575.0,12540.0,12605.0,12665.0,12720.0,12705.0,12665.0,12720.0,12700.0,12730.0,12585.0,12640.0,12705.0,12650.0,12755.0,12945.0,12745.0,12795.0,12715.0,12700.0,12685.0,12515.0,12570.0,12565.0,12585.0,12575.0,12550.0,12540.0,12570.0,12560.0,12510.0,12550.0,12540.0,12555.0,12475.0,12480.0,12515.0,12490.0,12350.0,12285.0,12300.0,12420.0,12420.0,12530.0,12550.0,12550.0,12575.0,12505.0,12570.0,12535.0,12565.0,12680.0,12620.0,12625.0,12595.0,12675.0,12645.0,12770.0,12840.0,12955.0,12810.0,12640.0,12765.0,12795.0,12800.0,12745.0,12730.0,12770.0,12840.0,12835.0,12920.0,12940.0,12960.0,13030.0,12990.0,13090.0,13130.0,13100.0,13090.0,12870.0,12905.0,12865.0,12590.0,12630.0,12630.0,12595.0,12485.0,12445.0,12445.0,12410.0,12355.0,12370.0,12235.0,12200.0,12290.0,12240.0,12095.0,11950.0,11945.0,11940.0,11955.0,11960.0,11935.0,11840.0,11880.0,11805.0,11855.0,11880.0,11890.0,11800.0,11715.0,11695.0,11615.0,11555.0,11595.0,11630.0,11590.0,11495.0,11445.0,11405.0,11355.0,11310.0,11255.0,11145.0,11175.0,11090.0,11095.0,11070.0,11095.0,11145.0,11240.0,11350.0,11395.0,11350.0,11155.0,11170.0,11065.0,10980.0,10975.0,10985.0,10965.0,10860.0,10835.0,10810.0,10835.0,10945.0,10890.0,11005.0,10925.0,10920.0,10860.0,10820.0,10835.0,10930.0,10930.0,10910.0,10995.0,11015.0,11050.0,11115.0,11120.0,11105.0,11180.0,11320.0,11205.0,11125.0,10995.0,10990.0,10950.0,10930.0,10975.0,10960.0,10900.0,11055.0,11160.0,11145.0,11190.0,11165.0,11115.0,10985.0,10970.0,10905.0,10870.0,10870.0,10835.0,10910.0,10900.0,10940.0,11050.0,11005.0,11220.0,11270.0,11175.0,11105.0,11045.0,11080.0,11080.0,11050.0] },
 };
 const BLEND_ORDER = ['B', 'A', 'C'];
+/* v8.6.0 — VT418 3종이 기본 1순위 · 기존 Blend(A/B/C)는 무레버·연금용 옵션으로 유지 */
+const BLEND_VT = ['V16', 'V14', 'V12'];
+const BLEND_ALL = ['V16', 'V14', 'V12', 'A', 'B', 'C'];
+const DEFAULT_BLEND = 'V16';
+const BLEND_SEG_LABEL = { A: 'Blend-A · 연금', B: 'Blend-B · ISA', C: 'Blend-C · 초방어' };
 const BLEND_SCORE_SYMS = ['148070.KS', '161510.KS', '459580.KS', '195970.KS', '133690.KS', '418660.KS', '069500.KS', '360750.KS', '229200.KS', '261240.KS', '195980.KS', '308620.KS', '411060.KS'];
 const BLEND_BUNDLE_ASOF = '2026-12-24';
 const BLENDS = {
@@ -150,6 +158,49 @@ const BLENDS = {
   C: { id: 'C', tab: '초방어 · Blend-C', name: 'Blend-C', sub: '초방어 방치형', cagr: 12.97, mdd: -21.92, trades: 0.22, sharpe: 1.06, calmar: 0.59, median: 15.95, y1524: 13.98, isa: 12.23, gen: 11.76, stress50: 12.48,
     rows: [['459580.KS',50.0],['161510.KS',12.5],['411060.KS',12.5],['148070.KS',12.5],['133690.KS',12.5]] },
 };
+
+/* =====================================================================
+   v8.6.0 — 🚀 VT418 시리즈 (기본 1순위 · 공격형 VT418-16)
+   출처: research/blend-beater/results.json · 2015-05-29~2026-12-24 (11.6년) · 원화 · 국내 상장 ETF · 왕복 0.10% 차감 · 세전
+   Blend-0(무레버 4-슬리브) + 변동성 타기팅(목표 16/14/12% · look20) + 추세 게이트(133690·069500) + 418660(나스닥100 2X) 레버(≤50/35/15%)
+   - VT418-16 (공격 · 기본): 연 24.92% · MDD −22.44% · Sharpe 1.44 · Calmar 1.11
+   - VT418-14 (균형):      연 21.62% · MDD −20.21% · Sharpe 1.47 · Calmar 1.07
+   - VT418-12 (방어):      연 17.25% · MDD −17.32% · Sharpe 1.45 · Calmar 1.00
+   게이트 = (133690 13612W>0 & 종가>SMA200) OR (069500 13612W>0 & 종가>SMA200) → ON이면 f=k−1만큼 418660, OFF면 무레버(418660 0%).
+   매일 종가 확인 — 보유 중 게이트가 깨지면 다음 날 418660 전량 매도 · 무레버 비중으로 복귀.
+   ※ 418660은 중개형 ISA 전용(연금저축·IRP 매수 불가) · 2022-02 상장 전(6.8년)은 QLD×환율 프록시 · 실전 보수적 기대 연 15~20%
+   ===================================================================== */
+const VT418_YEARS = [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
+const VT418 = {
+  V16: { id: 'V16', name: 'VT418-16', tab: 'VT418-16 · 공격', short: 'VT418-16', role: '공격', tv: 16, cap: 50,
+    sub: '공격형 · 변동성 16% · 캡 50% · 중개형 ISA 전용', cagr: 24.92, mdd: -22.44, trades: 0.5, sharpe: 1.44, calmar: 1.11,
+    median: 33.9, y1524: 24.46, isa: 23.89, gen: 23.27, stress30: 23.65, stress50: 22.40,
+    y2022: -21.7, y2026: 20.4, m6: -10.7, m3: -8.5, p1: 14.2, p2: 22.0, p3: 38.8, eqFinal: 13.13,
+    levAvg: 29.3, levOn: 69.8, levMax: 50,
+    year: [1.3, 10.7, 33.1, 8.0, 34.6, 44.6, 45.1, -21.7, 49.7, 48.9, 37.1, 20.4] },
+  V14: { id: 'V14', name: 'VT418-14', tab: 'VT418-14 · 균형', short: 'VT418-14', role: '균형', tv: 14, cap: 35,
+    sub: '균형형 · 변동성 14% · 캡 35% · 중개형 ISA 전용', cagr: 21.62, mdd: -20.21, trades: 0.4, sharpe: 1.47, calmar: 1.07,
+    median: 29.0, y1524: 20.09, isa: 20.66, gen: 20.07, stress30: 20.46, stress50: 19.31,
+    y2022: -19.7, y2026: 24.3, m6: -9.2, m3: -7.3, p1: 11.7, p2: 18.1, p3: 35.3, eqFinal: 9.63,
+    levAvg: 18.9, levOn: 62.6, levMax: 35,
+    year: [2.4, 7.6, 28.3, 5.4, 29.6, 37.3, 36.0, -19.7, 39.3, 41.2, 36.1, 24.3] },
+  V12: { id: 'V12', name: 'VT418-12', tab: 'VT418-12 · 방어', short: 'VT418-12', role: '방어', tv: 12, cap: 15,
+    sub: '초방어형 · 변동성 12% · 캡 15% · 중개형 ISA 전용', cagr: 17.25, mdd: -17.32, trades: 0.4, sharpe: 1.45, calmar: 1.00,
+    median: 24.0, y1524: 14.95, isa: 16.39, gen: 15.85, stress30: 16.22, stress50: 15.21,
+    y2022: -17.0, y2026: 24.3, m6: -7.6, m3: -6.1, p1: 8.5, p2: 13.8, p3: 29.7, eqFinal: 6.31,
+    levAvg: 7.4, levOn: 54.7, levMax: 15,
+    year: [3.2, 2.4, 22.8, 3.3, 23.7, 28.9, 26.6, -17.0, 26.3, 33.9, 33.7, 24.3] }
+};
+/* 12/24 종가 스냅샷: 게이트 OFF → 세 카드 모두 무레버 Blend-0 비중
+   CD금리 45.0% · 국고채 28.75% · 나스닥100 18.75% · 고배당 3.75% · 금 3.75% = 100.00% (418660 0%) */
+const VT418_ROWS = [['459580.KS', 45.0], ['148070.KS', 28.75], ['133690.KS', 18.75], ['161510.KS', 3.75], ['411060.KS', 3.75]];
+const VT418_ASOF = '2026-12-24';
+Object.keys(VT418).forEach(function (k) {
+  const v = VT418[k];
+  BLENDS[k] = { id: k, vt: true, tab: v.tab, name: v.name, sub: v.sub, cagr: v.cagr, mdd: v.mdd, trades: v.trades, sharpe: v.sharpe,
+    calmar: v.calmar, median: v.median, y1524: v.y1524, isa: v.isa, gen: v.gen, stress50: v.stress50,
+    rows: VT418_ROWS.map(function (r) { return [r[0], r[1]]; }) };
+});
 
 /* v8.3.0 — 12년 실측 곡선 번들 (research/isa-etf-king/results.json · 2015-05-29~2026-12-24 · 원화 · 국내 상장 ETF · 왕복 0.10% 비용 차감)
    값 = 시작(2015-05-29) 100 기준 누적 지수 ×10 정수 · 월별 마지막 거래일 · 연도별 수익률은 %% 1자리 */
@@ -877,9 +928,11 @@ const S = {
   detailSym: '', detailFrom: 'home', sigMore: false, mktOpen: false, invSeg: 'real',
   paperSym: DEFAULT_SYM, paperSearch: { q: '', res: [], busy: false, seq: 0, timer: null },
   /* v8.2.0: Blend-B/A/C · 투자금 계산기 · 13612W 실시간 · 차트 크로스헤어 */
-  blend: 'B', blendAmt: 10000000, blendLive: {}, blendBusy: {}, blendAt: {}, chartGeom: null, chartDrag: false,
+  blend: 'V16', blendAmt: 10000000, blendLive: {}, blendBusy: {}, blendAt: {}, chartGeom: null, chartDrag: false,
+  /* v8.6.0: 🚦 게이트 전이 기억(깨짐 감지) · 표시 상태 */
+  gateLastOn: null, gateBreak: false, gateShownOn: null, gateShownLive: null,
   /* v8.5.0: 홈/전략 세그먼트 · 가상투자 멀티 지갑 · 되돌리기 스냅샷 */
-  homeSeg: 'etf', stgSeg: 'etf', paperBlend: 'B', wallets: [], walletId: 'w1', lastPaperUndo: null, etfHoldOpen: false, stgSub: { etf: 'sum', swing: 'how' },
+  homeSeg: 'etf', stgSeg: 'etf', paperBlend: 'V16', wallets: [], walletId: 'w1', lastPaperUndo: null, etfHoldOpen: false, stgSub: { etf: 'sum', swing: 'how' },
   /* v8.3.0: 설정 시트 · 네이티브 알림 · 12년 곡선 툴팁 · 당겨서 새로고침 */
   notify: { rebal: false, target: false }, cvGeom: null, cvDrag: false, cvIdx: -1, sheetKind: '', pullBusy: false,
   chart: { period: '3M', ma: true, bb: true, kc: false, ref: false, zoom: 1, pan: 0 },
@@ -961,7 +1014,7 @@ function loadPrefs() {
   try { const c = JSON.parse(lget('chartV7') || 'null'); if (c && typeof c === 'object') S.chart = Object.assign(S.chart, c); } catch (e) { }
   try { loadWallets(); } catch (e) { S.wallets = []; S.walletId = 'w1'; S.paper = null; loadWallets(); }
   try { const h = JSON.parse(lget('real_holdings') || '[]'); S.real = Array.isArray(h) ? h : []; } catch (e) { S.real = []; }
-  try { const bl = JSON.parse(lget('blendV82') || 'null'); if (bl) { if (BLENDS[bl.b]) S.blend = bl.b; if (isNum(bl.amt) && Number(bl.amt) > 0) S.blendAmt = Math.floor(Number(bl.amt)); } } catch (e) { }
+  try { const bl = JSON.parse(lget('blendV82') || 'null'); if (bl) { if (BLENDS[bl.b]) S.blend = (bl.b === 'B' && !bl.v86) ? DEFAULT_BLEND : bl.b; if (isNum(bl.amt) && Number(bl.amt) > 0) S.blendAmt = Math.floor(Number(bl.amt)); } } catch (e) { }
   notifyLoad();
   try { const rcRaw = lget('real_cash_v84'); if (rcRaw != null && isFinite(Number(rcRaw))) S.realCash = Math.round(Number(rcRaw)); } catch (e) { }
   try { const fv = JSON.parse(lget('sigFav_v84') || '[]'); if (Array.isArray(fv)) S.fav = fv.map(String); } catch (e) { S.fav = []; }
@@ -1050,7 +1103,7 @@ function walletTemplateGo(tpl) {
   if (!w) return;
   S.invSeg = 'paper';
   if (S.tab !== 'paper') goTab('paper'); else renderTab('paper');
-  if (tpl === 'B' || tpl === 'A' || tpl === 'C') { S.paperBlend = tpl; openPaperBlendSheet(tpl, w.cash); return; }
+  if (BLEND_ALL.indexOf(tpl) >= 0) { S.paperBlend = tpl; openPaperBlendSheet(tpl, w.cash); return; }
   if (tpl === 'swing') { closeSheet(); paperSwingTopGo(); return; }
   closeSheet(); toast(w.name + '을 만들었어요 · 현금 ' + money(w.cash, 'KRW'));
 }
@@ -1350,6 +1403,7 @@ function refreshAll(opts) {
     markDirty(); render();
     ensureVerifyData();
     if (S.tab === 'strategy' || opts.blend) blendEnsureScores(true);
+    try { gateEnsure(true); } catch (e) { }
     ensureHoldingQuotes(true);
     return true;
   }).catch(e => {
@@ -1445,6 +1499,7 @@ function openSheet(inner) {
   const bg = $('#sheetBg'), sh = $('#sheet');
   S.sheetKind = '';
   sh.innerHTML = '<div class="grab"></div>' + inner;
+  try { sh.scrollTop = 0; } catch (e) { }   // v8.6.0: 이전 시트 스크롤 위치가 다음 시트에 남지 않게
   bg.classList.add('on'); bg.setAttribute('aria-hidden', 'false');
 }
 function closeSheet() { const bg = $('#sheetBg'); if (bg) { bg.classList.remove('on'); bg.setAttribute('aria-hidden', 'true'); } S.form = null; S.sheetKind = ''; }
@@ -1627,7 +1682,7 @@ function stratBadgeHtml(strat, big) {
 }
 function etfTagOf(sym) { return ETF_TAG[String(sym || '')] || '주식'; }
 function isBlendSym(sym) {
-  const bs = [BLENDS.B, BLENDS.A, BLENDS.C];
+  const bs = BLEND_ALL.map(function (k) { return BLENDS[k]; });
   for (let i = 0; i < bs.length; i++) { const rows = (bs[i] && bs[i].rows) || []; for (let j = 0; j < rows.length; j++) if (rows[j][0] === sym) return true; }
   return false;
 }
@@ -1638,13 +1693,18 @@ function blendDefenseModel(b) {
     if (t === '예금형') dep += w; else if (t === '안전자산') safe += w; else if (t === '레버') lev += w; else if (t === '금') gold += w; else if (t === '배당') div += w; else stock += w; });
   return { dep: dep, safe: safe, stock: stock, lev: lev, gold: gold, div: div, defP: Math.round((dep + safe) * 100) / 100, riskP: Math.round((stock + lev + gold + div) * 100) / 100 };
 }
-function etfModeText() {
+function etfModeText(b) {
+  if (b && b.vt) {
+    const g = gateState();
+    if (g.on) return { ok: true, txt: '상승장 모드', sub: '게이트 ON — 나스닥100·코스피200 중 하나가 200일선 위라 418660 레버를 켜요' };
+    return { ok: false, txt: '방어 중', sub: '게이트 OFF — 지금은 예금·국채처럼 안전한 자산을 많이 들고 있어요' };
+  }
   const m = macroState();
   if (!m) return { ok: null, txt: '확인 중', sub: '시장 상태를 불러오는 중이에요' };
   if (m.investOk) return { ok: true, txt: '투자 OK', sub: '지금은 주식을 더 많이 들고 있어요' };
   return { ok: false, txt: '방어 중', sub: '지금은 예금·국채처럼 안전한 자산을 많이 들고 있어요' };
 }
-function homeSegGo(v) { S.homeSeg = (v === 'swing') ? 'swing' : 'etf'; markDirty('home'); if (S.tab === 'home') renderTab('home'); }
+function homeSegGo(v) { S.homeSeg = (v === 'swing') ? 'swing' : 'etf'; markDirty('home'); if (S.tab === 'home') renderTab('home'); if (S.homeSeg === 'etf') { try { gateEnsure(false); } catch (e) { } } }
 function stgSegGo(v) { S.stgSeg = (v === 'swing') ? 'swing' : 'etf'; markDirty('strategy'); if (S.tab === 'strategy') renderTab('strategy'); }
 function homeSegHtml() {
   const onEtf = S.homeSeg !== 'swing';
@@ -1666,23 +1726,30 @@ function etfYieldSummary(b, amt) {
   return { lo: lo, hi: hi, mid: (lo + hi) / 2, mLo: lo / 12, mHi: hi / 12, mMid: (lo + hi) / 24, cdLo: cdLo, cdHi: cdHi, cdMid: (cdLo + cdHi) / 2, cdAmt: cdAmt };
 }
 /* ---------- v8.5.0 핵심 KPI 3칸: 투자원금 · 현재 수익 · 예상 연 수익(참고) ---------- */
+/* v8.6.0: 전략 전체 기대 연수익 밴드 — VT418(VT418-16 기본)은 보수 기대 15~20%, 기존 Blend는 8~13% */
+function stratBand() {
+  const b = blendOf();
+  if (b && b.vt) return { lo: 0.15, hi: 0.20, txt: '15~20%', note: b.name + ' 2015~2026 실측 연 ' + b.cagr.toFixed(2) + '%를 그대로 쓰지 않고, 표본 내 선택·나스닥 강세 의존을 감안해 보수적으로 낮춘 연 15~20%를 참고 기준으로 잡았어요.' };
+  return { lo: 0.08, hi: 0.13, txt: '8~13%', note: 'Blend-B 2015~2026 실측 연 15.8%를 그대로 쓰지 않고, 보수적으로 낮춘 연 8~13%를 참고 기준으로 잡았어요.' };
+}
 function kpiOfReal() {
   const sm = realSummaryModel();
   let intLo = 0, intHi = 0;
   (sm.items || []).forEach(function (it) { const y = ETF_YIELD[it.sym]; if (y && y.kind === 'int') { intLo += it.ev * y.lo / 100; intHi += it.ev * y.hi / 100; } });
   const intMid = (intLo + intHi) / 2;
   return { has: sm.has, total: sm.total, investV: sm.investV, cash: sm.cash, cost: sm.cost, pnl: sm.pnl, pnlPct: sm.pnlPct,
-    intMid: intMid, intLo: intLo, intHi: intHi, stratLo: sm.investV * 0.08, stratHi: sm.investV * 0.13 };
+    intMid: intMid, intLo: intLo, intHi: intHi, stratLo: sm.investV * stratBand().lo, stratHi: sm.investV * stratBand().hi };
 }
 function kpi3Html(o) {
   const cl = dirCls(o.pnl);
+  const sb = stratBand();
   const intTxt = o.intMid > 0 ? ('연 약 +' + wonMan(o.intMid)) : '이자형 없음';
   return `<div class="kpi3" role="group" aria-label="투자 핵심 지표">
     <div class="k3"><span class="k3-k">투자원금</span><b class="k3-v num">${nf(o.cost, 0)}원</b><span class="k3-s">매수 원가</span></div>
     <div class="k3"><span class="k3-k">현재 수익</span><b class="k3-v num ${cl}">${o.pnl === 0 ? '0원' : (arrow(o.pnl) + ' ' + signed(o.pnl, 0) + '원')}</b><span class="k3-s num ${cl}">${pctS(o.pnlPct, 2)}</span></div>
-    <button type="button" class="k3 k3y" data-act="yieldInfo" data-v="${esc(o.mode || 'real')}" aria-label="예상 연 수익 자세히 보기"><span class="k3-k">예상 연 수익</span><b class="k3-v num">${esc(intTxt)}</b><span class="k3-s">기대 8~13% ›</span></button>
+    <button type="button" class="k3 k3y" data-act="yieldInfo" data-v="${esc(o.mode || 'real')}" aria-label="예상 연 수익 자세히 보기"><span class="k3-k">예상 연 수익</span><b class="k3-v num">${esc(intTxt)}</b><span class="k3-s">기대 ${esc(sb.txt)} ›</span></button>
   </div>
-  <div class="k3-line">① 이자·배당형 <b class="num">${esc(intTxt)}</b>${o.intMid > 0 ? ' (월 약 +' + esc(wonMan(o.intMid / 12)) + ')' : ''} · ② 전략 전체 기대 <b class="num">연 8~13%</b>${o.investV > 0 ? ' (연 약 +' + esc(wonMan(o.stratLo)) + '~' + esc(wonMan(o.stratHi)) + ')' : ''} · 참고</div>`;
+  <div class="k3-line">① 이자·배당형 <b class="num">${esc(intTxt)}</b>${o.intMid > 0 ? ' (월 약 +' + esc(wonMan(o.intMid / 12)) + ')' : ''} · ② 전략 전체 기대 <b class="num">연 ${esc(sb.txt)}</b>${o.investV > 0 ? ' (연 약 +' + esc(wonMan(o.stratLo)) + '~' + esc(wonMan(o.stratHi)) + ')' : ''} · 참고</div>`;
 }
 function kpiHeroHtml() {
   const k = kpiOfReal();
@@ -1690,7 +1757,7 @@ function kpiHeroHtml() {
     return `<div class="card kpi-hero" id="kpiHero">
       <div class="kh-k">실전 계좌 · 총자산</div>
       <div class="kh-v num">투자 전</div>
-      <div class="kh-empty"><span>아직 실전 보유가 없어요 — <b>1,000만 원</b>이면 6개 ETF 비중을 바로 계산해 드려요</span><button type="button" class="btn primary block kh-cta" data-act="simGo">1,000만 원으로 시뮬레이션 보기 ›</button></div>
+      <div class="kh-empty"><span>아직 실전 보유가 없어요 — <b>1,000만 원</b>이면 ${(blendOf().rows || []).length}개 ETF 비중을 바로 계산해 드려요</span><button type="button" class="btn primary block kh-cta" data-act="simGo">1,000만 원으로 시뮬레이션 보기 ›</button></div>
     </div>`;
   }
   return `<div class="card kpi-hero" id="kpiHero">
@@ -1710,14 +1777,16 @@ function yieldInfoSheet(mode) {
     <div class="card tight" style="margin-bottom:10px"><div class="h3">① 이자·배당형 <b class="num up">${intMid > 0 ? '연 약 +' + wonMan(intMid) : '—'}</b></div>
       <div class="sub" style="line-height:1.6;margin-top:4px">CD금리 연 3.0~3.2%(CD91일 연동) · 국고채 2.8~3.3% · 고배당 분배율 4~5% <b>참고 범위</b>로만 계산했어요. 금리·분배율은 변동될 수 있어요.</div></div>
     <div class="card tight" style="margin-bottom:10px"><div class="h3">② 전략 전체 기대치 <b class="num up">${stratLo > 0 ? '연 약 +' + wonMan(stratLo) + '~' + wonMan(stratHi) : '—'}</b></div>
-      <div class="sub" style="line-height:1.6;margin-top:4px">Blend-B 2015~2026 실측 연 15.8%를 그대로 쓰지 않고, 보수적으로 낮춘 <b>연 8~13%</b>를 참고 기준으로 잡았어요.</div></div>
+      <div class="sub" style="line-height:1.6;margin-top:4px">${esc(stratBand().note).replace(esc(stratBand().txt), '<b>연 ' + esc(stratBand().txt) + '</b>')}</div></div>
     <div class="ap-warn">과거 실측 기반 참고 추정치이며 원금 손실이 가능해요 · 미래 수익을 보장하지 않아요.</div>`);
 }
 function etfHeroHtml() {
-  const b = BLENDS.B, rb = rebalInfo(), dm = blendDefenseModel(b), md = etfModeText();
+  const b = blendOf(), rb = rebalInfo(), dm = blendDefenseModel(b), md = etfModeText(b);
   const cls = md.ok === true ? 'on' : 'def';
+  const nEtf = (b.rows || []).length + (b.vt ? 1 : 0);
   return `<div class="card etf-hero" id="etfHero">
-    <div class="eh-top"><span class="strat-ch etf big">🛡 월 1회 ETF</span><span class="eh-role">주력</span><span class="eh-blend">Blend-B</span></div>
+    <div class="eh-top"><span class="strat-ch etf big">🛡 월 1회 ETF</span><span class="eh-role">주력</span><span class="eh-blend">${esc(b.name)}</span></div>
+    <div id="gatePillHome" class="gate-host">${gatePillHtml()}</div>
     <div class="eh-mode"><span class="eh-mk">오늘 시장 모드</span><b class="eh-mv ${cls}">${esc(md.txt)} · 예금형 ${fx(dm.defP, 1)}%</b></div>
     <div class="eh-mdesc">${esc(md.sub)} — CD금리 ${fx(dm.dep, 1)}% + 국고채 ${fx(dm.safe, 1)}%</div>
     <div class="eh-dday">
@@ -1725,7 +1794,7 @@ function etfHeroHtml() {
       <span class="eh-dd-b num">${esc(rb.dday)}</span>
     </div>
     <button type="button" class="btn primary block etf-cta" data-act="rebalGo">리밸런싱 계산·체크리스트 바로가기</button>
-    <div class="eh-note">한 달에 한 번, 이 6개 ETF 비중만 다시 맞추면 끝나요</div>
+    <div class="eh-note">${b.vt ? '한 달에 한 번 비중 맞추기 + 매일 종가 1분 게이트 확인이면 끝나요' : ('한 달에 한 번, 이 ' + nEtf + '개 ETF 비중만 다시 맞추면 끝나요')}</div>
   </div>`;
 }
 const DONUT_COL = { dep: '#5BD6F0', safe: '#4FD1A5', stock: '#3182F6', lev: '#FF7A59', gold: '#FFD166', div: '#B8A1FF', single: '#F5A524' };
@@ -1746,7 +1815,7 @@ function etfShortName(sym, nm) {
   return String(nm || sym).replace(/^(KODEX|KOSEF|TIGER|PLUS|ACE|SOL|KBSTAR|ARIRANG|HANARO|TIMEFOLIO|WON)\s+/i, '');
 }
 function etfWeightsHtml() {
-  const b = BLENDS.B, rows = blendRowsOf(b), dm = blendDefenseModel(b);
+  const b = blendOf(), rows = blendRowsOf(b), dm = blendDefenseModel(b);
   const groups = [
     { key: 'dep', label: '예금·CD금리', pct: dm.dep },
     { key: 'safe', label: '국고채', pct: dm.safe },
@@ -1761,7 +1830,7 @@ function etfWeightsHtml() {
   }).join('');
   const ys = etfYieldSummary(b, amt);
   return `<div class="card etf-weights" id="etfWeights">
-    <div class="sec-title"><span>이번 달 ETF 비중</span><span class="sp"></span><span class="src nw">${esc(BLEND_BUNDLE_ASOF.slice(5).replace('-', '/'))} 종가 · 6개</span></div>
+    <div class="sec-title"><span>이번 달 ETF 비중</span><span class="sp"></span><span class="src nw">${esc(BLEND_BUNDLE_ASOF.slice(5).replace('-', '/'))} 종가 · ${rows.length + (b.vt ? 1 : 0)}개</span></div>
     ${donutHtml(groups, '안전한 곳', fx(dm.defP, 1) + '%', '예금형 + 국고채', '이번 달 ETF 자산 비중 도넛')}
     <div class="dl-grid">${legend}</div>
     <div class="ew-yield" id="etfYield"><span class="ey-k">예상 연 이자·분배금</span><b class="num">약 ${esc(wonMan(ys.mid))}</b><span class="ey-m num">월 약 ${esc(wonMan(ys.mMid))}</span><span class="ey-c">참고 · 변동 가능</span></div>
@@ -1777,7 +1846,14 @@ function etfWeightsHtml() {
             <span class="ew-l2 num">${esc(wonMan(r.alloc))}${y ? ` · <b class="${y.kind === 'int' ? 'yint' : ''}">${esc(y.short)}</b>` : ''}</span>
           </span><span class="ew-go" aria-hidden="true">›</span>
         </button>`;
-      }).join('')}
+      }).join('')}${b.vt ? `<button type="button" class="ew-row zero" data-act="openDetail" data-sym="418660.KS" aria-label="TIGER 나스닥100 2X 상세 보기">
+          ${symBadgeHtml('418660.KS', 'TIGER 나스닥100 2X')}
+          <span class="ew-main">
+            <span class="ew-l1"><span class="ew-nm">나스닥100 2X</span><span class="ew-tag risk">레버</span><b class="ew-w num">0%</b></span>
+            <span class="ew-bar"><i class="risk" style="width:0%"></i></span>
+            <span class="ew-l2 num">게이트 OFF → 0% · ON이면 최대 ${VT418[b.id].cap}% 편입</span>
+          </span><span class="ew-go" aria-hidden="true">›</span>
+        </button>` : ''}
     </div>
     <div class="note">예금·채권·배당만 이자·분배금 참고치로 계산했어요 (CD금리 ${esc(wonMan(ys.cdAmt))} 기준 연 약 ${esc(wonMan(ys.cdMid))}) · 주식·레버·금은 시세 차익형이라 제외 · 참고 추정치 · 세전</div>
   </div>`;
@@ -1829,6 +1905,7 @@ function renderHome() {
   const host = $('#pg-home'); if (!host) return;
   const seg = S.homeSeg === 'swing' ? 'swing' : 'etf';
   host.innerHTML = homeSegHtml() + `<div id="homeBody" class="hb-${seg}">${kpiHeroHtml()}${seg === 'swing' ? homeSwingViewHtml() : homeEtfViewHtml()}</div>`;
+  if (seg === 'etf') { try { gateEnsure(false); } catch (e) { } }
 }
 function marketStateOf(q) {
   if (!q) return '—';
@@ -2602,7 +2679,7 @@ function paperPick(sym) {
    v8.5.0 — 가상투자: 멀티 지갑(지갑 1·2·3…) + 전략 원탭 담기 + 배지/게이지
    ===================================================================== */
 function paperStratOf(sym) { return isBlendSym(sym) ? 'etf' : 'swing'; }
-function paperBlendSel() { const v = S.paperBlend || S.blend || 'B'; return BLENDS[v] ? v : 'B'; }
+function paperBlendSel() { const v = S.paperBlend || S.blend || DEFAULT_BLEND; return BLENDS[v] ? v : DEFAULT_BLEND; }
 function walletBarHtml() {
   const ws = S.wallets || []; const w = activeWallet();
   return `<div class="wallets" role="tablist" aria-label="가상 지갑 선택">${ws.map(function (x) {
@@ -2631,7 +2708,7 @@ function paperStratCardHtml() {
     <div class="sec-title"><span>전략대로 한 번에 가상 담기</span><span class="sp"></span><span class="src">${esc(w.name)} · 현금 ${money(w.cash, 'KRW')}</span></div>
     <div class="ps-blk etf">
       <div class="ps-head"><span class="strat-ch etf">🛡 월 1회 ETF</span><span class="ps-sub">${esc(b.name)} · ${esc(b.sub)}</span></div>
-      <div class="pbsel" role="tablist" aria-label="Blend 선택">${BLEND_ORDER.map(function (k) { const lb = String(BLENDS[k].tab).split('·').pop().trim(); return `<button type="button" role="tab" aria-selected="${k === bid ? 'true' : 'false'}" class="pbsel-b${k === bid ? ' on' : ''}" data-act="paperBlendSel" data-v="${k}">${esc(lb)}</button>`; }).join('')}</div>
+      <div class="pbsel pbsel6" role="tablist" aria-label="전략 선택">${BLEND_ALL.map(function (k) { const lb = BLENDS[k].vt ? BLENDS[k].name : String(BLENDS[k].tab).split('·').pop().trim(); return `<button type="button" role="tab" aria-selected="${k === bid ? 'true' : 'false'}" class="pbsel-b${k === bid ? ' on' : ''}" data-act="paperBlendSel" data-v="${k}">${esc(lb)}</button>`; }).join('')}</div>
       <div class="ps-rows">${(b.rows || []).slice(0, 3).map(function (r) { const m = BLEND_ETFS[r[0]]; return `<span class="ps-chip"><i class="sc-dot t-${m.tone}"></i>${esc(m.short)} <b class="num">${wPctTxt(r[1])}</b></span>`; }).join('')}${(b.rows || []).length > 3 ? `<span class="ps-chip more">외 ${(b.rows || []).length - 3}개</span>` : ''}</div>
       <button type="button" class="btn primary block" data-act="paperBlendOpen">🛡 ${esc(b.name)} 대로 가상 담기</button>
     </div>
@@ -2645,7 +2722,7 @@ function paperKpiOf(tot) {
   const p = S.paper; let intLo = 0, intHi = 0;
   Object.keys(p.pos || {}).forEach(function (sym) { const ps = p.pos[sym]; const q = walQuoteOf(sym); const px = q && q.quote && isNum(q.quote.price) ? Number(q.quote.price) : ps.avg; const ev = toKrw(ps.qty * px, ps.cur); const y = ETF_YIELD[sym]; if (y && y.kind === 'int') { intLo += ev * y.lo / 100; intHi += ev * y.hi / 100; } });
   const intMid = (intLo + intHi) / 2;
-  return { has: Object.keys(p.pos || {}).length > 0, cost: tot.costKrw, pnl: tot.unreal, pnlPct: tot.costKrw > 0 ? tot.unreal / tot.costKrw * 100 : 0, intMid: intMid, stratLo: tot.evalKrw * 0.08, stratHi: tot.evalKrw * 0.13, investV: tot.evalKrw };
+  return { has: Object.keys(p.pos || {}).length > 0, cost: tot.costKrw, pnl: tot.unreal, pnlPct: tot.costKrw > 0 ? tot.unreal / tot.costKrw * 100 : 0, intMid: intMid, stratLo: tot.evalKrw * stratBand().lo, stratHi: tot.evalKrw * stratBand().hi, investV: tot.evalKrw };
 }
 function paperKpiHtml(tot) {
   const k = paperKpiOf(tot);
@@ -2806,7 +2883,7 @@ function renderPaper() {
 
 /* ---------- v8.5.0 전략대로 원탭 가상 담기 (Blend 일괄 · 스윙 1순위 · 5초 되돌리기) ---------- */
 function paperBlendPlan(blendId, amt, wallet) {
-  const b = BLENDS[blendId] || BLENDS.B;
+  const b = BLENDS[blendId] || BLENDS[DEFAULT_BLEND];
   const w = wallet || activeWallet();
   const feeOn = w.feeOn !== false;
   const budget = Math.max(0, Math.floor(Number(amt) || 0));
@@ -2911,6 +2988,7 @@ function paperUndo() {
 function walletNewSheet() {
   if ((S.wallets || []).length >= WAL_MAX) { toast('가상 지갑은 최대 ' + WAL_MAX + '개까지 만들 수 있어요'); return; }
   const nm = walletNextName();
+  const v16 = VT418.V16, v14 = VT418.V14, v12 = VT418.V12;
   openSheet(`<div class="head"><div class="t">＋ 새 가상 지갑</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
     <div class="sub" style="margin-bottom:10px">지갑마다 현금·보유·거래 내역이 따로따로 쌓여요. 전략을 바꿔 동시에 비교해 보세요.</div>
     <div class="field"><label for="walName">지갑 이름</label><input class="input" id="walName" type="text" autocomplete="off" maxlength="16" value="${esc(nm)}"></div>
@@ -2922,8 +3000,11 @@ function walletNewSheet() {
     </div>
     <div class="sec-title">빠른 시작 템플릿</div>
     <div class="wtpl">
+      <button type="button" class="wtpl-b rec" data-act="walletTpl" data-v="V16"><span class="wt-ic" aria-hidden="true">🚀</span><span class="wt-t"><b>VT418-16 대로 시작 <span class="wt-rec">기본 추천</span></b><small>공격형 · 연 ${v16.cagr.toFixed(2)}% · 낙폭 −${Math.abs(v16.mdd).toFixed(2)}% · 5개 ETF</small></span><span class="wt-go" aria-hidden="true">›</span></button>
+      <button type="button" class="wtpl-b" data-act="walletTpl" data-v="V14"><span class="wt-ic" aria-hidden="true">🛡</span><span class="wt-t"><b>VT418-14 대로 시작</b><small>균형형 · 연 ${v14.cagr.toFixed(2)}% · 낙폭 −${Math.abs(v14.mdd).toFixed(2)}% · 5개 ETF</small></span><span class="wt-go" aria-hidden="true">›</span></button>
+      <button type="button" class="wtpl-b" data-act="walletTpl" data-v="V12"><span class="wt-ic" aria-hidden="true">🛡</span><span class="wt-t"><b>VT418-12 대로 시작</b><small>방어형 · 연 ${v12.cagr.toFixed(2)}% · 낙폭 −${Math.abs(v12.mdd).toFixed(2)}% · 5개 ETF</small></span><span class="wt-go" aria-hidden="true">›</span></button>
+      <button type="button" class="wtpl-b" data-act="walletTpl" data-v="A"><span class="wt-ic" aria-hidden="true">🛡</span><span class="wt-t"><b>Blend-A 대로 바로 시작</b><small>무레버 연금·IRP 공용 · 3개 ETF 일괄 담기</small></span><span class="wt-go" aria-hidden="true">›</span></button>
       <button type="button" class="wtpl-b" data-act="walletTpl" data-v="B"><span class="wt-ic" aria-hidden="true">🛡</span><span class="wt-t"><b>Blend-B 대로 바로 시작</b><small>ISA 균형 + 소량레버 · 6개 ETF 일괄 담기</small></span><span class="wt-go" aria-hidden="true">›</span></button>
-      <button type="button" class="wtpl-b" data-act="walletTpl" data-v="A"><span class="wt-ic" aria-hidden="true">🛡</span><span class="wt-t"><b>Blend-A 대로 바로 시작</b><small>연금 공용 무레버 · 3개 ETF 일괄 담기</small></span><span class="wt-go" aria-hidden="true">›</span></button>
       <button type="button" class="wtpl-b" data-act="walletTpl" data-v="C"><span class="wt-ic" aria-hidden="true">🛡</span><span class="wt-t"><b>Blend-C 대로 바로 시작</b><small>초방어 방치형 · 5개 ETF 일괄 담기</small></span><span class="wt-go" aria-hidden="true">›</span></button>
       <button type="button" class="wtpl-b" data-act="walletTpl" data-v="swing"><span class="wt-ic" aria-hidden="true">⚡</span><span class="wt-t"><b>단기 스윙 1순위로 시작</b><small>오늘 1순위 신호를 바로 가상매수</small></span><span class="wt-go" aria-hidden="true">›</span></button>
       <button type="button" class="wtpl-b" data-act="walletTpl" data-v="empty"><span class="wt-ic" aria-hidden="true">💵</span><span class="wt-t"><b>빈 지갑 (현금만)</b><small>직접 검색해서 담아요</small></span><span class="wt-go" aria-hidden="true">›</span></button>
@@ -3186,7 +3267,7 @@ function krCaveatsHtml() {
 /* =====================================================================
    TAB: 전략 (v8.2.0 — Blend-B / Blend-A / Blend-C + 투자금 자동 계산기 + 13612W)
    ===================================================================== */
-function blendOf() { return BLENDS[S.blend] || BLENDS.B; }
+function blendOf() { return BLENDS[S.blend] || BLENDS[DEFAULT_BLEND]; }
 function blendAmtSafe() { let a = Number(S.blendAmt); if (!isFinite(a) || a < 0) a = 0; return Math.floor(a); }
 function wonMan(v) {
   v = Number(v) || 0;
@@ -3207,6 +3288,99 @@ function w13612FromSeries(arr) {
   const m1 = r(21), m3 = r(63), m6 = r(126), m12 = r(252);
   if (m1 == null || m3 == null || m6 == null || m12 == null) return null;
   return 12 * m1 + 4 * m3 + 2 * m6 + m12;
+}
+/* =====================================================================
+   v8.6.0 — 🚦 레버리지 게이트 (133690 나스닥100 · 069500 코스피200)
+   ON = (13612W > 0) AND (종가 > SMA200) 인 쪽이 하나라도 있으면 ON.
+   12/24 번들 hist(254일 조정 종가) + 네이버 금융 실시간 종가(있으면)로 매번 다시 계산한다.
+   ===================================================================== */
+const GATE_SYMS = ['133690.KS', '069500.KS'];
+const GATE_LABEL = { '133690.KS': '나스닥100', '069500.KS': '코스피200' };
+function gateItemOf(sym) {
+  const m = BLEND_ETFS[sym];
+  const hist = (m && m.hist) ? m.hist : [];
+  const n = hist.length;
+  if (n < 253) return { sym: sym, ok: false, px: 0, sma200: 0, w: 0, on: false, live: false };
+  const s = hist.slice();
+  let live = false, px = Number(m.px);
+  const lv = S.blendLive && S.blendLive[sym];
+  if (lv && isNum(lv.px) && Number(lv.px) > 0) {
+    px = Number(lv.px); live = true;
+    s[s.length - 1] = s[s.length - 1] * (px / Number(m.px));
+  }
+  let sum = 0; for (let i = s.length - 200; i < s.length; i++) sum += s[i];
+  const sma200 = sum / 200;
+  const w = w13612FromSeries(s);
+  return { sym: sym, ok: w != null, px: px, sma200: sma200, w: w == null ? 0 : w, on: (w != null && w > 0 && px > sma200), live: live };
+}
+function gateHoldsLever() {
+  if ((S.real || []).some(function (h) { return h && h.sym === '418660.KS' && Number(h.qty) > 0; })) return true;
+  if ((S.wallets || []).some(function (w) { return w && w.pos && w.pos['418660.KS'] && Number(w.pos['418660.KS'].qty) > 0; })) return true;
+  return false;
+}
+function gateState() {
+  const q = gateItemOf('133690.KS'), k = gateItemOf('069500.KS');
+  const on = !!(q.on || k.on);
+  const live = !!(q.live || k.live);
+  return { on: on, live: live, q: q, k: k, brk: !on && (!!S.gateBreak || gateHoldsLever()) };
+}
+function gateItemTxt(it, nm) {
+  const rel = it.px > it.sma200 ? '>' : '<';
+  return nm + ' ' + nf(it.px, 0) + ' ' + rel + ' 200일선 ' + nf(it.sma200, 0) + ' · 13612W ' + (it.w >= 0 ? '+' : '−') + Math.abs(it.w).toFixed(2);
+}
+function gateRowHtml(it, nm) {
+  const rel = it.px > it.sma200 ? '>' : '<';
+  return `<div class="gp-row" aria-label="${esc(gateItemTxt(it, nm))}"><span class="gp-nm">${esc(nm)}</span><span class="gp-px num">${esc(nf(it.px, 0) + ' ' + rel + ' ' + nf(it.sma200, 0))}</span><span class="gp-w num${it.on ? ' up' : ''}">${it.w >= 0 ? '+' : '−'}${Math.abs(it.w).toFixed(2)}</span></div>`;
+}
+function gatePillHtml() {
+  const g = gateState(), b = blendOf();
+  const cap = (b && b.vt) ? VT418[b.id].cap : 50;
+  const cls = g.brk ? 'brk' : (g.on ? 'on' : 'off');
+  const title = g.brk ? '🔴 게이트 이탈 · 다음 날 418660 전량 매도'
+    : (g.on ? '🟢 게이트 ON · 상승장 모드' : '🚦 상승장 게이트: OFF (안전 모드)');
+  const sub = g.brk ? '게이트가 OFF로 바뀌었어요 — 418660을 걷어내고 무레버 비중으로 돌아가요'
+    : (g.on ? '나스닥100·코스피200 중 하나가 13612W>0 & 200일선 위 → 418660 레버 최대 ' + cap + '%'
+      : '나스닥100·코스피200 모두 200일선 아래 → 418660 0%');
+  const nums = '<div class="gp-head"><span></span><span>종가 vs 200일선</span><span>13612W</span></div>'
+    + gateRowHtml(g.q, GATE_LABEL['133690.KS']) + gateRowHtml(g.k, GATE_LABEL['069500.KS']);
+  return `<div class="gate-pill ${cls}">
+    <div class="gp-l1"><b class="gp-t">${esc(title)}</b><span class="gp-live${g.live ? ' live' : ''}">${g.live ? '● 실시간' : '12/24 스냅샷'}</span></div>
+    <div class="gp-sub">${esc(sub)}</div>
+    <div class="gp-nums">${nums}</div>
+  </div>`;
+}
+function gateEnsure(force) {
+  const now = Date.now();
+  GATE_SYMS.forEach(function (sym) {
+    if (S.blendBusy[sym]) return;
+    if (!force && S.blendAt[sym] && (now - S.blendAt[sym]) < 60 * 1000) return;
+    S.blendBusy[sym] = true;
+    apiGet('api/quote?symbol=' + encodeURIComponent(sym)).then(function (r) {
+      S.blendBusy[sym] = false;
+      if (r && r.ok && r.json && r.json.ok !== false && r.json.quote && isNum(r.json.quote.price)) {
+        S.blendAt[sym] = Date.now();
+        const q = r.json;
+        S.quotes[sym] = q;
+        const w = blendLiveW(sym, q.quote.price, q.asof);
+        S.blendLive[sym] = { w: (w == null ? blendWOf(sym) : w), px: Number(q.quote.price), asof: q.asof || '', vendor: q.vendor || '' };
+        gateAfterLive();
+      }
+    }, function () { S.blendBusy[sym] = false; });
+  });
+}
+function gateAfterLive() {
+  const g = gateState();
+  if (S.gateLastOn === true && !g.on) S.gateBreak = true;
+  if (g.on) S.gateBreak = false;
+  S.gateLastOn = g.on;
+  const ch = (S.gateShownOn !== g.on) || (S.gateShownLive !== g.live);
+  S.gateShownOn = g.on; S.gateShownLive = g.live;
+  if (ch) {
+    markDirty(['home', 'strategy']);
+    if (S.tab === 'home' && S.homeSeg !== 'swing') { renderHome(); return; }
+    if (S.tab === 'strategy' && S.stgSeg !== 'swing') { if (!(S.stgSub && S.stgSub.etf === 'calc')) { renderTab('strategy'); return; } }
+  }
+  updateBlendLiveDom();
 }
 /* 번들(12/24) 조정 종가 254개 → 13612W. 실시간 시세가 오면 그 종가로 마지막 값을 갈아 끼워 다시 계산한다. */
 function blendWOf(sym) {
@@ -3243,19 +3417,31 @@ function blendSumOf(rows) {
   rows.forEach(function (r) { alloc += r.alloc; cost += r.cost; wsum += r.w; if (r.qty <= 0) zero++; });
   return { alloc: Math.round(alloc), cost: Math.round(cost), cash: Math.round(blendAmtSafe() - cost), wsum: Math.round(wsum * 100) / 100, zero: zero };
 }
-function blendSave() { try { lset('blendV82', JSON.stringify({ b: S.blend, amt: S.blendAmt })); } catch (e) { } }
+function blendSave() { try { lset('blendV82', JSON.stringify({ b: S.blend, amt: S.blendAmt, v86: 1 })); } catch (e) { } }
 /* ---------- 세그먼트 (슬라이드 인디케이터 1개) ---------- */
+function blendTabIdx(v) { const i = BLEND_VT.indexOf(v); return i >= 0 ? i : 3; }
 function blendSegHtml() {
-  const cur = BLENDS[S.blend] ? S.blend : 'B';
-  return `<div class="seg blend-seg" id="blendSeg" role="tablist" aria-label="국내 계좌 전략 선택" style="--bi:${BLEND_ORDER.indexOf(cur)}">
+  const cur = BLENDS[S.blend] ? S.blend : DEFAULT_BLEND;
+  const tab = function (v, l1, l2) { const on = v === cur; return `<button type="button" class="${on ? 'on' : ''}" role="tab" aria-selected="${on ? 'true' : 'false'}" data-act="blendSel" data-v="${v}"><b>${l1}</b><small>${l2}</small></button>`; };
+  const sub = BLEND_VT.indexOf(cur) < 0
+    ? `<div class="seg blend-subseg" id="blendSubSeg" role="tablist" aria-label="무레버 Blend 선택" style="--bi:${Math.max(0, BLEND_ORDER.indexOf(cur))}">
+        <span class="seg-ind" aria-hidden="true"></span>
+        ${BLEND_ORDER.map(function (k) { const on = k === cur; return `<button type="button" class="${on ? 'on' : ''}" role="tab" aria-selected="${on ? 'true' : 'false'}" data-act="blendSel" data-v="${k}">${esc(BLEND_SEG_LABEL[k])}</button>`; }).join('')}
+      </div>`
+    : '';
+  return `<div class="seg blend-seg n4" id="blendSeg" role="tablist" aria-label="월 1회 ETF 전략 선택" style="--bi:${blendTabIdx(cur)}">
     <span class="seg-ind" aria-hidden="true"></span>
-    ${BLEND_ORDER.map(function (k) { const on = k === cur; return `<button type="button" class="${on ? 'on' : ''}" role="tab" aria-selected="${on ? 'true' : 'false'}" data-act="blendSel" data-v="${k}">${esc(BLENDS[k].tab)}</button>`; }).join('')}
-  </div>`;
+    ${tab('V16', 'VT418-16', '공격')}${tab('V14', 'VT418-14', '균형')}${tab('V12', 'VT418-12', '방어')}${tab('A', '무레버', '연금·ISA')}
+  </div>${sub}`;
 }
 /* ---------- 핵심 숫자 3개 + 현실 기대치 1줄 ---------- */
 function blendSummaryHtml() {
   const b = blendOf();
-  const cagr = b.cagr.toFixed(1), mdd = '−' + Math.abs(b.mdd).toFixed(1), tr = b.trades.toFixed(1);
+  const dd = b.vt ? 2 : 1;
+  const cagr = b.cagr.toFixed(dd), mdd = '−' + Math.abs(b.mdd).toFixed(dd), tr = b.trades.toFixed(1);
+  const exp = b.vt
+    ? `<div class="bl-exp"><b>실전 보수 기대 연 15~20%</b><span>2015.5~2026.12 실측 11.6년 · 비용 차감 · 표본 내 선택 감안</span></div>`
+    : `<div class="bl-exp"><b>실전 기대 연 8~13%</b><span>2015~2026 실측 · 비용 차감 · 표본 내 선택 감안</span></div>`;
   return `<div class="card bl-hero" id="blendHero">
     <div class="bl-head"><span class="bl-name">${esc(b.tab)}</span><span class="bl-sub">${esc(b.sub)}</span></div>
     <div class="bl-3">
@@ -3263,7 +3449,7 @@ function blendSummaryHtml() {
       <div class="bl-n"><b class="bl-nv num">낙폭 ${mdd}%</b></div>
       <div class="bl-n"><b class="bl-nv num">월 ${tr}회</b></div>
     </div>
-    <div class="bl-exp"><b>실전 기대 연 8~13%</b><span>2015~2026 실측 · 비용 차감 · 표본 내 선택 감안</span></div>
+    ${exp}
   </div>`;
 }
 /* ---------- 💰 내 투자금 자동 계산기 ---------- */
@@ -3275,7 +3461,7 @@ function blendRowsHtml() {
       <span class="brow-main">
         <span class="brow-l1"><span class="brow-nm">${esc(r.m.nm)}</span><span class="brow-amt num">${esc(wonMan(r.alloc))}</span></span>
         <span class="brow-l2"><span class="brow-w num">${esc(r.m.code)} · ${esc(wPctTxt(r.w))} · <b>${r.qty}주</b></span><span class="brow-px num">1주 ${nf(r.px, 0)}원</span></span>
-        ${(ETF_YIELD[r.sym] || ETF_COST[r.sym]) ? `<span class="brow-l3 num">${ETF_YIELD[r.sym] ? `${esc(ETF_YIELD[r.sym].short)} 참고` : ''}${(ETF_YIELD[r.sym] && ETF_COST[r.sym]) ? ' · ' : ''}${ETF_COST[r.sym] ? `실부담 ${esc(ETF_COST[r.sym].ter)}` : ''}</span>` : ''}
+        ${(ETF_YIELD[r.sym] || ETF_COST[r.sym]) ? `<span class="brow-l3 num">${ETF_YIELD[r.sym] ? `${esc(ETF_YIELD[r.sym].short)}` : ''}${(ETF_YIELD[r.sym] && ETF_COST[r.sym]) ? ' · ' : ''}${ETF_COST[r.sym] ? `실부담 ${esc(ETF_COST[r.sym].ter)}` : ''}</span>` : ''}
       </span>
       <span class="brow-go" aria-hidden="true">›</span>
     </button>`;
@@ -3350,6 +3536,15 @@ function blendScoresHtml() {
 }
 /* ---------- 접힌 아코디언 ---------- */
 function blendSubsOf(id) {
+  if (VT418[id]) {
+    const v = VT418[id];
+    return [
+      ['Blend-0 (무레버 4-슬리브)', '100%', 'GEM-K2 30% · KR-REM8T2 30% · DAA-K2 25% · LAA-K2 15% — 매월 마지막 거래일 종가에 계산 (레버 없음)', '12/24 → CD 45.0 · 국고채 28.75 · 나스닥100 18.75 · 고배당 3.75 · 금 3.75'],
+      ['변동성 타기팅', '목표 ' + v.tv + '%', 'k = 목표변동성 ÷ 최근 20거래일 Blend-0 실현변동성 (0 ~ 1+캡). k>1이면 초과분 f=k−1만큼 418660 매수, k≤1이면 k배로 줄이고 나머지는 CD금리', '12/24 실현변동성 2.89% → k는 캡(' + (1 + v.cap / 100).toFixed(2) + ')에 걸리지만 게이트 OFF라 무레버'],
+      ['추세 게이트', '매일 종가', '133690(나스닥100)·069500(코스피200) 중 하나라도 13612W>0 이고 종가>SMA200 이면 ON → 418660 최대 ' + v.cap + '%', '보유 중 게이트가 깨지면 다음 날 418660 전량 매도 후 무레버 비중으로 복귀'],
+      ['418660 나스닥100 2X', '최대 ' + v.cap + '%', '나스닥100 일간 2배 추적 · 중개형 ISA 전용 · 2022-02 상장 전(그 전은 QLD×환율 프록시)', '평균 ' + v.levAvg + '% · 최대 ' + v.cap + '% · ON 달 ' + v.levOn + '%']
+    ];
+  }
   if (id === 'B') return [
     ['GEM-K2', '30%', '360750·133690·148070 중 12개월 수익률 1등이 459580(CD)보다 크면 그 ETF, 아니면 CD 100%', '12/24 → 459580 100% (전체 30%)'],
     ['KR-REM8 T2 +레버 15%', '30%', '8자산 13612W 상위 2개 균등(플러스만) — 위험자산 비중 50% 이상이면 ×0.85 + 418660 15%', '12/24 → 459580 42.5 · 133690 42.5 · 418660 15% (전체 12.75 / 12.75 / 4.5%)'],
@@ -3388,13 +3583,15 @@ function blendVaaHtml() {
 function blendTaxHtml() {
   const b = blendOf();
   const rb = rebalInfo();
-  const acct = b.id === 'B'
+  const acct = b.vt
+    ? ('<b>' + b.name + '은 중개형 ISA 전용</b> — 418660(나스닥100 2X 레버리지 ETF)을 쓰니까 연금저축·IRP에서는 살 수 없어요. 연금 계좌는 무레버 Blend-A로.')
+    : b.id === 'B'
     ? '<b>Blend-B는 중개형 ISA 전용</b> — 418660(레버리지 ETF)이 들어가서 연금저축·IRP에서는 살 수 없어요. 연금 계좌는 Blend-A 또는 Blend-C.'
     : (b.id === 'A'
       ? '<b>Blend-A는 ISA · 연금저축 · IRP 공용</b> — 레버리지 ETF가 없어요.'
       : '<b>Blend-C는 ISA · 연금저축 · IRP 공용</b> — 월 매매 0.2회 초저회전.');
   return `<div class="card" id="blendTax">
-    <div class="sec-title">🧾 절세 · ISA 팁 <span class="sp"></span><span class="src">Blend 전용</span></div>
+    <div class="sec-title">🧾 절세 · ISA 팁 <span class="sp"></span><span class="src">${b.vt ? 'VT418 전용' : 'Blend 전용'}</span></div>
     <div class="kvlist">
       <div class="kv kvstack"><span><b>1.</b> 계좌</span><b>${acct}</b></div>
       <div class="kv kvstack"><span><b>2.</b> ISA 세금</span><b>일반형(총급여 5,000만 초과) 비과세 200만 + 초과분 9.9% 분리과세 · 의무 3년. 1,000만 원 기준 세후 연 ${b.isa.toFixed(2)}% vs 일반계좌 ${b.gen.toFixed(2)}% (+${(b.isa - b.gen).toFixed(2)}%p).</b></div>
@@ -3431,15 +3628,22 @@ function blendDetailsInnerHtml() {
       </div>${S.vseg === 'bt' ? verifyBacktestHtml() : (S.vseg === 'market' ? verifyMarketHtml() : verifyGuideHtml())}</div></details>`;
 }
 function stgIntroEtfHtml() {
-  const b = BLENDS.B, dm = blendDefenseModel(b), md = etfModeText();
+  const b = blendOf(), dm = blendDefenseModel(b), md = etfModeText(b);
+  const lead = b.vt
+    ? `예금·국채·나스닥·금·배당 ETF 5개를 <b>한 달에 한 번</b> 갈아타고, <b>추세 게이트</b>가 켜지면 나스닥 2X 레버를 얹어요.`
+    : `예금·국채·나스닥·금·배당 ETF 6개를 <b>한 달에 한 번</b>만 갈아타요.`;
+  const how = b.vt
+    ? `매월 마지막 거래일 비중 계산 + 133690·069500 게이트(13612W>0 & 200일선 위)면 418660을 k−1(최대 ${VT418[b.id].cap}%)만큼`
+    : '매월 마지막 거래일 종가에 모멘텀(13612W)을 다시 계산해 비중을 그대로 맞춰요';
+  const freq = b.vt ? `월 ${b.trades.toFixed(1)}회 + 매일 1분` : `월 ${b.trades.toFixed(1)}회 · 15분`;
   return `<div class="card stg-intro etf" id="stgIntroEtf">
     <div class="si-top"><span class="strat-ch etf big">🛡 월 1회 ETF</span><span class="si-role">주력</span></div>
-    <div class="si-lead">예금·국채·나스닥·금·배당 ETF 6개를 <b>한 달에 한 번</b>만 갈아타요.</div>
+    <div class="si-lead">${lead}</div>
     <div class="si-grid">
-      <div class="si-cell"><span class="si-k">한 줄 원리</span><b>매월 마지막 거래일 종가에 모멘텀(13612W)을 다시 계산해 비중을 그대로 맞춰요</b></div>
+      <div class="si-cell"><span class="si-k">한 줄 원리</span><b>${esc(how)}</b></div>
       <div class="si-cell"><span class="si-k">지금 모드</span><b class="num">${esc(md.txt)} · 예금형 ${fx(dm.defP, 1)}%</b></div>
-      <div class="si-cell"><span class="si-k">월 거래 횟수</span><b class="num">월 1.4회 · 15분</b></div>
-      <div class="si-cell"><span class="si-k">위험</span><b>최대 낙폭 −23.3% · 2015~2026 실측 · 과거 성적이 미래를 보장하지 않아요</b></div>
+      <div class="si-cell"><span class="si-k">월 거래 횟수</span><b class="num">${esc(freq)}</b></div>
+      <div class="si-cell"><span class="si-k">위험</span><b>최대 낙폭 −${Math.abs(b.mdd).toFixed(b.vt ? 2 : 1)}% · 2015~2026 실측 · 과거 성적이 미래를 보장하지 않아요</b></div>
     </div>
     <div class="si-easy"><b>CD금리</b> = 하루만 맡겨도 이자가 붙는 예금 같은 ETF(459580) · <b>국고채</b> = 나라가 이자를 주는 안전한 10년 만기 채권 ETF(148070). 지금은 둘을 합쳐 ${fx(dm.defP, 1)}%라 예금 비중이 큰 게 정상이에요.</div>
   </div>`;
@@ -3489,16 +3693,22 @@ function stgSubGo(v) {
 }
 /* ---------- 🛡 ETF · 요약 ---------- */
 function stgEtfSumHtml() {
-  const b = blendOf(), dm = blendDefenseModel(b), md = etfModeText(), rb = rebalInfo();
+  const b = blendOf(), dm = blendDefenseModel(b), md = etfModeText(b), rb = rebalInfo();
+  const lines = b.vt
+    ? [`<div class="se3"><b>1</b><span>매월 마지막 거래일(<b>${esc(rb.md)} ${esc(rb.dow)}</b>) 종가에 Blend-0 <b>5개 ETF 비중</b>을 정해요.</span></div>`,
+       `<div class="se3"><b>2</b><span>변동성이 낮으면 <b>418660(나스닥100 2X)</b>을 최대 ${VT418[b.id].cap}%까지 얹고, 추세 게이트가 꺼지면 0%로 내려요. 지금은 <b>${esc(md.txt)} · 예금형 ${fx(dm.defP, 1)}%</b>.</span></div>`,
+       `<div class="se3"><b>3</b><span>매일 종가 1분 — 게이트(13612W>0 &amp; 200일선 위)가 깨지면 다음 날 418660을 전량 매도하고 무레버 비중으로 돌아와요. 월 거래 <b>${b.trades.toFixed(1)}회</b>.</span></div>`]
+    : [`<div class="se3"><b>1</b><span>매월 마지막 거래일(<b>${esc(rb.md)} ${esc(rb.dow)}</b>) 종가에 모멘텀을 다시 계산해 <b>6개 ETF 비중</b>을 정해요.</span></div>`,
+       `<div class="se3"><b>2</b><span>최근 잘 오른 ETF는 담고, 안 오르는 건 <b>CD금리(예금)</b>로 피해요. 지금은 <b>${esc(md.txt)} · 예금형 ${fx(dm.defP, 1)}%</b>.</span></div>`,
+       `<div class="se3"><b>3</b><span>한 달에 한 번 15분이면 끝 — 나머지 날은 건드리지 않아요. 월 거래 <b>${b.trades.toFixed(1)}회</b>.</span></div>`];
   return `<div id="stgSumBody" class="stg-pane">
     ${blendSegHtml()}
+    <div id="gatePillStg" class="gate-host">${gatePillHtml()}</div>
     <div id="blendSummary">${blendSummaryHtml()}</div>
     <div class="card stg-easy3" id="stgEasy3">
       <div class="sec-title">쉬운 3줄 원리</div>
-      <div class="se3"><b>1</b><span>매월 마지막 거래일(<b>${esc(rb.md)} ${esc(rb.dow)}</b>) 종가에 모멘텀을 다시 계산해 <b>6개 ETF 비중</b>을 정해요.</span></div>
-      <div class="se3"><b>2</b><span>최근 잘 오른 ETF는 담고, 안 오르는 건 <b>CD금리(예금)</b>로 피해요. 지금은 <b>${esc(md.txt)} · 예금형 ${fx(dm.defP, 1)}%</b>.</span></div>
-      <div class="se3"><b>3</b><span>한 달에 한 번 15분이면 끝 — 나머지 날은 건드리지 않아요. 월 거래 <b>${b.trades.toFixed(1)}회</b>.</span></div>
-      <div class="si-easy"><b>CD금리</b> = 하루만 맡겨도 이자가 붙는 예금 같은 ETF(459580) · <b>국고채</b> = 나라가 이자를 주는 안전한 10년 만기 채권 ETF(148070)</div>
+      ${lines.join('')}
+      <div class="si-easy"><b>CD금리</b> = 하루만 맡겨도 이자가 붙는 예금 같은 ETF(459580) · <b>국고채</b> = 나라가 이자를 주는 안전한 10년 만기 채권 ETF(148070)${b.vt ? ' · <b>게이트</b> = 나스닥100·코스피200이 200일선 위에서 오를 때만 레버를 켜는 스위치' : ''}</div>
     </div>
     ${stgIntroEtfHtml()}
   </div>`;
@@ -3511,18 +3721,83 @@ function stgEtfCalcHtml() {
   </div>`;
 }
 /* ---------- 🛡 ETF · 성과 (12년 곡선 + 비교) ---------- */
+/* ---------- v8.6.0 🚀 VT418 성과 카드 (연도별 막대 + 지표 + 주의점) ---------- */
+function barsSvgHtml(ys, v) {
+  const W = 320, H = 112, L = 2, R = 2, T = 12, B = 24;
+  const pw = W - L - R, ph = H - T - B;
+  let hi = 0, lo = 0;
+  v.forEach(function (x) { if (x > hi) hi = x; if (x < lo) lo = x; });
+  const span = Math.max(1, hi - lo);
+  const Z = function (val) { return T + (hi - val) / span * ph; };
+  const y0 = Z(0);
+  const colW = pw / ys.length, barW = Math.min(18, colW * 0.58);
+  let out = `<line x1="${L}" y1="${y0.toFixed(1)}" x2="${W - R}" y2="${y0.toFixed(1)}" stroke="rgba(255,255,255,.16)" stroke-width="1"/>`;
+  ys.forEach(function (yr, i) {
+    const val = v[i], cx = L + colW * (i + 0.5);
+    const yv = Z(val), top = Math.min(yv, y0), hgt = Math.max(1.5, Math.abs(yv - y0));
+    const col = val >= 0 ? '#F04452' : '#3182F6';
+    out += `<rect x="${(cx - barW / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${barW.toFixed(1)}" height="${hgt.toFixed(1)}" rx="2.5" fill="${col}" opacity="0.92"/>`;
+    const ty = val >= 0 ? (top - 2.6) : (top + hgt + 8.6);
+    const sign = val > 0 ? '+' : (val < 0 ? '−' : '');
+    out += `<text x="${cx.toFixed(1)}" y="${ty.toFixed(1)}" font-size="8.2" font-weight="700" fill="${val >= 0 ? '#FF8A93' : '#8FC0FF'}" text-anchor="middle">${sign}${Math.abs(val).toFixed(1)}</text>`;
+    out += `<text x="${cx.toFixed(1)}" y="${H - 5}" font-size="8.4" fill="#8B95A1" text-anchor="middle">${String(yr).slice(2)}</text>`;
+  });
+  return out;
+}
+function vtWarnHtml() { return `<div class="vt-warn" id="perfWarn">⚠ 418660은 중개형 ISA 전용 · 2022년 전은 프록시 · 실전 보수적 기대 연 15~20%</div>`; }
+function vtPerfCardHtml(b) {
+  const v = VT418[b.id];
+  return `<div class="card vt-perf" id="vtPerfCard">
+    <div class="sec-title"><span>📊 ${esc(b.name)} 실측 성과</span><span class="sp"></span><span class="src nw">2015.5~2026.12 · 11.6년 · 비용 차감</span></div>
+    <div class="vt-kpi">
+      <div class="vk"><span>연 수익률</span><b class="num up">${v.cagr.toFixed(2)}%</b></div>
+      <div class="vk"><span>최대 낙폭</span><b class="num down">−${Math.abs(v.mdd).toFixed(2)}%</b></div>
+      <div class="vk"><span>Sharpe</span><b class="num">${v.sharpe.toFixed(2)}</b></div>
+      <div class="vk"><span>Calmar</span><b class="num">${v.calmar.toFixed(2)}</b></div>
+    </div>
+    <div class="cv-bh">연도별 수익률 <small>${esc(b.name)} · 변동성 ${v.tv}% · 캡 ${v.cap}% · ON 달 ${v.levOn}%</small></div>
+    <div class="cv-bars"><svg viewBox="0 0 320 112" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(b.name)} 연도별 수익률">${barsSvgHtml(VT418_YEARS, v.year)}</svg></div>
+    <div class="vt-grid">
+      <div class="kv"><span>2015~24 <small>최근 2년 제외</small></span><b class="num">${v.y1524.toFixed(2)}%</b></div>
+      <div class="kv"><span>2022 하락장</span><b class="num down">${v.y2022.toFixed(1)}%</b></div>
+      <div class="kv"><span>2026</span><b class="num up">+${v.y2026.toFixed(1)}%</b></div>
+      <div class="kv"><span>최근 6M · 3M</span><b class="num down">${v.m6.toFixed(1)}% · ${v.m3.toFixed(1)}%</b></div>
+      <div class="kv"><span>비용 0.30% · 0.50%</span><b class="num">${v.stress30.toFixed(2)}% · ${v.stress50.toFixed(2)}%</b></div>
+      <div class="kv"><span>ISA 세후 <small>2,000만·3년</small></span><b class="num">${v.isa.toFixed(2)}%</b></div>
+      <div class="kv"><span>418660 평균 · 최대 · ON 달</span><b class="num">${v.levAvg}% · ${v.levMax}% · ${v.levOn}%</b></div>
+      <div class="kv"><span>1,000만 →</span><b class="num">${nf(Math.round(v.eqFinal * 1000), 0)}만 원</b></div>
+    </div>
+    <div class="note" style="margin-top:8px">2015-05-29~2026-12-24 (11.6년) · 원화 · 국내 상장 ETF · 왕복 0.10% 차감 · 세전. 월별 누적 곡선은 이 번들에 없어 연도별 수익률로 대신 보여요.</div>
+  </div>`;
+}
+function vtDetailsPerfHtml(b) {
+  return `<details class="card stg-det" id="stg-blend"><summary>자세히 보기 — ${esc(b.name)} 구성 · 규칙 (Blend-0 + 변동성 타기팅 + 추세 게이트)</summary>
+      <div class="stg-in">${blendHowHtml(b)}</div></details>
+    <details class="card stg-det" id="stg-tax"><summary>자세히 보기 — 절세 팁 · ISA · 한계</summary>
+      <div class="stg-in">${blendTaxHtml()}${krCaveatsHtml()}</div></details>
+    <details class="card stg-det" id="stg-guide"><summary>자세히 보기 — 백테스트 · 시장심리 · 쉬운 가이드</summary>
+      <div class="stg-in"><div class="seg" role="tablist">
+        <button type="button" class="${S.vseg === 'bt' ? 'on' : ''}" data-act="vseg" data-v="bt">백테스트</button>
+        <button type="button" class="${S.vseg === 'market' ? 'on' : ''}" data-act="vseg" data-v="market">시장심리</button>
+        <button type="button" class="${S.vseg === 'guide' ? 'on' : ''}" data-act="vseg" data-v="guide">쉬운 가이드</button>
+      </div>${S.vseg === 'bt' ? verifyBacktestHtml() : (S.vseg === 'market' ? verifyMarketHtml() : verifyGuideHtml())}</div></details>`;
+}
 function stgEtfPerfHtml() {
+  const b = blendOf();
+  const vt = !!b.vt;
   return `<div class="stg-pane">
-    <div id="blendCurve">${curveCardHtml()}</div>
+    ${vt ? vtPerfCardHtml(b) : `<div id="blendCurve">${curveCardHtml()}</div>`}
     <div class="card" id="stgPerfCmp">
       <div class="sec-title"><span>나란히 비교</span><span class="sp"></span><span class="src nw">2015.5~2026.12 · 11.6년 실측</span></div>
       <div class="pfc-h"><span>전략</span><span>연 실측</span><span>최대 낙폭</span><span>1,000만→</span></div>
       ${PERF_ROWS.map(function (r) {
-        return `<div class="pfc-row ${r.cls}${r.n === blendOf().name ? ' on' : ''}"><span class="pfc-n">${esc(r.n)}</span><b class="num up">${r.cagr.toFixed(1)}%</b><b class="num down">−${Math.abs(r.mdd).toFixed(1)}%</b><b class="num">${esc(r.mul)}</b></div>`;
+        const on = (r.id && r.id === b.id) || (r.n === b.name);
+        return `<div class="pfc-row ${r.cls}${on ? ' on' : ''}"><span class="pfc-n">${esc(r.n)}</span><b class="num up">${r.cagr.toFixed(2)}%</b><b class="num down">−${Math.abs(r.mdd).toFixed(2)}%</b><b class="num">${esc(r.mul)}</b></div>`;
       }).join('')}
-      <div class="note" style="margin-top:8px">원화 · 국내 상장 ETF · 왕복 0.10% 비용 차감 · 세전 · 과거 성적은 미래를 보장하지 않아요. Blend-A/C·S&P500·KODEX 200은 12년 곡선 실측, 나스닥100은 11.6년 실측 참고치예요.</div>
+      ${vtWarnHtml()}
+      <div class="note" style="margin-top:8px">원화 · 국내 상장 ETF · 왕복 0.10% 비용 차감 · 세전 · 과거 성적은 미래를 보장하지 않아요. Blend-A/C·S&amp;P500·KODEX 200은 12년 곡선 실측, 나스닥100·VT418은 11.6년 실측이에요.</div>
     </div>
-    ${blendDetailsPerfHtml()}
+    ${vt ? vtDetailsPerfHtml(b) : blendDetailsPerfHtml()}
   </div>`;
 }
 function blendDetailsPerfHtml() {
@@ -3650,16 +3925,28 @@ function renderStrategy() {
 /* ---------- Blend 동작 (세그먼트 전환 · 금액 · 담기 · 복사) ---------- */
 function blendSelect(v) {
   if (!BLENDS[v] || S.blend === v) return;
+  const prevVt = BLEND_VT.indexOf(S.blend) >= 0, nextVt = BLEND_VT.indexOf(v) >= 0;
   S.blend = v; blendSave();
+  const sub = S.stgSub && S.stgSub.etf;
+  if (S.tab !== 'strategy' || !sub || sub === 'sum' || sub === 'perf') {
+    markDirty('strategy'); if (S.tab === 'strategy') renderTab('strategy'); return;
+  }
   const seg = (S.tab === 'strategy') ? $('#blendSeg') : null;
   const btns = (seg && seg.querySelectorAll) ? seg.querySelectorAll('button') : [];
-  if (seg && btns && btns.length) {
-    try { seg.style.setProperty('--bi', String(BLEND_ORDER.indexOf(v))); } catch (e) { }
+  if (seg && btns && btns.length && prevVt === nextVt) {
+    try { seg.style.setProperty('--bi', String(blendTabIdx(v))); } catch (e) { }
     for (let i = 0; i < btns.length; i++) {
       const on = btns[i].dataset.v === v;
       btns[i].classList.toggle('on', on);
       btns[i].setAttribute('aria-selected', on ? 'true' : 'false');
     }
+    const ss = $('#blendSubSeg');
+    if (ss && !nextVt) {
+      try { ss.style.setProperty('--bi', String(Math.max(0, BLEND_ORDER.indexOf(v)))); } catch (e) { }
+      const sb = ss.querySelectorAll ? ss.querySelectorAll('button') : [];
+      for (let j = 0; j < sb.length; j++) { const on2 = sb[j].dataset.v === v; sb[j].classList.toggle('on', on2); sb[j].setAttribute('aria-selected', on2 ? 'true' : 'false'); }
+    }
+    const gp = $('#gatePillStg'); if (gp) gp.innerHTML = gatePillHtml();
     const sum = $('#blendSummary'); if (sum) sum.innerHTML = blendSummaryHtml();
     S.cvDrag = false;
     const cv = $('#blendCurve'); if (cv) cv.innerHTML = curveCardHtml();
@@ -3742,12 +4029,14 @@ function blendEnsureScores(force) {
         const w = blendLiveW(sym, q.quote.price, q.asof);
         S.blendLive[sym] = { w: (w == null ? blendWOf(sym) : w), px: Number(q.quote.price), asof: q.asof || '', vendor: q.vendor || '' };
         markDirty('strategy');
-        if (S.tab === 'strategy') updateBlendLiveDom();
+        if (GATE_SYMS.indexOf(sym) >= 0) gateAfterLive(); else if (S.tab === 'strategy') updateBlendLiveDom();
       }
     }, function () { S.blendBusy[sym] = false; });
   });
 }
 function updateBlendLiveDom() {
+  const gh = $('#gatePillHome'); if (gh && S.tab === 'home' && S.homeSeg !== 'swing') gh.innerHTML = gatePillHtml();
+  const gs = $('#gatePillStg'); if (gs && S.tab === 'strategy' && S.stgSeg !== 'swing') gs.innerHTML = gatePillHtml();
   if (S.tab !== 'strategy') return;
   const sc = $('#blendScores'); if (sc) sc.innerHTML = blendScoresHtml();
   const foot = $('#blendCalcFoot'); if (foot) foot.innerHTML = blendFootHtml();
@@ -4229,7 +4518,7 @@ function holdGaugeHtml(h, e, total) {
    ③ 12년 실측 수익 곡선 & 연도별 막대 (SVG · 터치/호버 툴팁)
    번들 CURVE12 = research/isa-etf-king/results.json (2015-05-29~2026-12-24 · 원화 · 비용 차감)
    ===================================================================== */
-const CV_COL = { B: '#7FD8A8', A: '#8FC0FF', C: '#F5C451', S: '#FF9B6B', K: '#8B95A1' };
+const CV_COL = { B: '#7FD8A8', A: '#8FC0FF', C: '#F5C451', S: '#FF9B6B', K: '#8B95A1', V16: '#7FD8A8', V14: '#8FC0FF', V12: '#F5C451' };
 const CV_W = 320, CV_H = 150, CV_PL = 4, CV_PR = 4, CV_PT = 12, CV_PB = 20;
 let __cvCache = null;
 function curveData() {
@@ -4533,7 +4822,7 @@ function appResetYes() {
   S.real = []; S.realCash = 0; S.fav = []; S.diffChk = { sig: '', map: {} }; S.lastApply = null; S.lastPaperUndo = null;
   const w = normalizePaper(null); w.id = 'w1'; w.name = '지갑 1';
   S.wallets = [w]; S.walletId = 'w1'; S.paper = w;
-  S.blend = 'B'; S.blendAmt = 10000000; S.paperBlend = 'B';
+  S.blend = DEFAULT_BLEND; S.blendAmt = 10000000; S.paperBlend = DEFAULT_BLEND;
   S.notify = { rebal: false, target: false }; S.homeSeg = 'etf'; S.stgSeg = 'etf'; S.paperSym = DEFAULT_SYM; S.paperSearch = { q: '', res: [], busy: false, seq: 0, timer: null };
   savePaper(); blendSave(); notifySave(); saveReal(); saveRealCash(); saveFav();
   closeSheet(); markDirty(); if (S.tab === 'detail') S.tab = 'home';
@@ -4550,7 +4839,7 @@ function settingsHtml(keepText) {
       <span class="sw${on ? ' on' : ''}" aria-hidden="true"><i></i></span>
     </button>`;
   };
-  const bOpts = BLEND_ORDER.map(function (k) {
+  const bOpts = BLEND_ALL.map(function (k) {
     const on = S.blend === k, b = BLENDS[k];
     return `<button type="button" class="set-opt${on ? ' on' : ''}" data-act="setBlendDef" data-v="${k}" role="radio" aria-checked="${on ? 'true' : 'false'}">
       <span class="so-t"><b>${esc(b.tab)}</b><small>${esc(b.sub)} · 연 ${b.cagr.toFixed(1)}% · 낙폭 ${b.mdd.toFixed(1)}%</small></span><span class="so-c" aria-hidden="true">${on ? '✓' : ''}</span></button>`;
@@ -4572,7 +4861,7 @@ function settingsHtml(keepText) {
         <div class="set-col">
           <span class="set-t">기본 계좌 전략</span>
           <div class="set-opts" role="radiogroup" aria-label="기본 계좌 전략">${bOpts}</div>
-          <span class="set-s">리밸런싱 계산기·주문서가 이 Blend로 계산돼요</span>
+          <span class="set-s">리밸런싱 계산기·주문서가 이 전략으로 계산돼요</span>
         </div>
       </div>
 
@@ -4590,7 +4879,7 @@ function settingsHtml(keepText) {
         <div class="set-io">
           <span class="set-t">백업 불러오기</span>
           <span class="set-s">아래에 백업 JSON을 붙여넣고 복원하세요</span>
-          <textarea class="input bx-input" id="backupIn" rows="2" spellcheck="false" aria-label="복원할 백업 JSON" placeholder='{"app":"종목 타점 대시보드 PRO","v":"8.5.0", ...}'>${esc(keepText || '')}</textarea>
+          <textarea class="input bx-input" id="backupIn" rows="2" spellcheck="false" aria-label="복원할 백업 JSON" placeholder='{"app":"종목 타점 대시보드 PRO","v":"8.6.0", ...}'>${esc(keepText || '')}</textarea>
           <div class="row"><button type="button" class="btn sm" style="flex:0 0 96px" data-act="backupPaste">붙여넣기</button><button type="button" class="btn sm primary" style="flex:1" data-act="restoreApply">이 JSON으로 복원하기</button></div>
           <div class="note">복원하면 지금 기기의 보유·가상 지갑·설정이 덮어써져요.</div>
         </div>
@@ -4821,6 +5110,7 @@ function goTab(tab) {
   if (!S.rendered[tab] || S.dirty[tab]) renderTab(tab);
   renderAppbar();
   if (tab === 'strategy') ensureVerifyData();
+  if (tab === 'home' && S.homeSeg !== 'swing') { try { gateEnsure(false); } catch (e) { } }
   if (tab === 'invest') { S.invSeg = 'real'; goTab('wallet'); }
 }
 
@@ -5183,6 +5473,7 @@ function boot() {
     markDirty();
     render();                      // ← 0.00초: 홈·차트·결론까지 완성된 대시보드
     if (S.tab === 'strategy') ensureVerifyData();
+    try { gateEnsure(false); } catch (e) { }   // v8.6.0: 🚦 게이트 실시간 확인 (133690·069500)
     startBackgroundRefresh();      // ← 100% 백그라운드 실시간 갱신
   } catch (e) {
     reportFatal('app_error: ' + String((e && e.message) || e));

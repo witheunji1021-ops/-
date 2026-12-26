@@ -1651,3 +1651,70 @@ main{padding:8px 20px calc(96px + var(--safe-b))}
 .set-row .set-t{flex:none}
 .set-row .set-s{flex:none;text-align:left;font-weight:600}
 .set-row .set-chev{position:absolute;right:2px;top:50%;transform:translateY(-50%)}
+
+/* =====================================================================
+   v8.6.0 — 🚀 VT418-16 기본 1순위 · 🚦 레버리지 게이트 알약 · 4구간 전략 세그먼트
+   ===================================================================== */
+/* 전략 세그먼트 4구간 (VT418-16 | VT418-14 | VT418-12 | 무레버) */
+.seg.blend-seg.n4{height:60px;padding:4px}
+.seg.blend-seg.n4 .seg-ind{width:calc((100% - 8px - 12px) / 4)}
+.seg.blend-seg.n4 button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:52px;line-height:1.12;padding:0 1px}
+.seg.blend-seg.n4 button b{font-size:12.5px;font-weight:800;letter-spacing:-.045em;white-space:nowrap;line-height:1.15}
+.seg.blend-seg.n4 button small{font-size:10px;font-weight:700;color:var(--dim);letter-spacing:-.01em;line-height:1.15}
+.seg.blend-seg.n4 button.on small{color:#8FC0FF}
+/* 무레버(Blend-A/B/C) 보조 세그먼트 */
+.seg.blend-subseg{position:relative;height:54px;margin:-6px 0 12px;background:var(--card2);padding:4px}
+.seg.blend-subseg .seg-ind{width:calc((100% - 8px - 8px) / 3);background:#3A3A46}
+.seg.blend-subseg button{position:relative;z-index:1;background:transparent;height:44px;font-size:12px;font-weight:800;letter-spacing:-.03em;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg.blend-subseg button.on{background:transparent;color:#fff}
+
+/* 🚦 레버리지 게이트 알약 */
+.gate-host{margin:12px 0 0}
+.gate-pill{border-radius:14px;padding:12px 14px;border:1px solid rgba(255,255,255,.08);background:var(--card2)}
+.gate-pill.off{border-color:rgba(255,212,138,.32);background:rgba(255,212,138,.08)}
+.gate-pill.on{border-color:rgba(111,214,160,.42);background:rgba(111,214,160,.10)}
+.gate-pill.brk{border-color:rgba(255,122,89,.45);background:rgba(255,122,89,.10)}
+.gp-l1{display:flex;align-items:center;justify-content:space-between;gap:6px 8px;flex-wrap:wrap}
+.gp-t{font-size:14px;font-weight:800;letter-spacing:-.03em;color:#fff;line-height:1.3}
+.gate-pill.off .gp-t{color:#FFD48A}
+.gate-pill.on .gp-t{color:#7FD8A8}
+.gate-pill.brk .gp-t{color:#FF8A93;font-size:13px}
+.gp-live{flex:0 0 auto;font-size:10px;font-weight:800;color:var(--dim);background:var(--card);padding:2px 7px;border-radius:8px;white-space:nowrap}
+.gp-live.live{color:#7FD8A8;background:rgba(111,214,160,.14)}
+.gp-sub{font-size:12px;font-weight:700;color:#E3E7ED;margin-top:5px;line-height:1.45;word-break:keep-all}
+.gp-nums{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.gp-n{font-size:10.5px;font-weight:600;color:var(--dim);line-height:1.45;word-break:keep-all}
+
+/* 홈 비중 목록의 418660 0% 행 */
+.ew-row.zero{opacity:.62}
+.ew-row.zero .ew-l2{color:var(--dim)}
+
+/* VT418 성과 카드 */
+.vt-perf{padding:18px}
+.vt-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 4px}
+.vt-kpi .vk{background:var(--card2);border-radius:12px;padding:10px 2px;text-align:center;min-width:0}
+.vt-kpi .vk span{display:block;font-size:10.5px;font-weight:700;color:var(--dim);white-space:nowrap}
+.vt-kpi .vk b{display:block;font-size:13.5px;font-weight:800;letter-spacing:-.04em;color:#fff;margin-top:2px;white-space:nowrap}
+.vt-grid{margin-top:6px}
+.vt-grid .kv{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.vt-grid .kv:first-child{border-top:0}
+.vt-grid .kv span{min-width:0}
+.vt-grid .kv small{color:var(--dim);font-size:10.5px}
+.vt-grid .kv b{color:#E3E7ED;font-weight:800;white-space:nowrap;text-align:right}
+.vt-warn{margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(255,212,138,.08);border:1px solid rgba(255,212,138,.22);font-size:11.5px;font-weight:700;color:#FFD48A;line-height:1.45;word-break:keep-all}
+.pfc-row.vt .pfc-n{color:#7FD8A8;font-weight:800}
+
+/* 가상 지갑 전략 선택 6칸(2줄) · 새 지갑 템플릿 추천 배지 */
+.pbsel.pbsel6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pbsel6 .pbsel-b{font-size:12px}
+.wtpl-b.rec{border:1px solid rgba(49,130,246,.45);background:rgba(49,130,246,.10)}
+.wt-rec{display:inline-block;font-size:9.5px;font-weight:800;color:#8FC0FF;background:rgba(49,130,246,.22);padding:1px 5px;border-radius:6px;margin-left:3px;vertical-align:1px}
+
+/* v8.6.0 폴리싱 1차: 게이트 수치표(3열) · 연도별 헤더 한 줄 */
+.gp-head,.gp-row{display:grid;grid-template-columns:54px 1fr auto;gap:6px;align-items:baseline;font-size:10.5px;line-height:1.5}
+.gp-head{color:var(--dim);font-size:9.5px;font-weight:700}
+.gp-head span:nth-child(2),.gp-head span:nth-child(3){text-align:right}
+.gp-nm{color:var(--muted);font-weight:700;white-space:nowrap}
+.gp-px{color:var(--dim);font-weight:600;text-align:right;white-space:nowrap}
+.gp-w{color:var(--dim);font-weight:800;text-align:right;min-width:34px;white-space:nowrap}
+.gp-w.up{color:#7FD8A8}
