@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
     private static final String BG = "#0B0F17";
     private static final String START_URL = "file:///android_asset/www/index.html";
     private static final int FETCH_POOL_SIZE = 6;
-    /** v7.1.0: 빠른 실패 — 1차 4s 연결 / 5s 읽기, query2 페일오버 2.5s / 3s, 전체 예산 9.5s (JS 10s 상한 안). */
+    /** v7.2.0 국내 전용: 네이버 금융(한국 서버) 직결 호스트를 최우선 허용. 빠른 실패 — 1차 4s 연결 / 5s 읽기, query2 페일오버 2.5s / 3s, 전체 예산 9.5s (JS 10s 상한 안). */
     private static final int FETCH_CONNECT_TIMEOUT_MS = 4000;
     private static final int FETCH_READ_TIMEOUT_MS = 5000;
     private static final int FAILOVER_CONNECT_TIMEOUT_MS = 2500;
@@ -173,6 +173,13 @@ public class MainActivity extends Activity {
     private static boolean isAllowedHost(String host) {
         if (host == null) return false;
         String h = host.toLowerCase(Locale.US);
+        // v7.2.0 국내 전용: 네이버 금융 한국 서버 직결 (국내 종목 최우선 호스트)
+        if (h.equals("api.stock.naver.com")          // 시세·차트 Open API
+                || h.equals("m.stock.naver.com")     // 현재가·종목명 basic (국내 직결)
+                || h.equals("fchart.stock.naver.com") // 일봉 차트 (1300봉 ≈ 5년)
+                || h.equals("ac.stock.naver.com")) { // 종목 검색 자동완성
+            return true;
+        }
         return h.equals("query1.finance.yahoo.com")
                 || h.equals("query2.finance.yahoo.com")
                 || h.equals("production.dataviz.cnn.io")

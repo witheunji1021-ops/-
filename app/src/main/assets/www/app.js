@@ -11,24 +11,25 @@ const FEE_SIDE = { KR: 0.0015, US: 0.0005, CRYPTO: 0.0005 };   // 편도 (왕복
 const TABS = ['home', 'chart', 'real', 'paper', 'verify'];
 const PERIODS = [['1M', '1개월', 22], ['3M', '3개월', 66], ['6M', '6개월', 132], ['1Y', '1년', 252], ['ALL', '전체', 100000]];
 const PRESETS = {
-  v6r: { name: 'V6-R 3단 (고승률 기본)', hold: 20, tgtAtr: 0.5, capAtr: 2.5, capPct: 0.10, dropAtr: [1.0, 2.0], w: [0.2, 0.3, 0.5] },
-  donchian: { name: '돈치안 추세 (크게 먹는 추세형)', hold: null },
+  v6r: { name: '초안전 급락줍기 3단 (고승률 기본)', hold: 20, tgtAtr: 0.5, capAtr: 2.5, capPct: 0.10, dropAtr: [1.0, 2.0], w: [0.2, 0.3, 0.5] },
+  donchian: { name: '신고가 추세 따라가기 (크게 먹는 추세형)', hold: null },
   custom: { name: '직접 설정', hold: null }
 };
-const POPULAR = [['005930.KS', '삼성전자'], ['000660.KS', 'SK하이닉스'], ['GOOGL', '알파벳 A'], ['229200.KS', 'KODEX 코스닥150'], ['BTC-USD', '비트코인']];
-/* v7.0.3: 관심종목 기본 칩은 네트워크를 기다리지 않고 부팅 즉시 띄운다 (0.01초) */
-const DEFAULT_SYM = 'GOOGL';
-const DEFAULT_WATCH = ['005930.KS', '000660.KS', 'GOOGL', '229200.KS', 'BTC-USD'];
-const DEFAULT_WATCH_NAMES = { '005930.KS': '삼성전자', '000660.KS': 'SK하이닉스', 'GOOGL': '알파벳 A', '229200.KS': 'KODEX 코스닥150', 'BTC-USD': '비트코인' };
-/* v7.1.0: Offline-First — 첫 프레임(0.00초)에 localStorage 최근 캐시 → 번들 스냅샷(12/24)으로 완전 렌더.
-   실시간 Yahoo 갱신은 100% 백그라운드로 돌리고 상단 우측 상태 칩만 갱신한다 (스켈레톤 없음). */
-const APP_VERSION = '7.1.0';
-const CACHE_PREFIX = 'stp_q_v71:';
-const CACHE_IDX_KEY = 'stp_q_v71_idx';
+const POPULAR = [['069500.KS', 'KODEX 200'], ['005930.KS', '삼성전자'], ['000660.KS', 'SK하이닉스'], ['229200.KS', 'KODEX 코스닥150'], ['000270.KS', '기아'], ['GOOGL', '알파벳 A'], ['BTC-USD', '비트코인']];
+/* v7.2.0 국내 전용: 기본 관심종목 칩 5개 = 국내 핵심 (KODEX 200 · 삼성전자 · SK하이닉스 · KODEX 코스닥150 · 기아).
+   관심종목 기본 칩은 네트워크를 기다리지 않고 부팅 즉시 띄운다 (0.00초). */
+const DEFAULT_SYM = '069500.KS';
+const DEFAULT_WATCH = ['069500.KS', '005930.KS', '000660.KS', '229200.KS', '000270.KS'];
+const DEFAULT_WATCH_NAMES = { '069500.KS': 'KODEX 200', '005930.KS': '삼성전자', '000660.KS': 'SK하이닉스', '229200.KS': 'KODEX 코스닥150', '000270.KS': '기아' };
+/* v7.2.0 국내 전용: Offline-First(0.00초 즉시 오픈) 유지 + 국내 종목은 네이버 금융 한국 서버 직결, 해외만 Yahoo 폴백.
+   실시간 갱신은 100% 백그라운드로 돌리고 상단 우측 상태 칩만 갱신한다 (스켈레톤 없음). */
+const APP_VERSION = '7.2.0';
+const CACHE_PREFIX = 'stp_q_v72:';
+const CACHE_IDX_KEY = 'stp_q_v72_idx';
 const CACHE_MAX_SYMS = 5;
 const CACHE_BARS = 260;
-const MACRO_RULE = 'VIX < 25 & SPY > 200일선';
-const MACRO_DEFENSE = '금·달러·단기채 1/3';
+const MACRO_RULE = 'KODEX 200 > 200일선(1년 평균) → 투자 OK';
+const MACRO_DEFENSE = '방어 구간(CD금리·금·달러 1/3)';
 
 /* ---------------- glossary (쉬운 말 + 비유 + 예시) ---------------- */
 const GLOSS = {
@@ -41,8 +42,8 @@ const GLOSS = {
   ibs: { t: 'IBS (종가 위치)', e: '오늘 종가가 그날 최고~최저 중 어디에 찍혔는지예요. 0 = 최저, 1 = 최고.', x: '(종가−저가)÷(고가−저가). 0.35 이하면 약하게 마감, 0.20 이하면 거의 최저권. 찐공포+IBS 진입 필터로 씁니다.' },
   crsi: { t: 'CRSI (Connors RSI)', e: '3일 열기 + 연속 상승·하락일 + 하루 등락 순위를 섞은 복합 과매도 점수예요.', x: '(RSI3 + 연속등락 RSI2 + 하루 수익률 100일 백분위)÷3. 10 미만이면 극단 과매도로 보고 5일선까지 반등을 목표로 합니다.' },
   adx: { t: 'ADX (추세 강도)', e: '지금 장이 한 방향으로 뚜렷하게 가고 있는지 보여주는 힘의 세기예요.', x: 'ADX ≥ 23이면 추세 강함, < 20이면 횡보·비추세. +DI > −DI면 상승 쪽 힘이 우세합니다.' },
-  keltner: { t: '켈트너 채널', e: '20일 평균선 위아래로 "보통 하루 변동폭의 2배"만큼 그린 울타리예요.', x: 'EMA20 ± 2×ATR(14). 종가가 상단을 넘어서면 돌파 신호, 아래로 내려오면 추세 약화.' },
-  donchian: { t: '돈치안 돌파 (터틀)', e: '최근 20일 최고가를 넘어서면 타고, 20일 최저가를 깨면 내리는 큰 추세 전략이에요.', x: '20일 고점 돌파 진입 → 20일 저점 이탈 청산. 승률은 낮지만(44% 안팎) 크게 먹는 "수익률 모드" 대표 전략입니다.' },
+  keltner: { t: '울타리 돌파 (평균선 ±2×변동폭)', e: '20일 평균선 위아래로 "보통 하루 변동폭의 2배"만큼 그린 울타리예요.', x: 'EMA20 ± 2×ATR(14). 종가가 상단을 넘어서면 돌파 신호, 아래로 내려오면 추세 약화.' },
+  donchian: { t: '신고가 추세 따라가기 (20일 신고가 돌파)', e: '최근 20일 최고가를 넘어서면 타고, 20일 최저가를 깨면 내리는 큰 추세 전략이에요.', x: '20일 고점 돌파 진입 → 20일 저점 이탈 청산. 승률은 낮지만(44% 안팎) 크게 먹는 "수익률 모드" 대표 전략입니다.' },
   vixgate: { t: 'VIX 20~30 게이트', e: '공포가 적당히 오른 구간(20~30)에서만 사는 안전장치예요.', x: 'VIX가 20 미만이면 너무 평온(반등 여지 작음), 30 이상이면 패닉이라 진입을 막습니다.' },
   scalein: { t: '3단 캡 분할매수', e: '한 번에 다 사지 않고 20% → 30% → 50%로 나눠 사되, 손실 상한(캡)을 미리 정해두는 방법이에요.', x: '1차 20% 진입 → −1 ATR에 2차 30% → −2 ATR에 3차 50%. 평단 기준 손절 캡은 2.5×ATR 또는 −10%. 평단 +0.5×ATR에서 목표 익절, 최대 10~20거래일.' },
   pf: { t: 'PF (수익/손실 비율)', e: '번 돈 ÷ 잃은 돈이에요. 1보다 크면 이긴 총액이 진 총액보다 크다는 뜻.', x: 'Profit Factor. 2.0이면 번 돈이 잃은 돈의 2배. 거래 수가 적으면 숫자가 과장될 수 있어요.' },
@@ -61,10 +62,66 @@ const GLOSS = {
   hold: { t: '보유일 만기', e: '이 전략은 짧게 먹고 빠지는 방식이라 정해진 날을 넘기면 스스로 점검해요.', x: 'V6-R: Double7·찐공포 20일, TOM+RSI(2) 15일, CRSI 10일. 보유일이 기준을 넘으면 시간 손절을 검토합니다.' },
   realadd: { t: '추가매수(차수)', e: '1차 20% 샀으면, 2차는 −1ATR, 3차는 −2ATR에서 사는 게 V6의 규칙이에요.', x: '평단 기준으로 환산하면 2차는 대략 평단 −1.4ATR 부근이 됩니다(1차만 보유 시 평단 ≈ 1차 가격).' },
   fee: { t: '수수료·세금', e: '사고팔 때 드는 비용이에요. 한국 주식은 왕복 약 0.30%, 미국·코인은 약 0.10%.', x: 'KR: 수수료 0.075%×2 + 거래세 0.15% ≈ 0.30% (편도 0.15%). US·코인: 수수료·슬리피지 0.05%×2 = 0.10% (편도 0.05%).' },
-  macro: { t: '매크로 스위칭 신호등', e: '시장이 위험을 감수해도 되는 장인지 2가지 잣대로 켜고 끄는 신호등이에요.', x: 'SPY 종가 > 200일선 그리고 VIX < 25 → 🟢 주식 위험선호(다음 날 SPY 보유). 둘 중 하나라도 깨지면 → 🟡 방어(금 GLD · 달러 UUP · 단기채 SHV 1/3씩). 2015~2026 실측 CAGR 9.40% · MDD −18.05% · Sharpe 0.89 (SPY 13.17% · −33.72% · 0.79).' },
+  macro: { t: '매크로 스위칭 신호등 (국내 기준)', e: '지금 주식을 사도 되는 장인지 신호등으로 켜고 끄는 거예요. 국내는 KODEX 200이 1년 평균선 위에 있는지로 봐요.', x: 'KODEX 200 종가 > 200일선(200일 평균, 1년 평균) → 🟢 투자 OK. 아래면 → 🟡 방어 구간(CD금리·금·달러 1/3 = KODEX CD금리액티브 459580 · ACE KRX금현물 411060 · KODEX 미국달러선물 261240). 미국 S&P500(SPY)은 보조로 함께 봅니다. 2015~2026 실측: 200일선 이탈 시 금·달러·단기채 1/3 스위칭 연 12.61% · 최대 낙폭 −40.81% vs KODEX 200 단순보유 연 12.96% · −50.53%.' },
   pead: { t: 'PEAD (실적발표 후 드리프트)', e: '좋은 실적을 발표한 회사 주가는 그 뒤에도 몇 주 천천히 더 오르는 경향이 있어요.', x: '실적발표일 반응(CAR) ≥ +5% 701건: 20일 평균 +2.06% · 승률 56.9% · PF 1.90. +10% 178건: 20일 +4.04% · PF 3.05. 포트폴리오 CAGR 8.93% · MDD −16.37% · Sharpe 0.97. 단 컨센서스가 아닌 발표일 반응 프록시라는 한계.' },
-  cashpark: { t: '현금 파킹 (3~3.5%)', e: '전략이 아무것도 안 살 때 놀고 있는 현금에 단기채·파킹통장 이자를 붙이는 거예요.', x: 'V6-R의 자본가중 평균 노출은 0.14% — 돈의 99.86%가 항상 현금이에요. 현금 0%면 CAGR 0.15% → 단기채(SHV) 2.10%(MDD −0.31% · Sharpe 7.06), 국내 3.0~3.5% 가정 시 3.20~3.71%. KODEX 단기채권(153130) 실측 1.94% · MDD −0.47%.' }
+  cashpark: { t: '현금 파킹 (3~3.5%)', e: '전략이 아무것도 안 살 때 놀고 있는 현금에 단기채·파킹통장 이자를 붙이는 거예요.', x: 'V6-R의 자본가중 평균 노출은 0.14% — 돈의 99.86%가 항상 현금이에요. 현금 0%면 CAGR 0.15% → 단기채(SHV) 2.10%(MDD −0.31% · Sharpe 7.06), 국내 3.0~3.5% 가정 시 3.20~3.71%. KODEX 단기채권(153130) 실측 1.94% · MDD −0.47%.' },
+  v6r: { t: '초안전 급락줍기 (V6-R / V6-R3)', e: '시장이 크게 출렁일 때만 3번 나눠 사서, 살짝 반등하면 바로 파는 전략이에요.', x: '공포(VIX 20~30) 구간에서 급락 신호(7일 최저가·월말 RSI(2)·CRSI·극단 공포)가 2개 이상 겹치면 1차 20% → −1ATR 2차 30% → −2ATR 3차 50%로 나눠 사고, 평균 매수가 +0.5ATR에 목표를 두고 손절은 −2.5ATR 또는 −10%. 최대 10~20거래일. V6-R3는 3개 이상 겹칠 때만 들어가는 더 보수적인 버전이에요.' },
+  b4: { t: '꾸준한 분산 매매 (B4)', e: '5가지 매매 기준 중 2가지 이상이 동시에 켜지면 고르게 나눠 사는 전략이에요.', x: '신고가 돌파(돈치안)·10일선 −3% 눌림·RSI(2)<5·CRSI<10·극단 공포 중 2개 이상이면 10피켓에 나눠 분산 매수. 승률 58.2% · 번 돈/잃은 돈 1.40 · 연 4.60% · 최대 낙폭 −12.8% (코스닥 7.22% vs 코스피 4.23%).' },
+  rel: { t: '강한 시장 갈아타기 (REL · 상대모멘텀 120일)', e: '코스피·코스닥·미국 S&P500 중 제일 잘 나가는 곳 1개만 타고, 셋 다 약하면 CD금리로 피하는 전략이에요.', x: '매달 말에 최근 120일 수익률 1등 자산의 ETF를 고릅니다. 셋 다 마이너스면 KODEX CD금리액티브(459580) 100%. 2015~2026 실측 연 19.23% · 최대 낙폭 −46.2% · 위험 대비 수익 0.83. T1~T3 모두 20~25% 담아요.' },
+  t1: { t: 'T1 · T2 · T3 (국내 전용 조합)', e: '국내 주식·ETF를 섞어 만든 3가지 실전 조합이에요. 검증·가이드 맨 위에 숫자와 1,000만 원 배분표가 있어요.', x: 'T1 초고승률 방어형(거래 승률 87.6% · 연 7.27% · 최대 낙폭 −13.63%), T2 균형형(81.6% · 12.85% · −22.74%, 추천), T3 공격형(73.6% · 18.27% · −33.41%). 2015~2026 국내 211종목 11.66년 실측, 비용 차감·세전.' }
 };
+
+/* =====================================================================
+   v7.2.0 — 쉬운 말(생활어) 사전
+   화면에 보이는 전략명·신호·배지는 어려운 약어(ATR·SMA200·RSI(2)·PF·CAGR) 대신
+   3초 안에 이해되는 한국어로 보여준다. 약어는 괄호 안 또는 ? 설명에만 남긴다.
+   ===================================================================== */
+const EASY = {
+  V6R: { n: '초안전 급락줍기', d: '시장이 크게 출렁일 때만 3번 나눠 사서, 살짝 반등하면 바로 파는 전략' },
+  V6R3: { n: '초안전 급락줍기', d: '시장이 크게 출렁일 때만 3번 나눠 사서, 살짝 반등하면 바로 파는 전략' },
+  V6D: { n: '초안전 급락줍기 (극단형)', d: '공포가 극에 달했을 때만 들어가는 더 보수적인 버전' },
+  V6M: { n: '초안전 급락줍기 (AI형)', d: '같은 규칙을 AI가 여러 번 검증해 만장일치일 때만 사는 버전' },
+  V6M2: { n: '초안전 급락줍기 (AI형 2)', d: 'AI형의 보정 버전' },
+  B4: { n: '꾸준한 분산 매매', d: '5가지 매매 기준 중 2가지 이상이 동시에 켜지면 고르게 나눠 사는 전략' },
+  REL: { n: '강한 시장 갈아타기', d: '코스피·코스닥·미국 S&P500 중 제일 잘 나가는 곳 1개만 타기, 다 약하면 CD금리' },
+  DONCHIAN: { n: '신고가 추세 따라가기', d: '20일 최고가를 넘으면 사서, 20일 최저가를 깨면 파는 큰 추세 전략' },
+  KELTNER: { n: '울타리 돌파', d: '평균선 위로 보통 변동폭의 2배 넘게 치솟으면 따라 사는 전략' },
+  RSI2: { n: '이틀 폭락 줍기', d: '2일 만에 너무 빠진 종목을 사서 5일선까지 반등하면 파는 전략' },
+  FRIBS: { n: '극단 공포 줍기', d: '공포가 극에 달하고 그날 종가가 최저권일 때만 사는 전략' },
+  MOM: { n: 'ETF 승자 따라가기', d: '최근 잘 오른 ETF 상위 3개에 매달 갈아타는 전략' },
+  V6R075: { n: '초안전 급락줍기 (조금 일찍 팔기)', d: '목표를 조금 낮춰 더 자주 이기는 변형' },
+  CASH: { n: 'CD금리 파킹', d: '아무것도 안 살 때 대기 자금에 이자 받기 (KODEX CD금리액티브)' },
+  T1: { n: 'T1 초고승률 방어형', d: '거래 승률 87.6% · 연 7.27% · 최대 낙폭 −13.63% — 제일 안 흔들리는 안전형' },
+  T2: { n: 'T2 균형형 (추천)', d: '거래 승률 81.6% · 연 12.85% · 최대 낙폭 −22.74% — 승률과 수익의 균형' },
+  T3: { n: 'T3 공격형', d: '거래 승률 73.6% · 연 18.27% · 최대 낙폭 −33.41% — 수익을 키우는 공격형' }
+};
+function easyName(code) { const e = EASY[String(code || '').toUpperCase()]; return e ? e.n : String(code || ''); }
+function easyDesc(code) { const e = EASY[String(code || '').toUpperCase()]; return e ? e.d : ''; }
+/* 전략 코드 → 쉬운 이름 (V6-R / V6-R3 / B4 / REL / 돈치안 / 켈트너 / RSI(2) …) */
+function easyStratOf(s) {
+  const t = String(s || '');
+  if (/V6[- ]?R3/i.test(t)) return EASY.V6R3.n;
+  if (/V6[- ]?R(?![A-Za-z0-9])/i.test(t)) return EASY.V6R.n;
+  if (/V6[- ]?M2/i.test(t)) return EASY.V6M2.n;
+  if (/V6[- ]?M(?![A-Za-z0-9])/i.test(t)) return EASY.V6M.n;
+  if (/V6[- ]?D(?![A-Za-z0-9])/i.test(t)) return EASY.V6D.n;
+  if (/^B4(?![A-Za-z0-9])/i.test(t)) return EASY.B4.n;
+  if (/^REL/i.test(t)) return EASY.REL.n;
+  if (/돈치안|donchian/i.test(t)) return EASY.DONCHIAN.n;
+  if (/켈트너|keltner/i.test(t)) return EASY.KELTNER.n;
+  if (/RSI\(?2\)?|RSI2|rsi2/i.test(t)) return EASY.RSI2.n;
+  if (/찐공포|IBS/i.test(t)) return EASY.FRIBS.n;
+  if (/모멘텀|momentum|MOM/i.test(t)) return EASY.MOM.n;
+  if (/단순\s*보유|buy_hold|buy\s*&\s*hold/i.test(t)) return '그냥 들고 있기';
+  return t;
+}
+/* 목표가·손절가를 "가격(+%)" 로: 예) 목표가 30,150원(+6.7%) · 손절가 25,400원(−10%) */
+function targetStopText(entry, target, stop, cur) {
+  const out = [];
+  if (isNum(target) && isNum(entry) && Number(entry) > 0) out.push('목표가 ' + money(target, cur) + '(' + pctS(vsPct(target, entry), 1) + ')');
+  if (isNum(stop) && isNum(entry) && Number(entry) > 0) out.push('손절가 ' + money(stop, cur) + '(' + pctS(vsPct(stop, entry), 1) + ')');
+  return out.join(' · ');
+}
 
 /* ---------------- utils ---------------- */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -72,7 +129,7 @@ const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 const isNum = v => v != null && v !== '' && isFinite(Number(v));
-const nf = (v, d) => !isNum(v) ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d });
+const nf = (v, d) => { if (!isNum(v)) return '—'; const n = Number(v), dd = d == null ? 2 : d; const p = Math.abs(n).toFixed(dd).split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); return (n < 0 ? '-' : '') + p.join('.'); };
 const fx = (v, d) => !isNum(v) ? '—' : Number(v).toFixed(d == null ? 1 : d);
 const pctS = (v, d) => !isNum(v) ? '—' : (v > 0 ? '+' : (v < 0 ? '−' : '')) + Math.abs(Number(v)).toFixed(d == null ? 2 : d) + '%';
 const dirCls = v => !isNum(v) ? 'flat' : (v > 0.0001 ? 'up' : (v < -0.0001 ? 'down' : 'flat'));
@@ -82,7 +139,7 @@ function money(v, cur, withSign) {
   if (!isNum(v)) return '—';
   v = Number(v); const neg = v < 0;
   const sign = withSign ? (v > 0 ? '+' : (neg ? '−' : '')) : (neg ? '−' : '');
-  if (cur === 'KRW') return sign + '₩' + Math.round(Math.abs(v)).toLocaleString('ko-KR');
+  if (cur === 'KRW') return sign + '₩' + String(Math.round(Math.abs(v))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return sign + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2 });
 }
 function moneyShort(v, cur) {
@@ -90,7 +147,7 @@ function moneyShort(v, cur) {
   if (cur === 'KRW') { const a = Math.abs(v); if (a >= 1e8) return (v / 1e8).toFixed(2) + '억'; if (a >= 1e4) return Math.round(v / 1e4).toLocaleString('ko-KR') + '만'; return Math.round(v).toLocaleString('ko-KR') + '원'; }
   return '$' + Number(v).toFixed(Math.abs(v) >= 1000 ? 0 : 2);
 }
-function fmtVol(v) { if (!isNum(v)) return '—'; v = Number(v); if (v >= 1e8) return (v / 1e8).toFixed(1) + '억'; if (v >= 1e4) return (v / 1e4).toFixed(1) + '만'; return Math.round(v).toLocaleString('ko-KR'); }
+function fmtVol(v) { if (!isNum(v)) return '—'; v = Number(v); if (v >= 1e8) return (v / 1e8).toFixed(1) + '억'; if (v >= 1e4) return (v / 1e4).toFixed(1) + '만'; return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 function gb(key, label) { const g = GLOSS[key]; if (!g) return esc(label || '?'); return `<button type="button" class="qbtn" data-act="gloss" data-v="${key}" aria-label="${esc(g.t)} 설명">?</button>`; }
 function lget(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lset(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
@@ -106,10 +163,10 @@ function toast(msg) {
 function friendlyError(raw) {
   const s = String(raw == null ? '' : raw).trim();
   if (!s) return '알 수 없는 오류';
-  if (/^timeout/i.test(s) || /^네트워크 시간 초과/i.test(s)) return '네트워크 시간 초과 (8초) · Yahoo API 응답 없음';
+  if (/^timeout/i.test(s) || /^네트워크 시간 초과/i.test(s)) return '네트워크 시간 초과 (10초) · 시세 서버 응답 없음';
   const m = /HTTP\s+(\d{3})/.exec(s);
   if (m) {
-    if (m[1] === '429') return 'HTTP 429 · Yahoo 요청 제한 (잠시 후 다시 시도)';
+    if (m[1] === '429') return 'HTTP 429 · 시세 요청이 잠시 막혔어요 (잠시 후 다시 시도)';
     if (m[1] === '401' || m[1] === '403') return 'HTTP ' + m[1] + ' · 접근이 거부됐어요';
     return 'HTTP ' + m[1] + ' · 서버 응답 오류';
   }
@@ -120,7 +177,7 @@ function friendlyError(raw) {
   if (/^pool_rejected|^native_exception/i.test(s)) return '백그라운드 작업 생성 실패 · ' + s;
   if (/^engine_error/i.test(s)) return '앱 내부 계산 오류 · ' + s.replace(/^engine_error[:\s]*/i, '');
   if (/^app_error/i.test(s)) return '앱 스크립트 오류 · ' + s.replace(/^app_error[:\s]*/i, '');
-  if (/^quote_unavailable/i.test(s)) return '시세 데이터 없음 · Yahoo 응답이 비어 있어요';
+  if (/^quote_unavailable/i.test(s)) return '시세 데이터 없음 · 시세 응답이 비어 있어요';
   if (/^DNS|UnknownHost|Unable to resolve|ENOTFOUND/i.test(s)) return '인터넷 연결·DNS 확인 필요 · ' + s;
   if (/SocketTimeout|timed out|timeout/i.test(s)) return '네트워크 시간 초과 · ' + s;
   if (/SSL|handshake|certificate/i.test(s)) return '보안 연결(SSL) 실패 · ' + s;
@@ -149,7 +206,7 @@ function trimQuoteForCache(q) {
   const ind = {};
   Object.keys(c.ind || {}).forEach(k => { const a = c.ind[k]; if (Array.isArray(a)) ind[k] = a.slice(start); });
   const t = {};
-  ['symbol', 'ticker', 'name', 'exchange', 'currency', 'market', 'asof', 'asofTime', 'session', 'quote', 'metrics', 'levels', 'weekly', 'regime', 'breakout'].forEach(k => { if (q[k] !== undefined) t[k] = q[k]; });
+  ['symbol', 'ticker', 'name', 'exchange', 'currency', 'market', 'asof', 'asofTime', 'session', 'quote', 'metrics', 'levels', 'weekly', 'regime', 'breakout', 'vendor'].forEach(k => { if (q[k] !== undefined) t[k] = q[k]; });
   t.ok = true; t.lite = false; t.stale = false; t.snapshot = false;
   t.source = '기기 캐시 (' + (q.asof || '') + ' 종가)';
   t.candles = { d: { bars: c.bars.slice(start), ind: ind } };
@@ -185,59 +242,67 @@ function saveMarketCache() {
 function saveFgCache() {
   try { if (S.fg && S.fg.markets) lset('stp_fg_v71', JSON.stringify(S.fg)); } catch (e) { }
 }
-/* ---- 매크로 스위칭 신호등: VIX < 25 & SPY > 200일선 → 🟢 주식 위험선호, 아니면 🟡 방어(금·달러·단기채 1/3) ---- */
+/* ---- v7.2.0 국내 전용 매크로 스위칭 신호등 ----
+   KODEX 200(069500)이 1년 평균선(200일선) 위 → 🟢 투자 OK, 아래 → 🟡 방어 구간(CD금리·금·달러 1/3).
+   미국 S&P500(SPY)은 보조 지표, VIX는 참고 값. ---- */
 function macroState() {
-  const m = S.macro;
-  if (!m || !m.vix || !m.spy) return null;
-  const vx = m.vix.value != null ? Number(m.vix.value) : Number(m.vix);
-  const sp = m.spy.value != null ? Number(m.spy.value) : Number(m.spy);
-  const sm = m.spy.sma200 != null ? Number(m.spy.sma200) : null;
-  if (!isNum(vx) || !isNum(sp) || sm == null || !isNum(sm)) return null;
-  const above = m.spy.above200 != null ? !!m.spy.above200 : (sp >= sm);
-  return { vix: vx, vixPrev: m.vix.prev != null ? Number(m.vix.prev) : null, vixChangePct: m.vix.changePct,
-    spy: sp, sma200: sm, above200: above, gapPct: m.spy.gapPct != null ? Number(m.spy.gapPct) : (sp / sm - 1) * 100,
-    riskOn: (vx < 25 && above), asof: m.asof || m.spy.asof || m.vix.asof || snapshotAsOf() || '' };
+  const m = S.macro; if (!m) return null;
+  const kx = m.kodex || null;
+  if (!kx) return null;
+  const kv = kx.value != null ? Number(kx.value) : null;
+  const ks = kx.sma200 != null ? Number(kx.sma200) : null;
+  if (!isNum(kv) || !isNum(ks)) return null;
+  const above = kx.above200 != null ? !!kx.above200 : (kv >= ks);
+  const sp = m.spy ? { value: Number(m.spy.value), sma200: m.spy.sma200 != null ? Number(m.spy.sma200) : null,
+    above200: m.spy.above200 != null ? !!m.spy.above200 : null, gapPct: m.spy.gapPct != null ? Number(m.spy.gapPct) : null } : null;
+  const vx = m.vix ? (m.vix.value != null ? Number(m.vix.value) : Number(m.vix)) : null;
+  return { kodex: kv, kodexSma200: ks, above200: above, gapPct: kx.gapPct != null ? Number(kx.gapPct) : (kv / ks - 1) * 100,
+    spy: sp, vix: isNum(vx) ? vx : null, vixChangePct: m.vix ? m.vix.changePct : null,
+    investOk: above, riskOn: above, asof: m.asof || kx.asof || (sp && m.spy.asof) || snapshotAsOf() || '', source: m.source || '네이버 금융(KODEX 200) + Yahoo(SPY·VIX)' };
 }
 function macroLampHtml() {
   const m = macroState(); if (!m) return '';
   const mmdd = String(m.asof || '').length >= 10 ? m.asof.slice(5, 7) + '/' + m.asof.slice(8, 10) : (m.asof || '12/24');
-  const lamp = m.riskOn
-    ? `<span class="mdot on"></span><b>주식 위험선호</b>`
-    : `<span class="mdot off"></span><b>방어(금·달러·단기채 1/3)</b>`;
-  const detail = 'VIX ' + fx(m.vix, 2) + (m.vix < 25 ? ' < 25' : ' ≥ 25') + ' · SPY ' + nf(m.spy, 2) + (m.above200 ? ' > 200일선 ' : ' < 200일선 ') + nf(m.sma200, 2) + ' · ' + mmdd + ' 기준';
-  return `<button type="button" class="macrolamp ${m.riskOn ? 'on' : 'def'}" data-act="macroSheet" aria-label="매크로 스위칭 신호등 — 설명 보기">
+  const lamp = m.investOk
+    ? `<span class="mdot on"></span><b>투자 OK</b>`
+    : `<span class="mdot off"></span><b>방어 구간(CD금리·금·달러 1/3)</b>`;
+  const spTxt = m.spy && m.spy.above200 != null ? ('미국 S&P500 보조 ' + (m.spy.above200 ? '위' : '아래')) : '';
+  const detail = 'KODEX 200 ' + nf(m.kodex, 0) + (m.above200 ? ' > ' : ' < ') + '1년 평균 ' + nf(m.kodexSma200, 0) + ' (' + pctS(m.gapPct, 1) + ')' + (spTxt ? ' · ' + spTxt : '') + ' · ' + mmdd + ' 기준';
+  return `<button type="button" class="macrolamp ${m.investOk ? 'on' : 'def'}" data-act="macroSheet" aria-label="매크로 스위칭 신호등 — 설명 보기">
     <span class="ml1">${lamp}</span><span class="ml2 num">${esc(detail)}</span></button>`;
 }
 function macroSheet() {
   const m = macroState(); if (!m) { toast('매크로 데이터를 아직 불러오지 못했어요'); return; }
   const mmdd = String(m.asof || '').length >= 10 ? m.asof.slice(0, 10) : (m.asof || '');
-  const st = m.riskOn ? '🟢 주식 위험선호' : '🟡 방어(금·달러·단기채 1/3)';
-  openSheet(`<div class="head"><div class="t">매크로 스위칭 신호등</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
-    <div class="concl ${m.riskOn ? 'buy' : 'avoid'}" style="margin-bottom:12px"><span class="dot"></span><div><div class="t">${esc(st)}</div>
-      <div class="d">${esc(m.riskOn ? 'SPY가 200일선 위이고 VIX가 25 미만이에요. 다음 날은 주식(SPY) 보유 구간.' : 'SPY가 200일선을 이탈했거나 VIX가 25 이상이에요. 다음 날은 금·달러·단기채(GLD·UUP·SHV) 1/3씩 방어.')}</div></div></div>
+  const st = m.investOk ? '🟢 투자 OK' : '🟡 방어 구간(CD금리·금·달러 1/3)';
+  const sp = m.spy;
+  openSheet(`<div class="head"><div class="t">매크로 스위칭 신호등 · 국내 기준</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
+    <div class="concl ${m.investOk ? 'buy' : 'avoid'}" style="margin-bottom:12px"><span class="dot"></span><div><div class="t">${esc(st)}</div>
+      <div class="d">${esc(m.investOk ? 'KODEX 200이 1년 평균선(200일선) 위에 있어요. 국내 주식은 사도 되는 구간이에요.' : 'KODEX 200이 1년 평균선(200일선) 아래예요. 신규 매수는 천천히, 대기 자금은 방어 바스켓에 1/3씩 나눠 두세요.')}</div></div></div>
     <div class="kvlist">
-      <div class="kv"><span>VIX (공포지수) ${gb('vix')}</span><b class="num">${fx(m.vix, 2)} ${m.vix < 25 ? '< 25' : '≥ 25'}${m.vixChangePct != null ? ' · ' + pctS(m.vixChangePct) : ''}</b></div>
-      <div class="kv"><span>SPY 종가</span><b class="num">${nf(m.spy, 2)}</b></div>
-      <div class="kv"><span>SPY 200일선</span><b class="num">${nf(m.sma200, 2)} (${pctS(m.gapPct, 2)} ${m.above200 ? '위' : '아래'})</b></div>
+      <div class="kv"><span>KODEX 200 (069500) 종가</span><b class="num">${nf(m.kodex, 0)}원</b></div>
+      <div class="kv"><span>KODEX 200 1년 평균선(200일선)</span><b class="num">${nf(m.kodexSma200, 0)}원 (${pctS(m.gapPct, 2)} ${m.above200 ? '위' : '아래'})</b></div>
+      ${sp ? `<div class="kv"><span>미국 S&amp;P500(SPY) 보조</span><b class="num">${nf(sp.value, 2)} ${sp.above200 ? '>' : '<'} 200일선 ${sp.sma200 == null ? '—' : nf(sp.sma200, 2)}${sp.gapPct != null ? ' (' + pctS(sp.gapPct, 2) + ')' : ''}</b></div>` : ''}
+      ${m.vix != null ? `<div class="kv"><span>VIX (공포지수 · 참고) ${gb('vix')}</span><b class="num">${fx(m.vix, 2)}${m.vixChangePct != null ? ' · ' + pctS(m.vixChangePct) : ''}</b></div>` : ''}
       <div class="kv"><span>기준</span><b>${esc(mmdd)} 종가</b></div>
     </div>
-    <div class="sec-title" style="margin-top:14px">규칙</div>
-    <div class="sub" style="line-height:1.6"><b>SPY 종가 &gt; 200일선</b> 그리고 <b>VIX &lt; 25</b> → 다음 날 SPY 보유(위험선호).<br>둘 중 하나라도 깨지면 → 다음 날 <b>금(GLD)·달러(UUP)·단기채(SHV) 1/3씩</b> 방어.</div>
-    <div class="sec-title" style="margin-top:14px">2015~2026 실측 (11.96년 · 배당 재투자)</div>
+    <div class="sec-title" style="margin-top:14px">쉬운 규칙</div>
+    <div class="sub" style="line-height:1.65"><b>KODEX 200 종가가 200일선(1년 평균) 위</b> → 🟢 <b>투자 OK</b>.<br>아래로 내려가면 → 🟡 <b>방어 구간</b>: 대기 자금을 <b>CD금리 · 금 · 달러</b>에 1/3씩 —
+    <b>KODEX CD금리액티브(459580) · ACE KRX금현물(411060) · KODEX 미국달러선물(261240)</b>.<br>미국 S&amp;P500(SPY)이 200일선 위인지는 <b>보조</b>로만 같이 봐요.</div>
+    <div class="sec-title" style="margin-top:14px">2015~2026 실측 (11.66년 · 국내 거래일 2,938일 · 비용 차감)</div>
     <div class="kvlist">
-      <div class="kv"><span>매크로 스위칭 (200일선 이탈 또는 VIX≥25 → 방어 1/3)</span><b>CAGR 9.40% · MDD −18.05% · Sharpe 0.89</b></div>
-      <div class="kv"><span>SPY 매수후보유</span><b>CAGR 13.17% · MDD −33.72% · Sharpe 0.79</b></div>
-      <div class="kv"><span>2020 폭락</span><b>−4.66% (SPY −33.40%)</b></div>
-      <div class="kv"><span>2022 하락장</span><b>−12.55% (SPY −18.18%)</b></div>
+      <div class="kv"><span>200일선 이탈 → 금·달러·단기채 1/3 스위칭</span><b>연 12.61% · 최대 낙폭 −40.81%</b></div>
+      <div class="kv"><span>KODEX 200 단순보유</span><b>연 12.96% · 최대 낙폭 −50.53%</b></div>
+      <div class="kv"><span>2022 하락장</span><b>+5.24% (KODEX 200 −24.09%)</b></div>
     </div>
-    <div class="note" style="margin-top:10px">절대수익은 SPY보다 낮지만 낙폭·변동성이 40%가량 작아 위험조정 성적이 좋아요. VIX는 사후 확인형이라 돌발 급락 첫날(2024-08, SPY와 같은 −4.54%)은 못 피합니다.</div>`);
+    <div class="note" style="margin-top:10px">수익은 비슷한데 낙폭이 10%p 작아요(2022년엔 +로 버팀). 200일선은 하루 늦게 반응하므로 급락 첫날은 못 피한다는 점만 기억하세요.</div>`);
 }
 /* ---- 상단 우측 상태 칩: ● 12/24 기준 · 갱신 중… → ● 실시간 / ● 캐시 기준 [재시도] ---- */
 function liveChipState() {
   const q = S.quote;
   const asof = (q && q.asof) ? String(q.asof) : (snapshotAsOf() || '');
   const mmdd = asof.length >= 10 ? asof.slice(5, 7) + '/' + asof.slice(8, 10) : (asof || '12/24');
-  if (S.liveState === 'live') return { cls: 'ok', text: '● 실시간', tip: '실시간 시세 연결됨 (Yahoo Finance)' };
+  if (S.liveState === 'live') return { cls: 'ok', text: '● 실시간', tip: '실시간 시세 연결됨 (' + ((S.quote && S.quote.vendor === 'naver') ? '네이버 금융 직결' : 'Yahoo Finance') + ')' };
   if (S.liveState === 'error') return { cls: 'err', text: '● 캐시 기준 [재시도]', tip: S.liveErr ? friendlyError(S.liveErr) : '실시간 갱신 실패' };
   return { cls: 'load', text: '● ' + mmdd + ' 기준 · 갱신 중…', tip: '백그라운드에서 실시간 시세를 갱신하는 중이에요' };
 }
@@ -274,23 +339,25 @@ function signalCardHtml() {
   const list = sg.signals, counts = sg.counts || {};
   const asof = String(sg.as_of || '');
   const mmdd = asof.length >= 10 ? asof.slice(5, 7) + '/' + asof.slice(8, 10) : (asof || '12/24');
-  const v6 = list.filter(x => x && /^V6-R$/i.test(x.strategy || ''));
   const v63 = list.filter(x => x && /^V6-R3$/i.test(x.strategy || ''));
   const b4 = list.filter(x => x && /^B4$/i.test(x.strategy || ''));
-  const primary = v6.concat(v63);
+  const primary = v63;
   const showAll = !!S.sigShowAll;
   const b4shown = showAll ? b4 : b4.slice(0, 3);
   const itemHtml = x => {
-    const mk = x.market === 'KR' ? 'KR' : 'US';
-    const tagCls = /^V6-R3$/i.test(x.strategy || '') ? 'v6r3' : (/^V6-R$/i.test(x.strategy || '') ? 'v6r' : 'b4');
+    const mk = (x.market === 'US') ? 'US' : 'KR';
+    const isV63 = /^V6-R3$/i.test(x.strategy || '');
+    const tagCls = isV63 ? 'v6r3' : 'b4';
+    const tagTxt = isV63 ? '초안전 급락줍기' : '꾸준한 분산 매매';
     const px = isNum(x.price) ? sigMoney(x.price, mk) : '—';
+    const entry = isNum(x.entry) ? x.entry : x.price;
     const nums = [];
-    if (isNum(x.entry)) nums.push('1차 매수가 ' + sigMoney(x.entry, mk));
-    if (isNum(x.target)) nums.push('목표 ' + sigMoney(x.target, mk) + ' (+0.75ATR)');
-    if (isNum(x.stop)) nums.push('손절 ' + sigMoney(x.stop, mk) + ' (−2.5ATR)');
+    if (isNum(entry)) nums.push('1차 매수가 ' + sigMoney(entry, mk));
+    const ts = targetStopText(entry, x.target, x.stop, mk === 'KR' ? 'KRW' : 'USD');
+    if (ts) nums.push(ts);
     return `<div class="sigitem">
       <button type="button" class="sig-main" data-act="sigPick" data-sym="${esc(x.symbol)}">
-        <span class="sig-l1"><span class="stag ${tagCls}">${esc(x.strategy)}</span><b class="nm">${esc(x.name || x.symbol)}</b><span class="tk">${esc(x.symbol)}</span><span class="px num">${esc(px)}</span></span>
+        <span class="sig-l1"><span class="stag ${tagCls}">${esc(tagTxt)}</span><b class="nm">${esc(x.name || x.symbol)}</b><span class="tk">${esc(x.symbol)}</span><span class="px num">${esc(px)}</span></span>
         <span class="sig-l2 num">${esc(nums.join(' · '))}</span>
         ${x.note ? `<span class="sig-l3">${esc(x.note)}</span>` : ''}
       </button>
@@ -298,28 +365,32 @@ function signalCardHtml() {
     </div>`;
   };
   let html = `<div class="card sigcard" id="signalsCard">
-    <div class="sec-title">🔥 오늘 신호 뜬 종목 <span class="sp"></span><span class="src">${esc(mmdd)} 종가 기준</span></div>
+    <div class="sec-title">🔥 오늘 신호 뜬 종목 (국내) <span class="sp"></span><span class="src">${esc(mmdd)} 종가 기준</span></div>
     <div class="sig-counts">
-      <span class="sigc"><i>V6-R</i><b class="num">${counts.v6r != null ? counts.v6r : v6.length}</b></span>
-      <span class="sigc"><i>V6-R3</i><b class="num">${counts.v6r3 != null ? counts.v6r3 : v63.length}</b></span>
-      <span class="sigc"><i>B4</i><b class="num">${counts.b4 != null ? counts.b4 : b4.length}</b></span>
+      <span class="sigc"><i>초안전 급락줍기</i><b class="num">${counts.v6r3 != null ? counts.v6r3 : v63.length}</b></span>
+      <span class="sigc"><i>꾸준한 분산 매매</i><b class="num">${counts.b4_kr != null ? counts.b4_kr : b4.length}</b></span>
+      ${counts.rel_defense != null ? `<span class="sigc"><i>강한 시장 갈아타기</i><b class="num">${counts.rel_defense ? '방어' : '투자'}</b></span>` : ''}
     </div>`;
+  /* 강한 시장 갈아타기(REL) 상태 한 줄 */
+  if (sg.rel && sg.rel.hold) {
+    html += `<div class="sigrel"><b>강한 시장 갈아타기</b> → ${esc(sg.rel.label || '방어')} · 지금 들고 있을 것: <b>${esc(sg.rel.hold)}</b></div>`;
+  }
   if (!primary.length && !b4shown.length) {
-    html += `<div class="sub" style="padding:8px 0">오늘 뜬 신호가 없어요 — 현금 대기 구간이에요.</div>`;
+    html += `<div class="sub" style="padding:8px 0">오늘 뜬 국내 신호가 없어요 — 현금 대기 구간이에요.</div>`;
   } else {
     html += `<div class="siglist">`;
     primary.forEach(x => { html += itemHtml(x); });
     b4shown.forEach(x => { html += itemHtml(x); });
     html += `</div>`;
     if (b4.length > 3) {
-      html += `<button type="button" class="btn sm block sigtoggle" data-act="sigToggle">${showAll ? '접기 ▴' : ('B4 ' + b4.length + '건 모두 보기 ▾')}</button>`;
+      html += `<button type="button" class="btn sm block sigtoggle" data-act="sigToggle">${showAll ? '접기 ▴' : ('꾸준한 분산 매매 ' + b4.length + '건 모두 보기 ▾')}</button>`;
     }
   }
-  html += `<div class="note" style="margin-top:8px">탭하면 해당 종목으로 바로 전환 · 신호는 당일 종가 진입 전제(목표 +0.75ATR · 손절 −2.5ATR 또는 −10% 캡).${counts.v6r === 0 ? ' V6-R은 VIX 20~30 게이트가 꺼져 0건.' : ''} 투자 권유가 아닙니다.</div>
+  html += `<div class="guide1">1차로 20%만 종가에 사고 → 더 빠지면 추가 → 목표가 오면 전량 팔기! 손절가를 넘기면 손절.</div>
+  <div class="note" style="margin-top:6px">탭하면 해당 종목으로 바로 전환 · 국내 종목은 네이버 금융 직결로 원화 가격을 바로 불러와요. 투자 권유가 아닙니다.</div>
   </div>`;
   return html;
 }
-/* 신호 카드 탭 → 해당 종목으로 즉시 전환(상세) / 차트 버튼 → 전환 후 차트 탭 */
 function sigPick(sym) { if (!sym) return; selectSymbol(sym); try { window.scrollTo(0, 0); } catch (e) { } }
 function sigChartGo(sym) { if (!sym) return; selectSymbol(sym); goTab('chart'); }
 function loadSignalsLive(force) {
@@ -329,7 +400,7 @@ function loadSignalsLive(force) {
     S.signalsBusy = false;
     if (r && r.ok && r.json && r.json.ok && r.json.signals && Array.isArray(r.json.signals.signals)) {
       S.signals = r.json.signals; S.signalsAt = Date.now(); S.signalsErr = '';
-      try { lset('stp_signals_v71', JSON.stringify(S.signals)); } catch (e) { }
+      try { lset('stp_signals_v72', JSON.stringify(S.signals)); } catch (e) { }
       markDirty('home');
       if (S.tab === 'home') renderTab('home');
     } else {
@@ -474,10 +545,10 @@ function analyze() {
   const Tbuy = condMode === 'relaxed' ? { pctB: 12, k: 22, cci: -100, rsi: 36 } : { pctB: 2, k: 15, cci: -130, rsi: 28 };
   const Tsell = { pctB: 96, k: 88, cci: 140, rsi: 75 };
   const buyItems = [
-    { key: 'pctB', name: '볼린저 %B', val: v.pctB, thr: Tbuy.pctB, span: 60 },
-    { key: 'pctK', name: '스토캐스틱 %K', val: v.pctK, thr: Tbuy.k, span: 50 },
-    { key: 'cci', name: 'CCI', val: v.cci, thr: Tbuy.cci, span: 150 },
-    { key: 'rsi', name: 'RSI 14', val: v.rsi, thr: Tbuy.rsi, span: 20 }
+    { key: 'pctB', name: '볼린저 밴드 위치(%B)', val: v.pctB, thr: Tbuy.pctB, span: 60 },
+    { key: 'pctK', name: '스토캐스틱 위치(%K)', val: v.pctK, thr: Tbuy.k, span: 50 },
+    { key: 'cci', name: 'CCI 과열·과매도', val: v.cci, thr: Tbuy.cci, span: 150 },
+    { key: 'rsi', name: 'RSI(14) 과매도 온도', val: v.rsi, thr: Tbuy.rsi, span: 20 }
   ].map(it => { let met = null, closeness = null; if (it.val != null) { met = it.val <= it.thr; closeness = met ? 100 : clamp(100 - (it.val - it.thr) / it.span * 100, 0, 100); } return Object.assign(it, { met: met, closeness: closeness }); });
   const sellItems = [
     { key: 'pctB', name: '볼린저 %B', val: v.pctB, thr: Tsell.pctB }, { key: 'pctK', name: '스토캐스틱 %K', val: v.pctK, thr: Tsell.k },
@@ -743,7 +814,7 @@ function loadMacroLive(force) {
     S.macroBusy = false;
     if (r.ok && r.json && r.json.ok && r.json.macro && r.json.macro.vix && r.json.macro.spy) {
       S.macro = r.json.macro; S.macroAt = Date.now();
-      try { lset('stp_macro_v71', JSON.stringify(S.macro)); } catch (e) { }
+      try { lset('stp_macro_v72', JSON.stringify(S.macro)); } catch (e) { }
       markDirty(['home', 'verify']);
       scheduleRender();
     }
@@ -932,7 +1003,7 @@ function renderHome() {
   let html = '';
 
   if (lget('onboardV7') !== '1') {
-    html += `<div class="banner" id="onboard"><div><b>처음이신가요?</b> 이 앱은 764종목·멀티축 검증 기반 <b>보조 지표 도구</b>이며 투자 권유가 아닙니다. 홈에서 결론을, 실전투자에서 내 종목의 매도 타이밍을 확인하세요.</div><button type="button" class="x" data-act="dismissOnboard" aria-label="안내 닫기">×</button></div>`;
+    html += `<div class="banner" id="onboard"><div><b>처음이신가요?</b> 이 앱은 국내 211종목 · 12년 실측 기반 <b>보조 지표 도구</b>이며 투자 권유가 아닙니다. 홈에서 결론을, 실전투자에서 내 종목의 매도 타이밍을 확인하세요.</div><button type="button" class="x" data-act="dismissOnboard" aria-label="안내 닫기">×</button></div>`;
   }
   html += `<button type="button" class="searchtap" data-act="openSearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>종목 검색 — 종목명 · 티커 · 6자리 코드</button>`;
   html += watchChipsHtml(S.sym);
@@ -1011,17 +1082,18 @@ function renderHome() {
   if (pl) {
     const dPct = x => vsPct(x, v.price);
     html += `<div class="card">
-      <div class="sec-title">3단 분할매수 플랜 ${gb('scalein')}<span class="sp"></span><span class="src">V6-R 기준</span></div>
+      <div class="sec-title">3단 분할매수 플랜 ${gb('scalein')}<span class="sp"></span><span class="src">초안전 급락줍기 기준</span></div>
       <div class="plan">
         <div class="planrow"><span class="st">1차</span><span class="w">20%</span><span class="p num">${money(pl.p0, cur)}</span><span class="d num ${dirCls(dPct(pl.p0))}">${pctS(dPct(pl.p0), 1)}</span></div>
         <div class="planrow"><span class="st">2차</span><span class="w">30%</span><span class="p num">${money(pl.p2, cur)}</span><span class="d num ${dirCls(dPct(pl.p2))}">${pctS(dPct(pl.p2), 1)}</span></div>
         <div class="planrow"><span class="st">3차</span><span class="w">50%</span><span class="p num">${money(pl.p3, cur)}</span><span class="d num ${dirCls(dPct(pl.p3))}">${pctS(dPct(pl.p3), 1)}</span></div>
       </div>
       <div class="grid2" style="margin-top:10px">
-        <div class="stat"><div class="k">평단 기준 익절 (+0.5ATR) ${gb('atr')}</div><div class="v num up">${money(pl.tgtAvg, cur)}</div><div class="s">1차만 샀다면 ${money(pl.tgt1, cur)}</div></div>
-        <div class="stat"><div class="k">평단 기준 손절 (캡) ${gb('atr')}</div><div class="v num down">${money(pl.stop, cur)}</div><div class="s">−2.5ATR 또는 −10% 중 가까운 선</div></div>
+        <div class="stat"><div class="k">목표가 (살짝 반등하면 팔기)</div><div class="v num up">${money(pl.tgtAvg, cur)}</div><div class="s">${pctS(vsPct(pl.tgtAvg, pl.avg), 1)} · 1차만 샀다면 ${money(pl.tgt1, cur)}(${pctS(vsPct(pl.tgt1, pl.p0), 1)})</div></div>
+        <div class="stat"><div class="k">손절가 (여기서 더 빠지면 팔기)</div><div class="v num down">${money(pl.stop, cur)}</div><div class="s">${pctS(vsPct(pl.stop, pl.avg), 1)} · 최대 −10%</div></div>
       </div>
-      <div class="note" style="margin-top:8px">2차·3차는 1차 진입 후에만. 최대 보유 10~20거래일, VIX 20~30일 때만 진입. ${A.lv && A.lv.band ? '1차 기준선: ' + esc(A.lv.band) + '.' : ''}</div>
+      <div class="guide1">1차로 20%만 종가에 사고 → 더 빠지면 추가 → 목표가 오면 전량 팔기!</div>
+      <div class="note" style="margin-top:6px">2차·3차는 1차 진입 후에만. 최대 보유 10~20거래일, VIX 20~30일 때만 진입. ${A.lv && A.lv.band ? '1차 기준선: ' + esc(String(A.lv.band).replace('찐공포', '극단 공포')) + '.' : ''}</div>
     </div>`;
   }
 
@@ -1031,12 +1103,12 @@ function renderHome() {
   html += `<div class="card">
     <div class="sec-title">30초 요약</div>
     <div class="grid2">
-      <div class="stat"><div class="k">RSI(14) ${gb('rsi14')}</div><div class="v num ${rsiCls}">${fx(v.rsi, 1)}</div><div class="s">${v.rsi == null ? '—' : v.rsi <= 30 ? '과매도 구간' : v.rsi >= 70 ? '과열 구간' : '중립 구간'}</div></div>
-      <div class="stat"><div class="k">100일선 대비</div><div class="v num ${A.above100 === false ? 'down' : A.above100 === true ? 'up' : ''}">${pctS(d100, 1)}</div><div class="s">${A.above100 === true ? '100일선 위 (눌림 기준)' : A.above100 === false ? '100일선 아래 (패닉 기준)' : '미확인'}</div></div>
+      <div class="stat"><div class="k">과열·과매도 온도 RSI(14) ${gb('rsi14')}</div><div class="v num ${rsiCls}">${fx(v.rsi, 1)}</div><div class="s">${v.rsi == null ? '—' : v.rsi <= 30 ? '과매도 구간' : v.rsi >= 70 ? '과열 구간' : '중립 구간'}</div></div>
+      <div class="stat"><div class="k">100일 평균선 대비</div><div class="v num ${A.above100 === false ? 'down' : A.above100 === true ? 'up' : ''}">${pctS(d100, 1)}</div><div class="s">${A.above100 === true ? '100일선 위 (눌림 기준)' : A.above100 === false ? '100일선 아래 (패닉 기준)' : '미확인'}</div></div>
       <div class="stat"><div class="k">거래량 (20일 대비)</div><div class="v num">${A.m.volRatio == null ? '—' : fx(A.m.volRatio, 2) + '배'}</div><div class="s">${esc(A.m.volGradeLabel || '미확인')} · 1.5~3배가 적정</div></div>
       <div class="stat"><div class="k">하루 변동폭 ATR ${gb('atr')}</div><div class="v num">${A.v.atrPct == null ? '—' : fx(A.v.atrPct, 1) + '%'}</div><div class="s">권장 비중 ${A.atrW == null ? '—' : fx(A.atrW, 1) + '%'} (손실 ${lossPct}% 기준)</div></div>
     </div>
-    <div class="note" style="margin-top:10px">매수 조건 ${A.buyMet}/4 · 위험 신호 ${A.escCount}/4 · ${esc(A.regime ? A.regime.label : '')} 국면 · 기준일 ${esc(q.asof)} · ${q.fromCache ? '기기 캐시' : (q.snapshot ? '번들 스냅샷' : 'Yahoo Finance')}</div>
+    <div class="note" style="margin-top:10px">매수 조건 ${A.buyMet}/4 · 위험 신호 ${A.escCount}/4 · ${esc(A.regime ? A.regime.label : '')} 국면 · 기준일 ${esc(q.asof)} · ${q.fromCache ? '기기 캐시' : (q.snapshot ? '번들 스냅샷' : (q.vendor === 'naver' ? '네이버 금융 직결' : 'Yahoo Finance'))}</div>
   </div>`;
 
   /* --- recent --- */
@@ -1189,7 +1261,7 @@ function renderChart() {
   html += `<div class="card tight"><div class="row between"><div><div class="h2">${esc(q.name)} <span class="src">${esc(q.ticker)}</span></div><div class="src">기준일 ${esc(q.asof)} · 일봉</div></div>
     <div style="text-align:right"><div class="h2 num ${dirCls(q.quote.change)}">${money(q.quote.price, cur)}</div><div class="sub num ${dirCls(q.quote.change)}">${arrow(q.quote.change)} ${pctS(q.quote.changePct)}</div></div></div></div>`;
   html += `<div class="tabs" style="margin-bottom:8px">${PERIODS.map(p => `<button type="button" class="tab ${T.period === p[0] ? 'on' : ''}" data-act="cPeriod" data-v="${p[0]}">${p[1]}</button>`).join('')}</div>`;
-  html += `<div class="tabs" style="margin-bottom:4px">${[['ma', '이동평균'], ['bb', '볼린저'], ['kc', '켈트너'], ['ref', '기준선']].map(t => `<button type="button" class="tab ${T[t[0]] ? 'on' : ''}" data-act="cToggle" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>`;
+  html += `<div class="tabs" style="margin-bottom:4px">${[['ma', '이동평균'], ['bb', '볼린저'], ['kc', '울타리(켈트너)'], ['ref', '기준선']].map(t => `<button type="button" class="tab ${T[t[0]] ? 'on' : ''}" data-act="cToggle" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>`;
   const svg = buildChartSVG(A);
   if (!svg) html += `<div class="chart-wrap"><div class="empty">차트 데이터가 없어요</div></div>`;
   else {
@@ -1201,10 +1273,10 @@ function renderChart() {
   /* 기준선 4 */
   const sp = x => vsPct(x, v.price);
   const rows = [
-    { k: '돌파 (20일 고가)', v: lv.breakout, c: '#F5A524' },
-    { k: '목표 익절', v: lv.takeProfit1 != null ? lv.takeProfit1 : lv.target1, c: '#F04452' },
-    { k: '지지 (1차 매수)', v: lv.support != null ? lv.support : lv.firstBuy, c: '#3182F6' },
-    { k: '손절', v: lv.stop, c: '#3182F6' }
+    { k: '신고가 돌파 자리 (20일 최고)', v: lv.breakout, c: '#F5A524' },
+    { k: '목표가 (여기 오면 팔기)', v: lv.takeProfit1 != null ? lv.takeProfit1 : lv.target1, c: '#F04452' },
+    { k: '1차 매수 자리', v: lv.support != null ? lv.support : lv.firstBuy, c: '#3182F6' },
+    { k: '손절가 (여기서 팔기)', v: lv.stop, c: '#3182F6' }
   ];
   html += `<div class="card"><div class="sec-title">타점 기준선 <span class="sp"></span><span class="src">현재가 대비</span></div>` + rows.map(r => `<div class="lvrow"><span class="k"><i style="background:${r.c}"></i>${r.k}</span><span class="pct-wrap"><span class="v num">${money(r.v, cur)}</span><span class="pct num ${dirCls(sp(r.v))}">${pctS(sp(r.v), 1)}</span></span></div>`).join('') + `</div>`;
 
@@ -1222,7 +1294,7 @@ function renderChart() {
 
   /* 매수 기준 4 */
   const modeTxt = A.condMode === 'relaxed' ? '100일선 위 (완화 기준)' : '100일선 아래 (엄격 기준)';
-  html += `<div class="card"><div class="sec-title">찐공포 매수 조건 ${A.buyMet}/4 <span class="sp"></span><span class="src">${modeTxt}</span></div>` +
+  html += `<div class="card"><div class="sec-title">급락 매수 조건 — 4개 중 ${A.buyMet}개 충족 <span class="sp"></span><span class="src">${modeTxt}</span></div>` +
     A.buyItems.map(it => { const cls = it.met === true ? 'met' : 'no'; const st = it.met === true ? '✓ 충족' : it.met === false ? '✗ 미충족' : '미확인'; return `<div class="condrow ${cls}"><span class="nm">${esc(it.name)}</span><span class="val num">${it.val == null ? '—' : fx(it.val, 1)}</span><span class="thr">≤ ${it.thr}</span><span class="st">${st}</span></div>`; }).join('') +
     `<div class="note" style="margin-top:8px">4개가 같은 날 모두 겹칠 때만 매수 신호예요. 매도 조건 ${A.sellMet}/4 충족.</div></div>`;
 
@@ -1230,16 +1302,16 @@ function renderChart() {
   const w = A.weekly || {};
   html += `<details class="more card" style="padding:16px"><summary>상세 지표 펼치기</summary>
     <div class="kvlist" style="margin-top:8px">
-      <div class="kv"><span>ADX · 추세 강도 ${gb('adx')}</span><b>${m.adx == null ? '—' : fx(m.adx, 1)} · ${esc(m.adxState || '')}</b></div>
-      <div class="kv"><span>+DI / −DI</span><b>${m.pdi == null ? '—' : fx(m.pdi, 1)} / ${m.mdi == null ? '—' : fx(m.mdi, 1)}</b></div>
-      <div class="kv"><span>켈트너 ${gb('keltner')}</span><b>${money(m.keltnerLower, cur)} ~ ${money(m.keltnerUpper, cur)}</b></div>
-      <div class="kv"><span>RSI(2) ${gb('rsi2')}</span><b>${m.rsi2 == null ? '—' : fx(m.rsi2, 1)}</b></div>
-      <div class="kv"><span>IBS ${gb('ibs')}</span><b>${m.ibs == null ? '—' : fx(m.ibs, 2)}</b></div>
-      <div class="kv"><span>CRSI ${gb('crsi')}</span><b>${m.crsi == null ? '—' : fx(m.crsi, 1)}</b></div>
+      <div class="kv"><span>추세 강도 ADX ${gb('adx')}</span><b>${m.adx == null ? '—' : fx(m.adx, 1)} · ${esc(m.adxState || '')}</b></div>
+      <div class="kv"><span>상승 힘 +DI / 하락 힘 −DI</span><b>${m.pdi == null ? '—' : fx(m.pdi, 1)} / ${m.mdi == null ? '—' : fx(m.mdi, 1)}</b></div>
+      <div class="kv"><span>울타리 돌파 라인 ${gb('keltner')}</span><b>${money(m.keltnerLower, cur)} ~ ${money(m.keltnerUpper, cur)}</b></div>
+      <div class="kv"><span>이틀 과매도 RSI(2) ${gb('rsi2')}</span><b>${m.rsi2 == null ? '—' : fx(m.rsi2, 1)}</b></div>
+      <div class="kv"><span>종가 위치 IBS ${gb('ibs')}</span><b>${m.ibs == null ? '—' : fx(m.ibs, 2)}</b></div>
+      <div class="kv"><span>복합 과매도 CRSI ${gb('crsi')}</span><b>${m.crsi == null ? '—' : fx(m.crsi, 1)}</b></div>
       <div class="kv"><span>주봉 20주선 ${gb('weekly')}</span><b>${w.above === false ? '아래 (추세매수 금지)' : w.above === true ? '위' : '—'} · ${money(w.ma20, cur)}</b></div>
       <div class="kv"><span>52주 고점 대비</span><b>${m.pos52w == null ? '—' : fx(m.pos52w, 0) + '%'}</b></div>
       <div class="kv"><span>200일선 ${gb('sma200')}</span><b>${money(m.ma200, cur)}</b></div>
-      <div class="kv"><span>ATR(14) ${gb('atr')}</span><b>${money(m.atr, cur)} (${m.atrPct == null ? '—' : fx(m.atrPct, 2) + '%'})</b></div>
+      <div class="kv"><span>하루 변동폭 ATR(14) ${gb('atr')}</span><b>${money(m.atr, cur)} (${m.atrPct == null ? '—' : fx(m.atrPct, 2) + '%'})</b></div>
       <div class="kv"><span>5일 / 20일 / 60일 수익률</span><b>${pctS(m.ret5, 1)} / ${pctS(m.ret20, 1)} / ${pctS(m.ret60, 1)}</b></div>
     </div>
   </details>`;
@@ -1312,11 +1384,11 @@ function evalHolding(h, q) {
         addQty = Math.floor(wAdd * siz / addPrice);
         if (addQty <= 0) addQty = null;
       }
-      note = 'V6-R 3단 · ' + (stage === 1 ? '1차 20% 보유' : stage === 2 ? '2차 50% 보유' : '3차 100% 완료');
+      note = '초안전 급락줍기 3단 · ' + (stage === 1 ? '1차 20% 보유' : stage === 2 ? '2차 50% 보유' : '3차 100% 완료');
     }
   } else if (preset === 'donchian') {
     stop = low20; target = null; hold = null;
-    note = '돈치안 추세 · 20일 저점 이탈 시 청산';
+    note = '신고가 추세 따라가기 · 20일 저점을 깨면 청산';
   } else {
     const tp = isNum(h.targetPct) ? Number(h.targetPct) : 7, sp2 = isNum(h.stopPct) ? Number(h.stopPct) : 7;
     target = avg * (1 + tp / 100); stop = avg * (1 - sp2 / 100);
@@ -1327,10 +1399,10 @@ function evalHolding(h, q) {
   const netPnl = qty * (price * (1 - feeSide) - avg * (1 + feeSide));
   let sig;
   if (stop != null && price <= stop) sig = { key: 'stop', badge: '손절 기준선 도달', emoji: '🔴', msg: '손절 기준선 이탈 · 리스크 관리 점검', sub: '손절선 ' + money(stop, cur) + ' (현재가보다 ' + fx((stop / price - 1) * 100, 1) + '% 위)' };
-  else if (target != null && price >= target) sig = { key: 'sell', badge: '목표 익절 도달 (+0.5ATR)', emoji: '🟢', msg: '전량 매도 기준선 도달 (수익 ' + money((target - avg) * qty, cur) + ' 예상)', sub: '익절선 ' + money(target, cur) + ' · 수수료 반영 약 ' + money(netPnl, cur) };
-  else if (addPrice != null && price <= addPrice) sig = { key: 'add', badge: '추가매수 타이밍 (' + (stage === 1 ? '2차 −1ATR' : '3차') + ')', emoji: '🔵', msg: money(addPrice, cur) + ' 부근 · ' + (addQty ? '약 ' + addQty.toLocaleString('ko-KR') + '주 (' + money(addQty * addPrice, cur) + ') 추가매수 구간' : '추가매수 구간 도달'), sub: '다음 차수 트리거 −' + fx((1 - addPrice / price) * 100, 1) + '% 아래' };
-  else if (hold != null && heldDays != null && heldDays >= hold) sig = { key: 'time', badge: '보유일 만기', emoji: '🟠', msg: '시간 손절 / 재점검 타이밍', sub: '보유 ' + heldDays + '거래일 (기준 ' + hold + '일)' };
-  else sig = { key: 'keep', badge: '보유 중', emoji: '⚪', msg: target != null ? '익절까지 ' + fx((target / price - 1) * 100, 1) + '% · 손절까지 ' + fx((1 - stop / price) * 100, 1) + '%' : '추세 유지 중', sub: hold != null && heldDays != null ? '보유 ' + heldDays + '거래일 / 기준 ' + hold + '일' : (heldDays != null ? '보유 ' + heldDays + '거래일' : '') };
+  else if (target != null && price >= target) sig = { key: 'sell', badge: '목표가 도달 — 다 팔기', emoji: '🟢', msg: '목표가에 닿았어요. 전량 매도 기준 (수익 ' + money((target - avg) * qty, cur) + ' 예상)', sub: '목표가 ' + money(target, cur) + ' · 수수료 반영 약 ' + money(netPnl, cur) };
+  else if (addPrice != null && price <= addPrice) sig = { key: 'add', badge: '추가로 살 타이밍 (' + (stage === 1 ? '2차' : '3차') + ')', emoji: '🔵', msg: money(addPrice, cur) + ' 부근 · ' + (addQty ? '약 ' + addQty.toLocaleString('ko-KR') + '주 (' + money(addQty * addPrice, cur) + ') 더 사는 구간' : '더 사는 구간 도달'), sub: '추가매수 기준 −' + fx((1 - addPrice / price) * 100, 1) + '% 아래' };
+  else if (hold != null && heldDays != null && heldDays >= hold) sig = { key: 'time', badge: '갖고 있던 기한 도달', emoji: '🟠', msg: '기한이 다 됐어요 — 팔지 더 버틸지 점검', sub: '보유 ' + heldDays + '거래일 (기준 ' + hold + '일)' };
+  else sig = { key: 'keep', badge: '갖고 있을 구간', emoji: '⚪', msg: target != null ? '목표가까지 ' + fx((target / price - 1) * 100, 1) + '% · 손절가까지 ' + fx((1 - stop / price) * 100, 1) + '%' : '추세 유지 중', sub: hold != null && heldDays != null ? '보유 ' + heldDays + '거래일 / 기준 ' + hold + '일' : (heldDays != null ? '보유 ' + heldDays + '거래일' : '') };
   const posPct = (target != null && stop != null && target > stop) ? clamp((price - stop) / (target - stop) * 100, 0, 100) : null;
   return { ok: true, price: price, cur: cur, mkt: mkt, atr: atr, prevHigh: prevHigh, low20: low20, target: target, stop: stop, addPrice: addPrice, addQty: addQty,
     hold: hold, stage: stage, heldDays: heldDays, cost: cost, evalV: evalV, pnl: pnl, pnlPct: pnlPct, netPnl: netPnl, feeSide: feeSide, sig: sig, posPct: posPct, note: note, preset: preset };
@@ -1363,10 +1435,10 @@ function renderReal() {
         ${e.sig.sub ? `<div class="submsg">${esc(e.sig.sub)}</div>` : ''}
         ${e.posPct != null ? `<div class="distbar"><div class="bar ${e.posPct >= 85 ? 'up' : e.posPct <= 15 ? 'down' : ''}"><i style="width:${e.posPct.toFixed(0)}%"></i></div><div class="distrow"><span>손절 ${money(e.stop, cur)}</span><span>${e.posPct.toFixed(0)}%</span><span>익절 ${money(e.target, cur)}</span></div></div>` : ''}
         <div class="grid2" style="margin-top:12px">
-          <div class="stat"><div class="k">현재가</div><div class="v num">${money(e.price, cur)}</div><div class="s">ATR20 ${e.atr == null ? '—' : fx(e.atr, cur === 'KRW' ? 0 : 2)}</div></div>
+          <div class="stat"><div class="k">현재가</div><div class="v num">${money(e.price, cur)}</div><div class="s">20일 변동폭 ${e.atr == null ? '—' : fx(e.atr, cur === 'KRW' ? 0 : 2)}</div></div>
           <div class="stat"><div class="k">평가금액</div><div class="v num">${money(e.evalV, cur)}</div><div class="s">${e.heldDays == null ? '매수일 미입력' : '보유 ' + e.heldDays + '거래일'}</div></div>
-          <div class="stat"><div class="k">익절가 (+0.5ATR)</div><div class="v num up">${money(e.target, cur)}</div><div class="s">${e.target == null ? '추세 추종 (목표 없음)' : '현재가 대비 ' + pctS(vsPct(e.target, e.price), 1)}</div></div>
-          <div class="stat"><div class="k">손절가 (캡)</div><div class="v num down">${money(e.stop, cur)}</div><div class="s">${e.stop == null ? '—' : '현재가 대비 ' + pctS(vsPct(e.stop, e.price), 1)}</div></div>
+          <div class="stat"><div class="k">목표가 (여기 오면 팔기)</div><div class="v num up">${money(e.target, cur)}</div><div class="s">${e.target == null ? '추세를 따라가요 (목표 없음)' : '현재가 대비 ' + pctS(vsPct(e.target, e.price), 1)}</div></div>
+          <div class="stat"><div class="k">손절가 (여기서 팔기)</div><div class="v num down">${money(e.stop, cur)}</div><div class="s">${e.stop == null ? '—' : '현재가 대비 ' + pctS(vsPct(e.stop, e.price), 1)}</div></div>
           ${e.addPrice != null ? `<div class="stat"><div class="k">다음 추가매수 (${e.stage === 1 ? '2차 30%' : '3차 50%'})</div><div class="v num">${money(e.addPrice, cur)}</div><div class="s">${e.addQty ? '약 ' + e.addQty.toLocaleString('ko-KR') + '주' : '수량 계산 불가'} · 현재가 대비 ${pctS(vsPct(e.addPrice, e.price), 1)}</div></div>` : ''}
           <div class="stat"><div class="k">수수료 반영 예상 손익 ${gb('fee')}</div><div class="v num ${dirCls(e.netPnl)}">${arrow(e.netPnl)} ${signed(e.netPnl, cur === 'KRW' ? 0 : 2)}</div><div class="s">지금 다 팔면 · 전일고가 ${money(e.prevHigh, cur)}</div></div>
         </div>
@@ -1384,14 +1456,14 @@ function renderReal() {
     html += `<div class="card tight"><div class="sec-title">피클에게 알림 부탁하기</div><div class="sub">등록한 보유 종목을 피클이 매일 확인해서 매도·추가매수 타이밍을 알려드려요.</div>
       <a class="btn primary block" style="margin-top:10px" href="prompt:실제 보유 탭에 넣은 종목들 매일 확인해서 매도·추가매수 타이밍 알려 줘">피클에게 매도·추매 알림 부탁하기</a></div>`;
   }
-  html += `<div class="note" style="padding:4px 4px 10px">기준: ATR20(최근 20일 변동폭) · 전일고가 · V6-R 3단 캡 분할매수 규칙(익절 +0.5ATR, 손절 −2.5ATR 또는 −10%, 추매 −1/−2ATR, 최대 20거래일). 투자 판단과 책임은 본인에게 있습니다.</div>`;
+  html += `<div class="note" style="padding:4px 4px 10px">기준: 최근 20일 변동폭(ATR20) · 어제 최고가 · 초안전 급락줍기 3단 분할 규칙(목표가 = 평균 매수가 +0.5×변동폭, 손절가 = 평균 매수가 −2.5×변동폭 또는 −10%, 추가매수 −1·−2×변동폭, 최대 20거래일). 투자 판단과 책임은 본인에게 있습니다.</div>`;
   host.innerHTML = html;
 }
 
 function holdFormHtml(h) {
   const isEdit = !!h;
   const cur = S.quote && S.quote.symbol ? S.quote : null;
-  const sym = h ? h.sym : (S.sym || 'GOOGL');
+  const sym = h ? h.sym : (S.sym || DEFAULT_SYM);
   const name = h ? (h.name || catalogName(h.sym)) : (cur ? cur.name : sym);
   const f = {
     avg: h ? h.avg : '', qty: h ? h.qty : '', buyDate: h ? (h.buyDate || '') : new Date().toISOString().slice(0, 10),
@@ -1414,15 +1486,15 @@ function holdFormHtml(h) {
         <option value="1" ${f.stage === '1' ? 'selected' : ''}>1차 (20%)</option><option value="2" ${f.stage === '2' ? 'selected' : ''}>2차 (50%)</option><option value="3" ${f.stage === '3' ? 'selected' : ''}>3차 (100%)</option></select></div>
     </div>
     <div class="field"><label for="hfPreset">전략 프리셋</label><select class="input" id="hfPreset">
-      <option value="v6r" ${f.preset === 'v6r' ? 'selected' : ''}>V6-R 3단 (고승률 기본)</option>
-      <option value="donchian" ${f.preset === 'donchian' ? 'selected' : ''}>돈치안 추세 (크게 먹는 추세형)</option>
+      <option value="v6r" ${f.preset === 'v6r' ? 'selected' : ''}>초안전 급락줍기 3단 (고승률 기본)</option>
+      <option value="donchian" ${f.preset === 'donchian' ? 'selected' : ''}>신고가 추세 따라가기 (크게 먹는 추세형)</option>
       <option value="custom" ${f.preset === 'custom' ? 'selected' : ''}>직접 설정</option></select></div>
     <div class="inline2 ${f.preset === 'custom' ? '' : 'hide'}" id="hfCustom">
       <div class="field"><label for="hfTp">목표 수익률 (%)</label><input class="input num" id="hfTp" type="number" inputmode="decimal" step="0.1" value="${esc(f.targetPct)}"></div>
       <div class="field"><label for="hfSp">손절 손실률 (%)</label><input class="input num" id="hfSp" type="number" inputmode="decimal" step="0.1" value="${esc(f.stopPct)}"></div>
     </div>
     <button type="button" class="btn primary block" data-act="holdSave">${isEdit ? '수정 저장' : '보유 종목 등록'}</button>
-    <div class="note" style="margin-top:10px">평단가는 수수료를 뺀 내 체결 평균가, 차수는 V6-R 3단 분할(1차 20% → 2차 30% → 3차 50%) 기준이에요. 입력값은 이 기기에만 저장됩니다.</div>`;
+    <div class="note" style="margin-top:10px">평단가는 수수료를 뺀 내 체결 평균가, 차수는 초안전 급락줍기 3단 분할(1차 20% → 2차 30% → 3차 50%) 기준이에요. 입력값은 이 기기에만 저장됩니다.</div>`;
 }
 function openHoldForm(h) {
   S.form = { type: 'hold', id: h ? h.id : null };
@@ -1596,8 +1668,8 @@ function renderPaper() {
         <button type="button" class="btn up" style="flex:1" data-act="paperBuy">가상 매수</button>
         <button type="button" class="btn down" style="flex:1" data-act="paperSellCur" ${held ? '' : 'disabled'}>가상 전량매도</button>
       </div>
-      <button type="button" class="btn sm block" style="margin-top:8px" data-act="paperAuto" data-krw="${Math.round(autoKrw)}">V6 1차 20% 자동 주문 — ${autoQty > 0 ? fmtQty(autoQty) + '주 · ' : ''}${money(Math.round(autoKrw), 'KRW')}</button>
-      <div class="note" style="margin-top:8px">V6 1차 = 권장 비중(${atrW == null ? '—' : fx(atrW, 1) + '%'})의 20%만 먼저 들어가는 금액이에요. 보유: ${held ? fmtQty(held.qty) + '주 · 평단 ' + money(held.avg, cur) : '없음'}${q.market === 'US' ? ' · 미국 주식은 소수점 4자리까지 매수돼요' : ''}</div>
+      <button type="button" class="btn sm block" style="margin-top:8px" data-act="paperAuto" data-krw="${Math.round(autoKrw)}">초안전 급락줍기 1차 20% 자동 주문 — ${autoQty > 0 ? fmtQty(autoQty) + '주 · ' : ''}${money(Math.round(autoKrw), 'KRW')}</button>
+      <div class="note" style="margin-top:8px">초안전 급락줍기 1차 = 권장 비중(${atrW == null ? '—' : fx(atrW, 1) + '%'})의 20%만 먼저 들어가는 금액이에요. 보유: ${held ? fmtQty(held.qty) + '주 · 평단 ' + money(held.avg, cur) : '없음'}${q.market === 'US' ? ' · 미국 주식은 소수점 4자리까지 매수돼요' : ''}</div>
     </div>`;
   }
 
@@ -1660,65 +1732,143 @@ function paperResetSheet() {
    TAB: VERIFY · GUIDE
    ===================================================================== */
 function btName(key) {
-  const names = { fear_reversal: '찐공포 역추세', keltner_breakout: '켈트너 채널 돌파', rsi_meanrev: 'RSI 평균회귀', adx_trend: 'ADX 추세추종', dual_rsi: '듀얼 타임프레임 RSI', donchian: '돈치안 돌파 (터틀)', tom_rsi2: 'TOM+RSI(2) 극단', double7: 'Double 7s', buy_hold: '단순 보유' };
+  const names = { fear_reversal: '극단 공포 줍기', keltner_breakout: '울타리 돌파', rsi_meanrev: '과매도 반등 사기', adx_trend: '추세 강할 때 따라가기', dual_rsi: '과매도 반등 사기 (200일선 기준)', donchian: '신고가 추세 따라가기', tom_rsi2: '이틀 폭락 줍기 (월말·월초)', double7: '7일 최저가 줍기 (Double 7s)', buy_hold: '그냥 들고 있기' };
   return names[key] || key || '—';
 }
 function btPfTxt(s) { if (!s) return '—'; return s.pfInf ? '∞' : (s.pf == null ? '—' : fx(s.pf, 2)); }
-function finalFormulaHtml() {
+function easySignal(s) { return ({ '진입': '지금 사기', '보유': '갖고 있기', '관찰': '갖고 있기', '관망': '기다리기', '청산': '팔기' })[s] || s || '—'; }
+/* =====================================================================
+   v7.2.0 — 🇰🇷 국내 전용 T1 / T2 / T3 + 1,000만 원 배분 + 살아남은 비기 vs 버린 속설 + 세금 팁
+   출처: research/kr-only-strategy/results.json
+        국내 개별주 181 + 국내 ETF 30 · 2015-01-02 ~ 2026-12-24 (국내 거래일 2,938일 = 11.66년)
+        비용 차감 · 세전 · 손절 캡 유지 · 룩어헤드 0
+   ===================================================================== */
+const KR_T = [
+  { id: 'T1', name: 'T1 초고승률 방어형', tag: '제일 안전', rec: false,
+    win: '87.6', pf: '2.23', cagr: '7.27', mdd: '−13.63', sharpe: '1.05', monthly: '75.7', use: '19.7', krw: '2,266만 원', worst: '2022 −7.30%', neg: '2/12',
+    how: '10번 거래해서 9번 가까이 이겨요. 대신 한 번 이길 때 조금씩만 벌어서 연 7.3% 정도로 잔잔해요.',
+    crisis: '2020-02~04 −6.56% · 2022 −7.30% · 2024-07~08 −0.63% · 2026-06~11 −6.45%',
+    alloc: [['개별주 · 초안전 급락줍기', '300만', '30%'], ['개별주 · 극단 공포 줍기', '250만', '25%'], ['ETF · 초안전 급락줍기', '200만', '20%'], ['강한 시장 갈아타기 (REL)', '250만', '25%']],
+    tax: ['2,266만 (7.27%)', '1,843만 (5.38%)', '2,204만 (7.01%)', '2,196만 (6.98%)'] },
+  { id: 'T2', name: 'T2 균형형', tag: '추천', rec: true,
+    win: '81.6', pf: '1.97', cagr: '12.85', mdd: '−22.74', sharpe: '1.03', monthly: '61.1', use: '43.1', krw: '4,094만 원', worst: '2022 −17.58%', neg: '3/12',
+    how: '승률과 수익의 균형형. 거의 이기면서 연 12.9% — KODEX 200과 수익은 비슷한데 낙폭은 절반이에요.',
+    crisis: '2020-02~04 −3.98% · 2022 −17.58% · 2024-07~08 −3.10% · 2026-06~11 −16.27%',
+    alloc: [['개별주 · 초안전 급락줍기', '200만', '20%'], ['개별주 · 극단 공포 줍기', '100만', '10%'], ['개별주 · 코스닥 신고가 추세 따라가기', '150만', '15%'], ['ETF · 울타리 돌파', '200만', '20%'], ['ETF · 승자 따라가기 (1년)', '100만', '10%'], ['강한 시장 갈아타기 (REL)', '250만', '25%']],
+    tax: ['4,094만 (12.85%)', '3,374만 (10.99%)', '3,826만 (12.20%)', '3,924만 (12.44%)'] },
+  { id: 'T3', name: 'T3 공격형', tag: '수익 극대화', rec: false,
+    win: '73.6', pf: '1.93', cagr: '18.27', mdd: '−33.41', sharpe: '0.94', monthly: '57.6', use: '58.4', krw: '7,075만 원', worst: '2022 −20.92%', neg: '4/12',
+    how: '수익을 키우는 공격형. 연 18.3%지만 2026년 하반기처럼 −33%까지 빠질 수 있어요.',
+    crisis: '2020-02~04 −5.59% · 2022 −20.92% · 2024-07~08 −6.63% · 2026-06~11 −22.37%',
+    alloc: [['개별주 · 초안전 급락줍기', '100만', '10%'], ['개별주 · 코스닥 신고가 추세 따라가기', '300만', '30%'], ['ETF · 이틀 폭락 줍기', '150만', '15%'], ['ETF · 승자 따라가기 (6개월)', '250만', '25%'], ['강한 시장 갈아타기 (REL)', '200만', '20%']],
+    tax: ['7,075만 (18.27%)', '5,724만 (16.14%)', '6,342만 (17.17%)', '6,741만 (17.78%)'] }
+];
+const KR_SURVIVED = [
+  ['밤사이 오르고 낮에 빠진다 (오버나이트 효과)', 'KODEX 200: "전날 종가에 사서 아침 시가에 팔기" 연 +16.8% vs "아침에 사서 종가에 팔기" −3.4% · 개별주 181 동일가중 +28.9% vs −3.6% → 수익의 거의 전부가 밤사이. 그래서 이 앱의 모든 신호가 "종가에 사기"예요.'],
+  ['강한 시장 갈아타기 (상대모멘텀 120일)', '코스피·코스닥·미국 S&amp;P500 중 제일 잘 나가는 곳 1개만 타기 → 연 19.23% · 최대 낙폭 −46.2% · 위험 대비 수익 0.83. T1~T3 모두 20~25% 편입한 수익 엔진.'],
+  ['코스닥 신고가 추세 따라가기 (코스닥 돈치안 20/20)', '연 20.98% (코스피 4.25%) · 번 돈/잃은 돈 1.96 vs 1.58 → T2 15% · T3 30% 편입.'],
+  ['ETF로 갈아타면 거래세 0 (거래세 절감)', '같은 매매를 개별주(왕복 0.30%) → ETF(0.10%)로 돌리면 이틀 폭락 줍기 연 10.44% → 18.49%(+8.0%p). 자주 사고파는 전략일수록 ETF가 유리해요.'],
+  ['초안전 급락줍기(V6-R3) · 극단 공포 줍기', '거래 승률 87.6% / 87.2% · 번 돈/잃은 돈 1.64 / 2.60 → 승률 엔진 (T1·T2·T3 핵심).'],
+  ['꾸준한 분산 매매 (B4)', '승률 58.2% · 번 돈/잃은 돈 1.40 · 연 4.60% · 최대 낙폭 −12.8% — 코스닥 7.22% vs 코스피 4.23%.'],
+  ['조금 일찍 팔기 (V6-R 0.75ATR)', '승률 69.6% · 번 돈/잃은 돈 1.91 · 위험 대비 수익 1.79 · 최대 낙폭 −3.06% — 방어 슬리브.']
+];
+const KR_DISCARDED = [
+  ['갭다운 반전 ("아침에 −2% 빠진 종목 사기")', '하루 +0.22%/건으로 엣지가 약함 · 10피켓으로 굴리면 연 −0.17% · 최대 낙폭 −71.6% → 실전 기각.'],
+  ['코덱스 레버리지 200일선 / 듀얼모멘텀 스위칭', '연 15.3~24.8%지만 최대 낙폭 −68~−81% 폭탄 (레버리지 그냥 보유 −80.99% · 200일선 일간 스위칭 연 15.29% · −68.37% · 월간+금달러 연 24.79% · −72.60%). 반토막을 못 버티면 절대 금지.'],
+  ['5월에 팔고 11월에 다시 사기 (Sell in May)', '11~4월만 보유 연 11.52% < 그냥 보유 12.96% → 기각.'],
+  ['월말 3일 + 월초 3일 효과 (TOM)', 'KODEX 200 연 4.37% (통계 0.56) → 우연일 수 있음 → 기각.'],
+  ['12월 배당락 / 연말 랠리', '12월 말 10거래일 평균 +1.2% (12년 중 8번) → 약함 → 기각.'],
+  ['ETF 승자 따라가기 전체 30종 (12-1)', '연 12.67% · 최대 낙폭 −57.6% → 단독 기각. (레버리지·인버스 뺀 판 14.32%만 편입)'],
+  ['KODEX 200 200일선 단독 → 단기채', '연 10.30% · 최대 낙폭 −40.8% → 단기채만 담는 판은 기각. 금·달러·단기채 1/3 판(연 12.61%)만 채택.'],
+  ['외국인·기관 수급 전환 따라가기', '수급 전환 뒤 20일 +2.04% vs 기준 +1.05%로 엣지는 있지만, 단독 전략은 연 11.58% · 최대 낙폭 −49.6% < KODEX 200 → 기각.']
+];
+const KR_TODAY = [
+  ['개별주 · 초안전 급락줍기 (V6-R3)', '보유 4종목(한진칼·삼현·코웨이·가온전선, 1차 분할만) 유지. 12/24 신규 신호는 <b>원익홀딩스(030530)</b> — 12/28(월) 종가에 신호를 다시 확인하고 빈 슬롯 1개로 1차 20%만 진입.'],
+  ['개별주 · 극단 공포 줍기 / ETF · 초안전 급락줍기', '오늘 신호 0건 → 대기(돈은 KODEX CD금리액티브 459580 파킹).'],
+  ['개별주 · 코스닥 신고가 추세 따라가기 (돈치안)', '10종목 꽉 참(JYP Ent.·안랩·와이씨·삼현·피에스케이홀딩스·레인보우로보틱스·에스엠·휴젤·코스메카코리아·메지온) → 보유 유지, 20일 저점을 깨면 청산.'],
+  ['ETF · 울타리 돌파 (켈트너)', 'KODEX CD금리액티브(459580) · KODEX KOFR금리액티브(423160) 2종목 보유(12/17 진입) → 보유 유지, 나머지 8슬롯 대기.'],
+  ['ETF · 이틀 폭락 줍기 (RSI(2)≤10)', 'KODEX 인버스(114800) 1종목 보유(12/21 진입) → 보유 유지(종가가 5일선 위로 오면 청산).'],
+  ['ETF · 승자 따라가기 (월간 모멘텀)', '12/01 기준 — 1년판: KODEX 머니마켓액티브(488770)·TIGER 미국배당다우존스(458730)·현금 1/3. 6개월판: KODEX 코스닥150선물인버스(251340)·KODEX 인버스(114800)·KODEX 머니마켓액티브(488770) 1/3씩. 다음 재판정은 12월 마지막 거래일 종가.'],
+  ['강한 시장 갈아타기 (REL)', '코스피(−37.5%)·코스닥(−29.5%)·미국S&amp;P500(−15.8%) 모멘텀이 전부 마이너스 → <b>방어: KODEX CD금리액티브(459580) 100%</b>. 12월 마지막 거래일 종가에 재판정(12/24 미리보기 −39.2 / −29.7 / −14.7 → 여전히 방어).']
+];
+function krStrategyHtml() {
   const m = macroState();
-  const lampTxt = m ? (m.riskOn ? '🟢 주식 위험선호' : '🟡 방어 1/3') : '';
-  const rows = [
-    ['V6-R', '89.5%', '1.83', '1.63%', '조건부 적합 · 0.75ATR 변형 추천', 'ok'],
-    ['V6-M (ML 만장일치)', '96.3%', '4.05', '2.25%', '조건부 적합 · Sharpe 2.03', 'ok'],
-    ['B4 (5전략 올라운더)', '60.8%', '1.59', '4.59%', '조건부 적합 · MDD −10.1%', 'ok'],
-    ['V6-R3', '89.0%', '1.57', '2.64%', '조건부 적합', ''],
-    ['V6-D (브레드스 극단)', '90.4%', '1.79', '1.94%', '조건부 적합', ''],
-    ['W5 (3전략 분할매수)', '74.2%', '1.73', '3.74%', '실전 비추천 · 0.5% 비용 시 0.12%', 'bad'],
-    ['돈치안 20/20', '41.8%', '1.94', '7.82%', '단독 비추천 · MDD −37.7%', 'bad'],
-    ['켈트너 2.0', '38.2%', '1.57', '15.46%', '단독 비추천 · MDD −41.3%', 'bad']
-  ];
-  let html = `<div class="card final-card" id="finalFormula">
-    <div class="sec-title">최종 확정 실전 공식 <span class="sp"></span><span class="tag-mini">764종목 + 멀티축 검증</span></div>
-    <div class="fh-top"><span class="fh-tag">저위험 추천</span><b>P_eq3</b><span class="src">동일가중 1/3 · 1/3 · 1/3</span></div>
-    <div class="sleeves">
-      <span class="slv"><i>1</i>매크로 스위칭 1/3</span>
-      <span class="slv"><i>2</i>미국 PEAD 1/3</span>
-      <span class="slv"><i>3</i>V6-R(0.75ATR)+현금파킹 1/3</span>
+  const lampTxt = m ? (m.investOk ? '🟢 투자 OK' : '🟡 방어 구간(CD금리·금·달러 1/3)') : '';
+  let html = '';
+  /* 1) 국내 전용 T1/T2/T3 */
+  html += `<div class="card final-card" id="krTop3">
+    <div class="sec-title">🇰🇷 국내 전용 전략 TOP 3 <span class="sp"></span><span class="tag-mini">국내 211종목 · 12년 실측</span></div>
+    <div class="sub" style="line-height:1.6">국내 개별주 181 + 국내 ETF 30을 2015~2026년(국내 거래일 2,938일 = 11.66년) 그대로 굴려본 결과예요. 비용 차감 · 세전, 손절은 항상 지키는 규칙 그대로.</div>
+    ${KR_T.map(t => `<div class="krT ${t.rec ? 'rec' : ''}">
+      <div class="krh"><b>${esc(t.name)}</b>${t.rec ? '<span class="fh-tag">추천</span>' : `<span class="kr-tag">${esc(t.tag)}</span>`}</div>
+      <div class="krmain"><span>거래 승률 <b class="num">${t.win}%</b></span><span>연 <b class="num">${t.cagr}%</b></span><span>최대 낙폭 <b class="num">${t.mdd}%</b></span><span>1,000만 → <b class="num">${t.krw}</b></span></div>
+      <div class="src">번 돈/잃은 돈 ${t.pf} · 위험 대비 수익 ${t.sharpe} · 월별 승률 ${t.monthly}% · 자본활용률 ${t.use}% · 최악의 해 ${t.worst} · 마이너스 해 ${t.neg}</div>
+      <div class="sub" style="margin-top:6px">${esc(t.how)}</div>
+      <div class="src" style="margin-top:4px">위기 구간: ${esc(t.crisis)}</div>
+    </div>`).join('')}
+    <div class="note" style="margin-top:8px">비교 — KODEX 200 그냥 들고 있기: 연 12.96% · 최대 낙폭 −50.53% · 위험 대비 수익 0.61 · 1,000만 → 4,141만 원. 같은 기간 T1~T3은 낙폭이 훨씬 작아요.</div>
+    <div class="note" style="margin-top:4px">승률 읽는 법: 거래 단위 승률이에요. T1은 돈이 일하는 비율(자본활용률)이 19.7%라 나머지 8할은 CD금리 파킹 — "승률은 높지만 수익은 작다"가 정직한 설명이에요.${lampTxt ? ' · 지금 신호: ' + esc(lampTxt) : ''}</div>
+  </div>`;
+
+  /* 2) 1,000만 원 실전 배분표 */
+  html += `<div class="card" id="krAlloc">
+    <div class="sec-title">💰 1,000만 원 실전 배분표 <span class="sp"></span><span class="src">슬리브 안 논 돈은 전부 KODEX CD금리액티브(459580) 파킹</span></div>
+    <div class="sub" style="margin-bottom:6px;line-height:1.6">T1·T2·T3 중 하나만 고르세요. 셋 다 "국내 개별주 + 국내 ETF + 강한 시장 갈아타기" 조합이고 차이는 공격성뿐이에요.</div>
+    ${KR_T.map(t => `<div class="krtbl">
+      <div class="krt-h">${t.id} · ${esc(t.name)}${t.rec ? ' (추천)' : ''} — 1,000만 원</div>
+      ${t.alloc.map(a => `<div class="kv"><span>${esc(a[0])}</span><b class="num">${esc(a[1])} <small class="src">${a[2]}</small></b></div>`).join('')}
+      <div class="kv total"><span>합계</span><b class="num">1,000만 원</b></div>
+    </div>`).join('')}
+    <div class="note" style="margin-top:8px"><b>파킹 이자</b>: 슬리브에서 놀고 있는 자금은 <b>KODEX CD금리액티브(459580)</b>(총보수 0.02%)에 넣어 두면 실측 연 2.0% 수익이 붙어요. 위 성적에도 이미 반영돼 있어요.</div>
+  </div>`;
+
+  /* 3) 오늘(12/24 종가) 기준 행동 */
+  html += `<div class="card" id="krToday">
+    <div class="sec-title">⚡ 오늘(12/24 종가) 1,000만 원은 이렇게 <span class="sp"></span><span class="src">다음 거래일 12/28(월)</span></div>
+    <div class="kvlist">${KR_TODAY.map(x => `<div class="kv"><span>${esc(x[0])}</span><b style="font-weight:600;line-height:1.55">${x[1]}</b></div>`).join('')}</div>
+    <div class="note" style="margin-top:8px">규칙은 "신호 당일 종가에 진입"이에요. 다음 거래일 아침에 전날 신호를 쫓아 사는 건 백테스트에 없는 행동이니, 12/28 종가에 신호를 다시 확인하세요. T3은 초안전 급락줍기 100만 원·10슬롯이라 1차분(2만 원)이 1주도 못 사는 경우가 있어요 — 슬롯을 5개로 줄이거나 V6 예산을 키우는 게 실무적이에요.</div>
+  </div>`;
+
+  /* 4) 살아남은 비기 vs 버린 속설 */
+  html += `<div class="card" id="krSurvivors">
+    <div class="sec-title">🏆 살아남은 비기 vs ❌ 버린 속설 <span class="sp"></span><span class="src">국내 특화 6가지 포함 실측</span></div>
+    <div class="kr-sub win">🏆 살아남은 비기</div>
+    ${KR_SURVIVED.map(x => `<div class="krrow good"><div class="t">${esc(x[0])}</div><div class="d">${x[1]}</div></div>`).join('')}
+    <div class="kr-sub bad">❌ 버린 속설</div>
+    ${KR_DISCARDED.map(x => `<div class="krrow bad"><div class="t">${esc(x[0])}</div><div class="d">${x[1]}</div></div>`).join('')}
+  </div>`;
+
+  /* 5) 국내 계좌 세금 팁 */
+  html += `<div class="card" id="krTax">
+    <div class="sec-title">🧾 국내 계좌 세금 팁 <span class="sp"></span><span class="src">T1~T3 · 1,000만 원 · 12년</span></div>
+    <div class="krtax">
+      <div class="krtax-r head"><span>조합</span><span>세전</span><span>일반 위탁<br>(보수)</span><span>ISA<br>일반형</span><span>연금저축</span></div>
+      ${KR_T.map(t => `<div class="krtax-r"><span>${t.id}</span><span class="num">${esc(t.tax[0])}</span><span class="num">${esc(t.tax[1])}</span><span class="num">${esc(t.tax[2])}</span><span class="num">${esc(t.tax[3])}</span></div>`).join('')}
     </div>
-    <div class="grid2 fh-stats">
-      <div class="stat"><div class="k">CAGR (연)</div><div class="v num up">6.94%</div><div class="s">2015~2026 · 11.96년 실측</div></div>
-      <div class="stat"><div class="k">최대 낙폭 MDD</div><div class="v num">−9.73%</div><div class="s">SPY −33.72%</div></div>
-      <div class="stat"><div class="k">Sharpe</div><div class="v num">1.21</div><div class="s">SPY 0.79 · 60/40 0.84</div></div>
-      <div class="stat"><div class="k">2022 하락장</div><div class="v num">−4.51%</div><div class="s">SPY −18.18%</div></div>
+    <div class="kvlist" style="margin-top:10px">
+      <div class="kv"><span><b>1.</b> 자주 사고파는 개별주(초안전 급락줍기 · 극단 공포 줍기 · 코스닥 신고가 · 이틀 폭락 줍기)</span><b style="font-weight:600;line-height:1.55">→ 일반 위탁계좌. 국내 개별주 매매차익은 (소액주주) 비과세. 거래세 0.18~0.20%는 이미 비용에 포함.</b></div>
+      <div class="kv"><span><b>2.</b> ETF · 갈아타기(ETF 울타리 돌파 · ETF 이틀 폭락 줍기 · ETF 승자 따라가기 · 강한 시장 갈아타기 · 200일선 스위칭)</span><b style="font-weight:600;line-height:1.55">→ ISA · 연금저축 우선. 해외주식형(TIGER 미국S&amp;P500) · 금현물(411060) · 달러선물(261240) · 채권/CD · 인버스 ETF 매매차익은 15.4% 배당소득세 → ISA(200만 비과세 + 초과 9.9%) 또는 연금저축(과세이연, 수령 시 5.5%)이 유리.</b></div>
+      <div class="kv"><span><b>3.</b> 연금저축 · IRP</span><b style="font-weight:600;line-height:1.55">→ 연금저축은 개별주 직접 매매 불가(ETF·펀드만), ETF 슬리브 전용. IRP는 위험자산 70% 제한·부분인출 불가라 자주 사고파는 전략과 안 맞아요.</b></div>
+      <div class="kv"><span><b>4.</b> ISA 한도</span><b style="font-weight:600;line-height:1.55">→ 연 2,000만 · 5년 1억, 의무 3년. 총급여 7,500만 원이면 일반형(비과세 200만). 3년 만기 후 연금계좌로 옮기면 전환액 10%(최대 300만) 추가 공제.</b></div>
     </div>
-    <div class="note" style="margin-top:10px">변동성 5.66% · Calmar 0.71 · 2020 폭락 −5.68% · 12년 누적 +123.05% · 전 구간 플러스(P1 7.26% / P2 6.62%). 절대수익은 SPY(13.17%)보다 낮지만 위험조정(Sharpe·MDD)이 가장 좋은 저위험 통합안.${lampTxt ? ' · 현재 신호: ' + esc(lampTxt) : ''}</div>
-    <div class="note" style="margin-top:4px">비교(2015~2026): SPY 13.17% / −33.72% / 0.79 · 60/40 8.64% / −21.02% / 0.84 · KODEX200 13.10% / −50.53% / 0.61</div>
-  </div>
-  <div class="card" id="formula764">
-    <div class="sec-title">764종목 확장 검증 결과표 <span class="sp"></span><span class="src">최근 3년 OOS · 유동성 core · 10슬롯</span></div>
-    <div class="vtable">
-      <div class="vrow vhead"><span>전략</span><span>승률</span><span>PF</span><span>CAGR</span><span>판정</span></div>
-      ${rows.map(r => `<div class="vrow ${r[5] === 'bad' ? 'bad' : (r[5] === 'ok' ? 'ok' : '')}"><span class="nm">${esc(r[0])}</span><span class="num">${esc(r[1])}</span><span class="num">${esc(r[2])}</span><span class="num">${esc(r[3])}</span><span class="vd">${esc(r[4])}</span></div>`).join('')}
-    </div>
-    <div class="decide"><span class="dec ok">채택</span><span>V6-R 익절 <b>0.75ATR</b> — 승률 86.7% · CAGR 1.63→1.96% · Calmar 0.66→0.76</span></div>
-    <div class="decide"><span class="dec bad">기각</span><span><b>분할익절</b>(PF 1.66 &lt; 1.71) · <b>트레일링</b>(1.0ATR PF 1.00) · <b>VIX 레짐 스위칭</b>(5.74% &lt; always-on 13.39%)</span></div>
-    <div class="note" style="margin-top:8px">비용 손익분기 0.60~0.91% — 왕복 0.5%를 넘기면 기대값이 사라져요. 다음날 시가 체결로 바꾸면 B4 4.59→1.14% · 돈치안 7.82→1.26%로 급락. V6-M은 승률 96.3%지만 노출 2%·재학습 파이프라인 필요.</div>
-  </div>
-  <div class="card" id="cashParking">
-    <div class="sec-title">현금 파킹 3~3.5% ${gb('cashpark')}<span class="sp"></span><span class="src">가장 확실한 공짜 알파</span></div>
-    <div class="kvlist">
-      <div class="kv"><span>V6-R 유휴현금 (자본가중 평균 노출 0.14%)</span><b>현금 0% → CAGR 0.15%</b></div>
-      <div class="kv"><span>단기채 파킹 · SHV (미국 T-bill)</span><b>CAGR 2.10% · MDD −0.31% · Sharpe 7.06</b></div>
-      <div class="kv"><span>국내 3.0~3.5% 가정</span><b>CAGR 3.20~3.71% · MDD −0.24%</b></div>
-      <div class="kv"><span>KODEX 단기채권(153130) 실측</span><b>CAGR 1.94% · MDD −0.47%</b></div>
-    </div>
-    <div class="note" style="margin-top:8px">돈의 99.86%가 항상 현금이라, 대기 자금을 파킹통장·단기채 ETF(3~3.5%)에 굴리면 전략을 놀리는 시간에도 이자가 붙어요. SHV는 원/달러 환율이 붙으니 국내 단기채·파킹통장이 편합니다. (SHV 연도별 2023 5.08% → 2026 3.98%)</div>
+    <div class="note" style="margin-top:8px">모델 가정: 일반 위탁은 ETF·갈아타기 이익 전액에 연 15.4%를 보수적으로 매긴 상한 값이에요(국내주식형 ETF 매매차익은 실제로 비과세라 세금은 이보다 작아요). 세액공제(연 600만×13.2%=79.2만, IRP 합산 900만이면 118.8만)는 위 금액에 미반영.</div>
+  </div>`;
+
+  /* 6) 꼭 읽어야 할 한계 · 주의사항 */
+  html += `<div class="card" id="krCaveats">
+    <div class="sec-title">꼭 읽어야 할 한계 · 주의사항</div>
+    <div class="caution"><span class="i">!</span><span><b>생존 편향</b> — 국내 개별주 181은 지금 시총 상위(코스피 110 + 코스닥 71)라 상장폐지·밀려난 종목이 빠져 있어요. 결과가 실제보다 좋게 나왔을 수 있어요.</span></div>
+    <div class="caution"><span class="i">!</span><span><b>2025~2026년 쏠림</b> — 최근 2년이 초대형 상승장이라 전체 성적을 끌어올렸어요. 2015~2024(10년)만 자르면 T1 5.12% · T2 8.55% · T3 12.52% · KODEX 200 4.80% (낙폭 −13.6% / −18.4% / −28.9% / −38.1%) — 순위는 같지만 수익은 훨씬 낮아요.</span></div>
+    <div class="caution"><span class="i">!</span><span><b>사후 최적화</b> — 비중은 2015~2026년 전 기간 결과에서 고른 값이라 미래엔 비슷하지 않을 수 있어요.</span></div>
+    <div class="caution"><span class="i">!</span><span><b>승률의 함정</b> — T1은 이기면 조금, 지면 더 잃는 구조이고 돈이 일하는 비율은 평균 19.7%예요. 승률만 보고 크게 베팅하면 안 돼요.</span></div>
+    <div class="caution"><span class="i">!</span><span><b>종가 진입 가정</b> — 모든 신호는 "그날 종가에 사고 판다"는 가정이에요. 다음 날 아침(시가)에 사면 성적이 크게 떨어져요. 레버리지·인버스 ETF(ETF 승자 따라가기 · ETF 이틀 폭락 줍기)는 방향성 상품이라 위험해요.</span></div>
+    <div class="caution"><span class="i">!</span><span><b>과거는 미래를 보장하지 않아요</b> — 이 앱은 보조 지표 도구이며 매매 권유가 아닙니다.</span></div>
   </div>`;
   return html;
 }
 function renderVerify() {
   const host = $('#pg-verify'); if (!host) return;
-  let html = finalFormulaHtml();
+  let html = krStrategyHtml();
   html += `<div class="seg" role="tablist">
     <button type="button" class="${S.vseg === 'bt' ? 'on' : ''}" data-act="vseg" data-v="bt">백테스트</button>
     <button type="button" class="${S.vseg === 'market' ? 'on' : ''}" data-act="vseg" data-v="market">시장심리</button>
@@ -1733,26 +1883,24 @@ function verifyBacktestHtml() {
   const A = analyze(), q = A.q, bt = S.bt && q && S.bt.symbol === q.symbol ? S.bt : null;
   const bench = bt ? (bt.benchmark || null) : null;
   const ens = bench ? (bench.ens || []) : [];
-  const v6 = ens.filter(e => e.id === 'V6R' || e.id === 'V6R3' || e.id === 'V6D' || e.id === 'V6M' || e.id === 'V6M2');
-  const grp = bench ? bench.group : '';
   let html = '';
   /* 고승률 vs 수익률 */
   html += `<div class="card"><div class="sec-title">두 가지 모드 — 내 성향에 맞게 고르세요</div>
     <div class="mode-grid">
-      <div class="mode on"><div class="t">고승률 모드 · V6</div><div class="v num up">승률 90%+</div><div class="d">잘 안 잃는 스나이퍼. 4년 중앙 누적 +0.4~1.2%로 작게 자주 먹어요. 거의 안 맞는 장에서도 기다렸다가 진입.</div></div>
-      <div class="mode"><div class="t">수익률 모드 · 돈치안 / B4</div><div class="v num">승률 44~62%</div><div class="d">크게 먹는 추세형. 맞으면 오래 끌고 가지만 자주 팔아요. 중앙 PF 1.65~1.83 · 최대 낙폭이 더 커요.</div></div>
+      <div class="mode on"><div class="t">고승률 모드 · 초안전 급락줍기</div><div class="v num up">승률 90%+</div><div class="d">잘 안 잃는 저격수형. 한 번에 조금씩 자주 이겨요. 장이 안 맞으면 기다렸다가 들어가요.</div></div>
+      <div class="mode"><div class="t">수익률 모드 · 신고가 추세 / 꾸준한 분산 매매</div><div class="v num">승률 44~62%</div><div class="d">크게 먹는 추세형. 맞으면 오래 끌고 가지만 자주 팔아요. 최대 낙폭이 더 커요.</div></div>
     </div>
-    <div class="note" style="margin-top:10px">V6는 "자주 조금씩 이기고 크게 한 번 잃지 않는" 구조라 낙폭이 작아요. 돈치안·B4는 승률은 낮지만 큰 추세 수익을 노립니다.</div></div>`;
+    <div class="note" style="margin-top:10px">초안전 급락줍기는 "자주 조금씩 이기고 크게 한 번 잃지 않는" 구조라 낙폭이 작아요. 신고가 추세·꾸준한 분산 매매는 승률은 낮지만 큰 추세 수익을 노려요.</div></div>`;
 
-  /* v6 5 cards */
+  /* 초안전 급락줍기 5 cards */
   const v6map = [
-    ['V6R', 'V6-R 규칙형 (VIX 20~30 & 동시성≥2)', '이 종목에서도 계산돼요'],
-    ['V6R3', 'V6-R3 규칙형 (동시성≥3)', '이 종목에서도 계산돼요'],
-    ['V6D', 'V6-D 브레드스 극단', '172종목 연구 성적'],
-    ['V6M', 'V6-M ML 스택 (만장일치)', '172종목 연구 성적'],
-    ['V6M2', 'V6-M2 ML 스택 (Isotonic)', '172종목 연구 성적']
+    ['V6R', '초안전 급락줍기 (규칙형 · 공포 20~30 & 겹치는 신호 2개 이상)', '이 종목에서도 계산돼요'],
+    ['V6R3', '초안전 급락줍기 (규칙형 · 겹치는 신호 3개 이상)', '이 종목에서도 계산돼요'],
+    ['V6D', '초안전 급락줍기 (극단형 · 시장 전체가 공포일 때)', '172종목 연구 성적'],
+    ['V6M', '초안전 급락줍기 (AI형 · 만장일치)', '172종목 연구 성적'],
+    ['V6M2', '초안전 급락줍기 (AI형 2 · 보정)', '172종목 연구 성적']
   ];
-  html += `<div class="card"><div class="sec-title">v6 검증 결과 — 172종목 · 최근 3년(OOS) <span class="sp"></span>${gb('pf')} ${gb('random')}</div>`;
+  html += `<div class="card"><div class="sec-title">초안전 급락줍기 검증 결과 — 172종목 · 최근 3년(처음 보는 기간) <span class="sp"></span>${gb('pf')} ${gb('random')}</div>`;
   v6map.forEach(m => {
     const e = ens.find(x => x.id === m[0]); if (!e) return;
     const p3 = e.p3 || {};
@@ -1761,7 +1909,7 @@ function verifyBacktestHtml() {
       <div class="src" style="margin-top:4px">최대 낙폭 ${fx(p3.mdd, 1)}% · 3/3 생존 ${fx(p3.surv, 0)}% · 수수료 0.5%에서도 승률 ${fx((e.c50 || {}).winRate, 1)}%</div></div>`;
   });
   if (!ens.length) html += `<div class="note">백테스트를 불러오는 중…</div>`;
-  html += `<div class="note">승률은 "산 뒤 며칠 안에 작은 목표를 먼저 맞히는" 구조라 높게 나와요. 그래서 승률만 보지 말고 PF·낙폭·무작위 대조군을 함께 봐야 해요.</div></div>`;
+  html += `<div class="note">승률은 "산 뒤 며칠 안에 작은 목표를 먼저 맞히는" 구조라 높게 나와요. 그래서 승률만 보지 말고 번 돈/잃은 돈(PF)·최대 낙폭·무작위 대조군을 함께 봐야 해요.</div></div>`;
 
   /* 이 종목 5년 실측 */
   html += `<div class="card"><div class="sec-title">이 종목 5년 실측 성적표 <span class="sp"></span><span class="src">${q ? esc(q.name) : ''}</span></div>`;
@@ -1772,23 +1920,24 @@ function verifyBacktestHtml() {
     const rt = (bt.ensembles || []).filter(e => e.id === 'V6R' || e.id === 'V6R3' || e.id === 'W5');
     if (rt.length) rt.forEach(e => {
       const wins = e.trades != null && e.winRate != null ? Math.round(e.trades * e.winRate / 100) : null;
-      html += `<div class="vcard" style="padding:14px;margin-bottom:8px"><div class="top"><b>${esc(e.name)}</b><span class="tag">${e.id}</span></div>
-        <div class="big num">${wins != null ? '과거 ' + e.trades + '번 중 ' + wins + '번 익절' : '거래 없음'} <small>(${fx(e.winRate, 1)}%)</small></div>
-        <div class="src" style="margin-top:4px">PF ${btPfTxt(e)} · 최대 낙폭 ${fx(e.mdd, 1)}% · 현재 신호 ${esc(e.signal || '—')} · ${esc((bt.period || {}).from || '')}~${esc((bt.period || {}).to || '')}</div></div>`;
+      const nm = e.id === 'W5' ? '3전략 분할매매' : easyStratOf(e.id);
+      html += `<div class="vcard" style="padding:14px;margin-bottom:8px"><div class="top"><b>${esc(nm)}</b><span class="tag">${esc(e.id)}</span></div>
+        <div class="big num">${wins != null ? '과거 ' + e.trades + '번 중 ' + wins + '번 목표 달성' : '거래 없음'} <small>(${fx(e.winRate, 1)}%)</small></div>
+        <div class="src" style="margin-top:4px">번 돈/잃은 돈 ${btPfTxt(e)} · 최대 낙폭 ${fx(e.mdd, 1)}% · 지금 신호 ${esc(easySignal(e.signal))} · ${esc((bt.period || {}).from || '')}~${esc((bt.period || {}).to || '')}</div></div>`;
     });
     const rg = bt.regime || {};
-    html += `<div class="verdict" style="font-size:13px;color:var(--muted)">현재 국면: <b>${esc(rg.label || '—')}</b>${rg.adx != null ? ' · ADX ' + fx(rg.adx, 1) : ''} · 추천 전략: <b>${esc(btName((bt.recommended || {}).primary))}</b></div>`;
-    html += `<details class="more"><summary>전략 9종 성적 자세히 보기</summary><div class="kvlist" style="margin-top:8px">` + (bt.strategies || []).filter(s => s.key !== 'buy_hold').map(s => `<div class="kv"><span>${esc(s.name)} <span class="src">(${s.trades == null ? 0 : s.trades}회)</span></span><b>승률 ${fx(s.winRate, 1)}% · PF ${btPfTxt(s)} · 낙폭 ${fx(s.mdd, 1)}%</b></div>`).join('') + `</div><div class="note" style="margin-top:8px">비용: ${esc(bt.costNote || '')}</div></details>`;
+    html += `<div class="verdict" style="font-size:13px;color:var(--muted)">지금 장세: <b>${esc(rg.label || '—')}</b>${rg.adx != null ? ' · 추세 강도 ' + fx(rg.adx, 1) : ''} · 지금 잘 맞는 전략: <b>${esc(btName((bt.recommended || {}).primary))}</b></div>`;
+    html += `<details class="more"><summary>전략 9가지 성적 자세히 보기</summary><div class="kvlist" style="margin-top:8px">` + (bt.strategies || []).filter(s => s.key !== 'buy_hold').map(s => `<div class="kv"><span>${esc(btName(s.key))} <span class="src">(${s.trades == null ? 0 : s.trades}회)</span></span><b>승률 ${fx(s.winRate, 1)}% · 번 돈/잃은 돈 ${btPfTxt(s)} · 최대 낙폭 ${fx(s.mdd, 1)}%</b></div>`).join('') + `</div><div class="note" style="margin-top:8px">비용 가정: ${esc(bt.costNote || '')}</div></details>`;
   }
   html += `</div>`;
 
   /* 주의사항 */
   html += `<div class="card"><div class="sec-title">꼭 알아야 할 주의사항</div>
-    <div class="caution"><span class="i">!</span><span><b>무작위 진입 88.9% 구조 효과</b> — 아무 날이나 들어가도 승률은 88.9%까지 나와요. 작은 목표 익절·큰 손절 캡 구조 때문이에요. 승률 숫자만으론 우위를 알 수 없어요.</span></div>
-    <div class="caution"><span class="i">!</span><span><b>종목당 노출 0.6~4.5% 저노출</b> — 한 번에 크게 걸지 않고 20/30/50%로 나눠 작게 들어가요. 수익률 숫자도 작게 보이는 게 정상이에요.</span></div>
-    <div class="caution"><span class="i">!</span><span><b>승률 ≠ 큰 수익</b> — 이기면 +0.5ATR, 지면 −2.5ATR/-10% 캡이라 PF·낙폭·수수료(왕복 0.5%에서도 버티는지)를 함께 봐야 해요.</span></div>
+    <div class="caution"><span class="i">!</span><span><b>아무 날이나 사도 승률은 높게 나와요</b> — "작은 목표에서 먼저 팔고, 손절은 크게 잡는" 구조라 아무 날이나 들어가도 승률 88.9%까지 나와요. 승률 숫자만으론 우위를 알 수 없어요.</span></div>
+    <div class="caution"><span class="i">!</span><span><b>한 종목에 거는 돈은 0.6~4.5%</b> — 한 번에 크게 걸지 않고 20/30/50%로 나눠 작게 들어가요. 수익률 숫자가 작게 보이는 게 정상이에요.</span></div>
+    <div class="caution"><span class="i">!</span><span><b>승률이 높다고 큰 수익은 아니에요</b> — 이기면 목표가(평균보다 조금 위), 지면 손절가(평균보다 −2.5ATR 또는 −10%)라서 번 돈/잃은 돈, 최대 낙폭, 수수료(왕복 0.5%에서도 버티는지)를 함께 봐야 해요.</span></div>
     <div class="caution"><span class="i">!</span><span><b>과거는 미래를 보장하지 않아요</b> — 이 앱은 보조 지표 도구이며 매매 권유가 아닙니다.</span></div>
-    <div class="note" style="margin-top:8px">${esc((bench && bench.note) || '172종목 3구간(P1 2015~18 · P2 2019~22 · P3 OOS 2023~26) Walk-Forward 검증')}</div>
+    <div class="note" style="margin-top:8px">172종목 · 3구간(2015~18 / 2019~22 / 2023~26) 검증 — 마지막 구간은 앞 구간으로 만든 규칙을 한 번도 보지 않은 기간에 시험한 성적이에요.</div>
   </div>`;
   return html;
 }
@@ -1856,10 +2005,10 @@ function verifyMarketHtml() {
   return html;
 }
 function verifyGuideHtml() {
-  const keys = ['macro', 'score', 'scalein', 'atr', 'atr20', 'vix', 'vixgate', 'fg', 'rsi2', 'ibs', 'crsi', 'adx', 'keltner', 'donchian', 'bb', 'stoch', 'cci', 'rsi14', 'weekly', 'sma200', 'rr', 'pf', 'mdd', 'sharpe', 'random', 'hold', 'h1', 'halflkelly', 'pead', 'cashpark', 'fee'];
+  const keys = ['v6r', 'b4', 'rel', 'macro', 't1', 'atr', 'vix', 'rsi2', 'ibs', 'crsi', 'adx', 'keltner', 'donchian', 'rsi14', 'sma200', 'score', 'scalein', 'bb', 'stoch', 'cci', 'weekly', 'rr', 'pf', 'mdd', 'sharpe', 'random', 'hold', 'h1', 'halflkelly', 'cashpark', 'fee'];
   let html = `<div class="card"><div class="sec-title">3초 사용법</div>
-    <div class="kvlist"><div class="kv"><span>① 홈</span><b>결론 한 줄 + 3단 분할매수 플랜</b></div><div class="kv"><span>② 차트</span><b>타점 기준선과 매수 조건 4개</b></div><div class="kv"><span>③ 실전투자</span><b>내 보유의 익절·추매·손절 타이밍</b></div><div class="kv"><span>④ 가상투자</span><b>1,000만 원으로 연습 매매</b></div><div class="kv"><span>⑤ 검증·가이드</span><b>왜 이 신호인지 근거 확인</b></div></div>
-    <div class="note" style="margin-top:10px">모르는 단어 옆 <b>?</b>를 누르면 바로 설명이 열려요.</div></div>`;
+    <div class="kvlist"><div class="kv"><span>① 홈</span><b>결론 한 줄 + 3단 분할매수 플랜 (목표가·손절가)</b></div><div class="kv"><span>② 차트</span><b>타점 기준선과 매수 조건 4개</b></div><div class="kv"><span>③ 실전투자</span><b>내 보유의 목표가·추가매수·손절가 타이밍</b></div><div class="kv"><span>④ 가상투자</span><b>1,000만 원으로 연습 매매</b></div><div class="kv"><span>⑤ 검증·가이드</span><b>국내 T1·T2·T3 전략과 1,000만 원 배분표</b></div></div>
+    <div class="note" style="margin-top:10px">모르는 단어 옆 <b>?</b>를 누르면 바로 설명이 열려요. 국내 종목은 <b>네이버 금융</b>에서 바로 받아요.</div></div>`;
   html += `<div class="card"><div class="sec-title">쉬운 용어 사전 <span class="sp"></span><span class="src">${keys.length}개</span></div>`;
   keys.forEach(k => { const g = GLOSS[k]; if (!g) return; html += `<div class="guide"><div class="t">${esc(g.t)}</div><div class="a">${esc(g.e)}</div><div class="e">${esc(g.x)}</div></div>`; });
   html += `</div>`;
@@ -2066,10 +2215,10 @@ function preloadFirstFrame() {
   /* 공포탐욕 최근 캐시 */
   try { const fg = JSON.parse(lget('stp_fg_v71') || 'null'); if (fg && fg.markets) { S.fg = fg; S.fgAt = 0; } } catch (e) { }
   /* 매크로 스위칭 신호등: 어제 캐시 → 번들 12/24 */
-  try { const mc = JSON.parse(lget('stp_macro_v71') || 'null'); if (mc && mc.vix && mc.spy) { S.macro = mc; S.macroAt = 0; } } catch (e) { }
+  try { const mc = JSON.parse(lget('stp_macro_v72') || 'null'); if (mc && mc.kodex && mc.kodex.sma200 != null) { S.macro = mc; S.macroAt = 0; } } catch (e) { }
   if (!S.macro) { try { S.macro = (window.STP_FALLBACK && window.STP_FALLBACK.macro) || null; } catch (e) { } }
   /* 오늘 신호 뜬 종목: 어제 캐시 → 번들 signals(12/24) — 0.00초 즉시 표시 */
-  try { const sg = JSON.parse(lget('stp_signals_v71') || 'null'); if (sg && Array.isArray(sg.signals)) S.signals = sg; } catch (e) { }
+  try { const sg = JSON.parse(lget('stp_signals_v72') || 'null'); if (sg && Array.isArray(sg.signals)) S.signals = sg; } catch (e) { }
   if (!S.signals) { try { S.signals = (window.STP_FALLBACK && window.STP_FALLBACK.signals) || null; } catch (e) { } }
   S.liveState = 'loading';
   S.liveErr = '';
