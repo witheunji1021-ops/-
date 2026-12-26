@@ -25,6 +25,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private static final String BG = "#0B0F17";
+    private static final String START_URL = "file:///android_asset/www/index.html";
     private WebView webView;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -77,7 +78,7 @@ public class MainActivity extends Activity {
         });
 
         setContentView(webView);
-        webView.loadUrl("file:///android_asset/index.html");
+        webView.loadUrl(START_URL);
     }
 
     @Override

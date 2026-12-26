@@ -5,7 +5,7 @@
 
 > 이 앱은 지표 정리·리스크 관리 참고용 **보조 도구**이며 매매 권유가 아닙니다. 투자 판단과 책임은 본인에게 있습니다.
 
-## 주요 기능 (v7.0.0)
+## 주요 기능 (v7.0.1)
 
 | 탭 | 내용 |
 |---|---|
@@ -23,17 +23,21 @@
 
 모든 요청은 앱 내장 브리지(`NativeBridge.fetchUrl`)로 HTTPS 직접 조회하며, 결과는 기기에만 캐시됩니다.
 
+## 버전
+
+- v7.0.1: 실행 시 `file:///android_asset/www/index.html` 경로 오류 수정(직전 v7.0.0이 화면을 불러오지 못하던 문제).
+
 ## 빌드
 
 ```bash
 gradle assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
 ```
 
-(저장소에 워크플로 권한이 열려 있으면 `.github/workflows/build-apk.yml`로 자동 빌드·Release가 가능합니다. 현재 빌드는 로컬 Gradle 8.7 · JDK 17 · Android SDK 34로 수행했고, 결과 APK는 `apk/stock-timing-pro-v7.0.0.apk`에 있습니다.)
+(저장소에 워크플로 권한이 열려 있으면 `.github/workflows/build-apk.yml`로 자동 빌드·Release가 가능합니다. 현재 빌드는 로컬 Gradle 8.7 · JDK 17 · Android SDK 34로 수행했고, 결과 APK는 `apk/stock-timing-pro-v7.0.1.apk`에 있습니다.)
 
 ## 설치
 
-1. Releases에서 `stock-timing-pro-v7.0.0.apk`를 다운로드합니다.
+1. Releases에서 `stock-timing-pro-v7.0.1.apk`를 다운로드합니다.
 2. Android 설정에서 "출처를 알 수 없는 앱 설치 허용"을 켠 뒤 APK를 설치합니다. (디버그 서명 APK 안내 문구가 나오면 계속 진행)
 
 ## 개인정보
