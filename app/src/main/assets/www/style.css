@@ -1718,3 +1718,120 @@ main{padding:8px 20px calc(96px + var(--safe-b))}
 .gp-px{color:var(--dim);font-weight:600;text-align:right;white-space:nowrap}
 .gp-w{color:var(--dim);font-weight:800;text-align:right;min-width:34px;white-space:nowrap}
 .gp-w.up{color:#7FD8A8}
+
+/* =====================================================================
+   v9.0.0 — 전면 UX·연계 재설계: 토스급 위계 · 1탭 연계 컴포넌트 · 상세 고정 액션바
+   - 여백/라운드 토큰 정리(카드 18px · 타일 14px · 컨트롤 12px) · 금액 tabular-nums 유지
+   - 블루 #3182F6 = 월 1회 ETF·주요 액션 / 퍼플 #8B5CF6 = 단기 스윙 / 상승 빨강 · 하락 파랑
+   ===================================================================== */
+/* ---------- 홈 ETF 히어로: 전략 이름 버튼 · 모드/리밸런싱 2칸 타일 ---------- */
+.eh-blend-b{margin-left:auto;display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 6px;margin-right:-6px}
+.eh-blend-b .eh-blend{margin-left:0;font-size:12.5px;font-weight:800;color:#8FC0FF}
+.eh-go{color:var(--dim);font-size:16px;line-height:1}
+.eh-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.eh-tile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;min-height:66px;padding:11px 12px;border-radius:14px;background:var(--card2);border:1px solid var(--line2)}
+.eh-tk{font-size:11px;font-weight:700;color:var(--dim)}
+.eh-tv{font-size:14.5px;font-weight:800;letter-spacing:-.025em;color:#fff;line-height:1.32;word-break:keep-all}
+.eh-tv.def{color:#FFD48A}
+.eh-tv.on{color:#7FD8A8}
+.eh-dd{font-style:normal;color:#8FC0FF;font-weight:800;margin-left:2px;white-space:nowrap}
+.gate-tap{cursor:pointer}
+.gate-tap:active{opacity:.86}
+/* 홈 보유 요약 → 내 지갑 직결 링크 */
+.ehh-go{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin-top:2px;padding:0 2px;font-size:12.5px;font-weight:800;color:#8FC0FF;text-align:left}
+/* 스윙 홈 KPI 컴팩트 (오늘 살 종목이 첫 화면에 보이도록) */
+.kpi-hero.compact{padding:12px 16px}
+.kh-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kh-v2{font-size:17px;font-weight:800;color:#fff;margin-top:2px;letter-spacing:-.02em}
+.kh-row .btn{height:42px;font-size:13px;border-radius:12px;flex:0 0 auto;padding:0 12px}
+
+/* ---------- 전략 요약 하단 바로가기 ---------- */
+.stg-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.stg-links .btn{height:44px;font-size:12.5px;padding:0 4px;border-radius:12px}
+
+/* ---------- 종목 상세 고정 액션바: 내 지갑에 기록 | 가상 지갑에 매수 ---------- */
+#pg-detail{padding-bottom:86px}
+.dact{position:fixed;left:0;right:0;bottom:0;z-index:25;max-width:720px;margin:0 auto;display:flex;gap:8px;padding:10px 16px calc(10px + var(--safe-b));background:#17171C;border-top:1px solid var(--line2)}
+.dact .btn{flex:1;height:52px;font-size:15px;font-weight:800;border-radius:16px;padding:0 8px}
+.dact .dact-r{background:var(--card2);color:#fff;border:1px solid var(--line2)}
+.dact .dact-p{flex:1.15}
+/* 토스트는 하단 탭·액션바 위로 */
+.toast{bottom:calc(82px + var(--safe-b))}
+
+/* ---------- 딥링크 강조 (도착한 카드에 파란 테두리 펄스) ---------- */
+.hl{animation:hlPulse 1.6s ease}
+@keyframes hlPulse{0%{outline:2px solid #3182F6;outline-offset:2px}100%{outline:2px solid rgba(49,130,246,0)}}
+
+/* ---------- 상세 → 내 지갑에 기록 시트 ---------- */
+.ra-rec{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:rgba(49,130,246,.10);border:1px solid rgba(49,130,246,.28);margin-bottom:12px}
+.ra-k{font-size:12px;font-weight:700;color:var(--muted)}
+.ra-k b{color:#8FC0FF;font-weight:800}
+.ra-v{margin-left:auto;font-size:13.5px;font-weight:800;color:#fff;white-space:nowrap}
+.ra-rec .btn.xs{height:38px;padding:0 10px;font-size:12px;border-radius:10px}
+/* ---------- 상세 → 가상 지갑에 매수 시트 (지갑 선택 · 추천 금액) ---------- */
+.pb-wals{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.pbw{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:48px;padding:6px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line2);text-align:left}
+.pbw b{font-size:13px;font-weight:800;color:#E3E7ED;white-space:nowrap}
+.pbw small{font-size:11px;font-weight:700;color:var(--dim);white-space:nowrap}
+.pbw.on{border-color:rgba(49,130,246,.6);background:rgba(49,130,246,.16)}
+.pbw.on b{color:#fff}
+.pb-rec{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:46px;margin-bottom:10px;padding:0 14px;border-radius:12px;background:rgba(49,130,246,.10);border:1px solid rgba(49,130,246,.30);font-size:12.5px;font-weight:700;color:var(--muted)}
+.pb-rec b{color:#8FC0FF;font-weight:800;font-size:13.5px;white-space:nowrap}
+
+/* ---------- 가상 지갑 ↔ 전략 연결 ---------- */
+.wc-foot{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)}
+.wc-foot .btn{flex:1;min-width:0;font-size:12.5px;padding:0 8px;height:44px}
+.wc-foot .wc-apply{color:#8FC0FF}
+.ps-link{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--dim)}
+.ps-link .lnk{min-height:36px;font-size:12.5px;font-weight:800;color:#8FC0FF}
+
+/* ---------- 최저비용 팁 행 → 비교 시트 ---------- */
+button.cost-i{width:100%;text-align:left;align-items:center}
+.cost-i .ci-go{margin-left:auto;flex:0 0 auto;color:var(--dim);font-size:15px;line-height:1}
+.cc-card{border-radius:14px;margin-bottom:8px}
+.cc-row{display:flex;align-items:baseline;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.cc-row:first-child{border-top:0}
+.cc-row span{flex:0 0 78px;color:var(--dim);font-weight:700}
+.cc-row b{flex:1;min-width:0;color:#E3E7ED;font-weight:800;word-break:keep-all}
+.cc-row i{font-style:normal;font-weight:800;color:#fff;white-space:nowrap}
+.cc-kv{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.cc-kv b{color:#fff;font-weight:800;white-space:nowrap}
+
+/* ---------- 설정 · 여백 정리 (그룹 간격·행 높이 통일) ---------- */
+.set-wrap{gap:12px}
+.set-grp{border-radius:18px}
+.set-row.act{min-height:52px}
+
+
+/* ---------- v9.0.0 폴리싱 (1차 실화면 QA에서 잡은 것) ---------- */
+/* .page.on 의 contain:layout 이 fixed 자식을 페이지 안에 가둬 고정 액션바가 화면에 안 붙던 것 수정 */
+.page.on{contain:style}
+.eh-blend-b{min-height:44px}
+/* 딥링크 도착 시 sticky 헤더에 가리지 않게 */
+#gatePillStg,#blendCalcCard,#blendSummary,#stgCostCard,#diffCard,.grp-h.etf,.grp-h.swing,#stgEasy3{scroll-margin-top:70px}
+/* 전략 세그먼트 바(요약·계산기·성과·최저비용 공통 상단) */
+.stg-blendbar{margin:0 0 10px}
+.stg-blendbar .seg.blend-seg{margin-bottom:0}
+/* 가상 지갑 주문 카드 종목명: 긴 이름도 잘리지 않게 줄바꿈 */
+.ord-nm{font-size:17px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.28;word-break:keep-all}
+/* 비교 카드 전략 라벨 */
+.wc-st{font-size:10.5px;font-weight:800;color:#8FC0FF;background:rgba(49,130,246,.16);padding:1px 6px;border-radius:8px;margin-left:5px;vertical-align:1px;white-space:nowrap}
+/* 비용 비교 시트 */
+.cc-kv b.save{color:#7FD8A8}
+/* 내 지갑에 기록 시트 추천 줄 */
+.ra-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ra-t .ra-v{margin-left:0}
+/* 내 지갑 보유 카드: 긴 ETF 이름(KODEX CD금리액티브 등)에서 가로 넘침 0 */
+.hold .top{min-width:0}
+.hold .top>div:not(.pnl):not(.hold-sb){flex:1 1 auto;min-width:0}
+.hold .nm{white-space:normal;overflow-wrap:anywhere;line-height:1.32}
+.hold .tk{white-space:normal;line-height:1.4}
+.hold .pnl{flex:0 0 auto}
+.hold .top{flex-wrap:wrap;row-gap:6px}
+
+/* v9.0.0 폴리싱 2차 */
+.eh-top .eh-k{font-size:12px;font-weight:700;color:var(--dim)}
+.eh-top .eh-blend-b{margin-left:auto}
+.eh-top{padding:0 0 2px}
+
+.wc-foot .btn{white-space:normal;line-height:1.25;height:auto;min-height:44px;padding:6px 8px;word-break:keep-all}
