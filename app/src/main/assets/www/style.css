@@ -3,14 +3,15 @@
    Palette: neutral grays + up red + down blue + warning amber only
    ===================================================================== */
 :root{
-  --bg:#0B0F17; --card:#151B26; --card2:#1B2330; --line:#222B3A; --line2:#2C3749;
-  --text:#F2F5FA; --muted:#A3AEC0; --dim:#8794A8;
+  /* v8.0.0 토스증권(Toss Securities) 다크 토큰 */
+  --bg:#17171C; --card:#202027; --card2:#2C2C35; --line:rgba(255,255,255,.04); --line2:rgba(255,255,255,.07);
+  --text:#FFFFFF; --muted:#B0B8C1; --dim:#8B95A1;
   --up:#F04452; --down:#3182F6; --warn:#F5A524; --accent:#3182F6;
   --r:20px; --rs:14px;
   --safe-b:env(safe-area-inset-bottom, 0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:15px;line-height:1.5;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
 body{overflow-x:hidden}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 input,select{font:inherit;color:var(--text)}
@@ -151,7 +152,7 @@ main{max-width:720px;margin:0 auto;padding:12px 16px calc(92px + var(--safe-b))}
 /* ---------- tabs / segments ---------- */
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:12px}
 .seg button{flex:1;height:38px;border-radius:11px;font-size:14px;font-weight:700;color:var(--muted)}
-.seg button.on{background:var(--card2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
+.seg button.on{background:var(--card2);color:var(--text)}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
 .tab{height:34px;padding:0 13px;border-radius:17px;background:var(--card2);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted)}
 .tab.on{background:var(--text);border-color:var(--text);color:#0B0F17;font-weight:700}
@@ -365,8 +366,8 @@ select.input{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .macrolamp.def{border-color:rgba(245,165,36,.45)}
 .macrolamp.def .ml1{color:var(--warn)}
 .macrolamp .mdot{width:9px;height:9px;border-radius:5px;flex:0 0 auto;background:var(--warn)}
-.macrolamp .mdot.on{background:#2BD67B;box-shadow:0 0 0 3px rgba(43,214,123,.18)}
-.macrolamp .mdot.off{background:var(--warn);box-shadow:0 0 0 3px rgba(245,165,36,.18)}
+.macrolamp .mdot.on{background:#2BD67B}
+.macrolamp .mdot.off{background:var(--warn)}
 .macrolamp:active{opacity:.85}
 .macrolamp:after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
 
@@ -458,3 +459,212 @@ select.input{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .krtax-r.head{font-weight:700;color:var(--text);font-size:11px;line-height:1.3}
 .krtax-r span:first-child{color:var(--text);font-weight:700}
 .krtax-r .num{white-space:nowrap}
+
+
+/* =====================================================================
+   v8.0.0 — 토스증권(Toss Securities) 스타일 전면 개편
+   bg #17171C · card #202027 · sub #2C2C35 · 글자 #FFFFFF/#B0B8C1/#8B95A1
+   시그니처 블루 #3182F6 · 상승 #F04452 / 하락 #3182F6 · radius 20px
+   테두리 0 또는 rgba(255,255,255,.04) · blur/box-shadow 0건 (60fps)
+   ===================================================================== */
+.appbar{background:#17171C;border-bottom:0}
+.appbar-in{padding:14px 20px 8px;gap:8px}
+.brand{font-size:22px;font-weight:800;letter-spacing:-.03em;color:#fff}
+.brand small{display:none}
+main{padding:8px 20px calc(96px + var(--safe-b))}
+.card{background:var(--card);border:0;border-radius:20px;padding:20px;margin-bottom:20px}
+.card.tight{padding:16px}
+.card.flat{padding:0;overflow:hidden;border-radius:20px}
+.sec-title{font-size:14px;font-weight:700;color:var(--muted);margin:0 0 12px;gap:6px;min-width:0}
+.sec-title>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h1{font-size:24px}
+.h2{font-size:18px;letter-spacing:-.02em}
+.sub{font-size:14px;color:var(--muted)}
+.src{font-size:12.5px;color:var(--dim)}
+.note{font-size:12.5px;color:var(--dim)}
+.hr{height:1px;background:var(--line);margin:16px 0}
+
+.iconbtn{width:42px;height:42px;border-radius:14px;background:var(--card2);border:0}
+.iconbtn svg{stroke:#fff}
+.livechip{height:30px;padding:0 10px;border-radius:15px;background:var(--card2);border:0;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:-.01em}
+.livechip.ok{color:#2BD67B;background:rgba(43,214,123,.12)}
+.livechip.err{color:#F5A524;background:rgba(245,165,36,.13)}
+
+.chip{height:40px;padding:0 16px;border-radius:20px;background:var(--card2);border:0;font-size:14px;font-weight:700;color:#fff}
+.chip.on{background:var(--accent);color:#fff}
+.chip.add{color:var(--muted)}
+.searchtap{background:var(--card2);border:0;border-radius:16px;padding:14px 16px;font-size:14px;color:var(--muted)}
+
+.concl{background:var(--card);border:0;border-radius:20px;padding:18px 20px;margin-bottom:20px}
+.concl .t{font-size:19px;font-weight:800}
+.concl .d{font-size:13.5px;color:var(--muted);margin-top:3px}
+.gauge-num{font-size:40px}
+.grid2{gap:12px}
+.stat{background:var(--card2);border-radius:16px;padding:14px 16px}
+.stat .k{font-size:12.5px;color:var(--muted)}
+.stat .v{font-size:20px;font-weight:800;margin-top:3px;letter-spacing:-.02em}
+.stat .s{font-size:12px;color:var(--dim);margin-top:2px}
+.bar{background:var(--card2);height:8px;border-radius:4px}
+.plan{gap:10px}
+.planrow{padding:14px 16px;border-radius:16px;background:var(--card2)}
+.planrow .p{font-size:17px;font-weight:800}
+
+.btn{border:0;border-radius:16px;height:48px;font-size:15.5px;font-weight:700;background:var(--card2)}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.up{background:var(--up);color:#fff}
+.btn.down{background:var(--down);color:#fff}
+.btn.sm{border-radius:12px;height:38px;font-size:13.5px}
+.btn.xs{border-radius:10px;height:32px}
+.tab{border:0;border-radius:18px;height:36px;font-size:13.5px;background:var(--card2);color:var(--muted)}
+.tab.on{background:#fff;border-color:#fff;color:#17171C}
+.seg{background:var(--card);border:0;border-radius:16px;padding:4px}
+.seg button{border-radius:12px;height:40px}
+.seg button.on{background:var(--card2);color:#fff}
+.pill{height:30px;border:0;border-radius:15px;background:var(--card2);font-size:12.5px;color:var(--muted)}
+.pill.up{border:0;color:#FF8A94}
+.pill.down{border:0;color:#7DB3FF}
+.pill.warn-t{border:0;color:#F5C452}
+
+/* 하단 5탭 — 토스 감성 슬림 탭바 */
+.bnav{background:#17171C;border-top:1px solid rgba(255,255,255,.06)}
+.bnav-in{height:60px}
+.bnav button{gap:2px;font-size:11px;font-weight:600;color:#8B95A1}
+.bnav button svg{width:21px;height:21px;stroke-width:1.7}
+.bnav button.on{color:#fff;font-weight:800}
+
+.sheet-bg{background:rgba(0,0,0,.72)}
+.sheet{background:var(--card);border:0;border-radius:24px 24px 0 0;padding:12px 20px calc(24px + var(--safe-b))}
+.sheet .grab{background:#3A3A45;width:42px;height:4px;margin:4px auto 14px}
+.sheet .head .t{font-size:19px}
+.sheet .head .x{background:var(--card2);color:var(--muted)}
+.input{background:var(--card2);border:0;border-radius:14px;height:50px;font-size:16px}
+.input:focus{border-color:transparent;outline:1px solid rgba(255,255,255,.18)}
+.toast{background:#fff;color:#17171C;border-radius:14px;font-weight:700}
+
+/* 공용 컴포넌트 테두리 제거·둥근 카드 */
+.hold{background:var(--card);border:0;border-radius:20px;padding:20px;margin-bottom:16px}
+.vcard{background:var(--card);border:0;border-radius:20px;padding:20px;margin-bottom:14px}
+.krT{background:var(--card2);border:0;border-radius:16px}
+.krtbl{background:var(--card2);border:0;border-radius:16px}
+.badge{border:0;border-radius:16px;background:var(--card2);font-size:13px;height:32px}
+.kvlist .kv{border-bottom:1px solid var(--line);font-size:13.5px}
+.condrow{border-bottom:1px solid var(--line)}
+.lvrow{border-bottom:1px solid var(--line)}
+.chart-wrap{background:var(--card2);border-radius:16px}
+.mode{background:var(--card2);border-radius:16px}
+.mode.on{border-color:transparent;outline:1px solid rgba(255,255,255,.22)}
+.cmp{background:var(--card2);border-radius:12px}
+.qbtn{background:var(--card2);border:0;border-radius:11px}
+.guide1{background:rgba(49,130,246,.12);border:0;border-radius:16px;color:#fff;font-size:13.5px;padding:12px 14px}
+.sigrel{background:var(--card2);border:0;border-radius:14px}
+.livebadge{border-radius:14px}
+.mode-grid .mode .t{font-size:15px}
+
+/* ---------- v8 홈 ① 시장 신호등 카드 (1장, 심플) ---------- */
+.mktcard{display:block;width:100%;text-align:left;margin-bottom:20px;padding:20px}
+.mktcard:active{opacity:.9}
+.mkt-top{display:flex;align-items:center;gap:8px;margin-bottom:12px;min-width:0}
+.mkt-tag{font-size:13px;font-weight:700;color:var(--muted)}
+.mkt-date{margin-left:auto;font-size:12px;color:var(--dim);white-space:nowrap}
+.mdot{width:10px;height:10px;border-radius:5px;background:var(--warn);flex:0 0 auto}
+.mktcard.on .mdot{background:#2BD67B}
+.mktcard.def .mdot{background:var(--warn)}
+.mkt-title{display:block;font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.3;color:#fff}
+.mkt-sub{display:block;font-size:15px;font-weight:600;color:var(--muted);margin-top:6px;line-height:1.45}
+.mkt-nums{display:block;font-size:12.5px;color:var(--dim);margin-top:4px;line-height:1.45}
+.mkt-act{display:flex;align-items:center;gap:6px;margin-top:16px;padding:13px 16px;border-radius:16px;background:var(--card2);font-size:14px;font-weight:700;color:#fff;line-height:1.3}
+.mktcard.def .mkt-act{color:#FFD48A}
+.mktcard.on .mkt-act{color:#7FD8A8}
+.mkt-go{margin-left:auto;color:var(--dim);font-size:18px;line-height:1;flex:0 0 auto}
+
+/* ---------- v8 홈 ② 내 보유종목 액션 카드 ---------- */
+.holdcard{margin-bottom:20px}
+.hrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 0;border-top:1px solid var(--line);min-height:58px}
+.hrow:active{opacity:.8}
+.hinfo{flex:1;min-width:0;display:block}
+.hname{display:block;font-size:16px;font-weight:800;letter-spacing:-.02em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hsub{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbadge{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border-radius:16px;font-size:13px;font-weight:800;background:var(--card2);color:var(--muted);white-space:nowrap}
+.hbadge.sell{background:rgba(240,68,82,.16);color:#FF6B77}
+.hbadge.add{background:rgba(49,130,246,.18);color:#64A0FF}
+.hbadge.keep{background:var(--card2);color:#B0B8C1}
+.hgo{flex:0 0 auto;color:var(--dim);font-size:18px;line-height:1}
+
+/* ---------- v8 홈 ③ 🔥 오늘 사야 할 우선순위 대시보드 ---------- */
+.prio-card{padding:20px 0 16px}
+.prio-head{padding:0 20px;min-width:0}
+.prio-title{font-size:21px;font-weight:800;letter-spacing:-.03em;color:#fff;line-height:1.3}
+.prio-sub{font-size:12.5px;color:var(--dim);margin-top:4px}
+.fchips{display:flex;gap:8px;overflow-x:auto;max-width:100%;min-width:0;margin:14px 0 6px;padding:2px 20px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.fchips::-webkit-scrollbar{display:none}
+.fchip{flex:0 0 auto;height:38px;padding:0 14px;border-radius:19px;background:var(--card2);font-size:13.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.fchip.on{background:var(--accent);color:#fff}
+.plist{display:flex;flex-direction:column;min-width:0}
+.pitem{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;padding:14px 20px;min-height:76px;min-width:0}
+.pitem+.pitem{border-top:1px solid var(--line)}
+.pitem:active{background:rgba(255,255,255,.03)}
+.prow{display:flex;align-items:center;gap:12px;width:100%;min-width:0}
+.rank{flex:0 0 28px;width:28px;height:28px;border-radius:14px;background:var(--card2);color:var(--muted);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.pitem.top3 .rank{background:rgba(49,130,246,.18);color:#64A0FF}
+.pitem.r1 .rank{background:var(--accent);color:#fff}
+.pbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pname{display:block;font-size:16px;font-weight:800;letter-spacing:-.02em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ptag{display:inline-block;align-self:flex-start;font-size:11px;font-weight:700;color:var(--dim);background:var(--card2);padding:2px 6px;border-radius:6px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pright{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+.ppx{font-size:18px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;line-height:1.2;color:#fff}
+.ppx small{font-size:12px;font-weight:700;margin-left:1px}
+.ptline{display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-size:11px;font-weight:600;white-space:nowrap;line-height:1.3}
+.ptrow{display:inline-flex;align-items:baseline;gap:4px}
+.ptrow .lbl{color:var(--dim);font-weight:600}
+.ptrow b{font-weight:800}
+.ptrow b.up{color:var(--up)}
+.ptrow b.down{color:var(--down)}
+.pguide{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4;min-width:0}
+.pempty{padding:16px 20px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.pempty .pe1{font-size:12.5px;font-weight:700;color:var(--dim)}
+.pempty .pe2{font-size:14.5px;font-weight:800;color:#fff}
+.pempty .pe3{font-size:12px;color:var(--dim);line-height:1.45}
+.prio-note{padding:10px 20px 0;font-size:12px;color:var(--dim);line-height:1.45}
+.prio-foot{padding:14px 20px 0;font-size:12px;color:var(--dim);line-height:1.55}
+
+/* ---------- v8 홈 ④ 빠른 종목 검색 / 관심종목 미니 행 ---------- */
+.quickcard{padding:18px 20px}
+.quick-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;min-width:0}
+.qsearch{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:17px;background:var(--card2);font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.qsearch svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.wchips{display:flex;gap:8px;overflow-x:auto;max-width:100%;min-width:0;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.wchips::-webkit-scrollbar{display:none}
+.wchip{flex:0 0 auto;height:38px;padding:0 14px;border-radius:19px;background:var(--card2);font-size:13.5px;font-weight:700;color:#fff;white-space:nowrap}
+.wchip:active{opacity:.8}
+/* 차트 탭 종합 점수 축 */
+.axisrow .k{width:110px}
+.axisrow .sc{color:#fff}
+
+
+/* ---------- v8.0.0 검수 보정 (360px 실측: 잘린 글자·어색한 줄바꿈 0건) ---------- */
+.sec-title{flex-wrap:wrap;row-gap:2px}
+.sec-title .tag-mini{white-space:nowrap}
+.nw{white-space:nowrap}
+.holdcard-sub{font-size:13px;color:var(--muted);margin:-6px 0 4px}
+.pguide{font-size:12px}
+.tstrip{flex-wrap:nowrap;overflow-x:auto;max-width:100%;min-width:0;padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.tstrip::-webkit-scrollbar{display:none}
+.tstrip .tab{flex:0 0 auto}
+.tab{white-space:nowrap}
+.seg button{white-space:nowrap}
+.mkt-sub,.mkt-nums,.concl .d,.concl .t{word-break:keep-all}
+
+
+/* ---------- v8.0.0 검수 보정 2: 5열 세금 표 → 2×2 카드형 (360px에서도 안 깨짐) ---------- */
+.krtax{margin-top:6px;display:flex;flex-direction:column;gap:10px}
+.krtax-card{background:var(--card2);border-radius:14px;padding:12px 14px;min-width:0}
+.krtax-t{display:flex;align-items:baseline;gap:6px;font-size:13.5px;margin-bottom:8px;min-width:0}
+.krtax-t b{font-weight:800;color:#fff;flex:0 0 auto}
+.krtax-t span{font-size:12.5px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.krtax-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.krtax-c{background:rgba(255,255,255,.04);border-radius:10px;padding:8px 10px;min-width:0}
+.krtax-c span{display:block;font-size:11px;color:var(--dim);line-height:1.3}
+.krtax-c b{display:block;font-size:12.5px;font-weight:800;color:#fff;margin-top:2px;white-space:nowrap}
+
+.kvlist .kv.kvstack{flex-direction:column;align-items:stretch;gap:4px}
+.kvlist .kv.kvstack b{text-align:left}

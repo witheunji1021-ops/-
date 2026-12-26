@@ -1,7 +1,7 @@
 'use strict';
 /* =====================================================================
-   종목 타점 대시보드 PRO — v7 page script
-   5 tabs: 홈 / 차트 / 실전투자 / 가상투자 / 검증·가이드
+   종목 타점 대시보드 PRO — v8.0.0 page script (토스증권 스타일)
+   5 tabs: 홈(오늘의 투자 우선순위) / 차트(종목 상세) / 실전투자 / 가상투자 / 전략·가이드
    Data: api/load · api/quote · api/backtest · api/market · api/feargreed · api/search
    (APK: window.StockEngine handles the same api/* paths on-device)
    ===================================================================== */
@@ -23,7 +23,7 @@ const DEFAULT_WATCH = ['069500.KS', '005930.KS', '000660.KS', '229200.KS', '0002
 const DEFAULT_WATCH_NAMES = { '069500.KS': 'KODEX 200', '005930.KS': '삼성전자', '000660.KS': 'SK하이닉스', '229200.KS': 'KODEX 코스닥150', '000270.KS': '기아' };
 /* v7.2.0 국내 전용: Offline-First(0.00초 즉시 오픈) 유지 + 국내 종목은 네이버 금융 한국 서버 직결, 해외만 Yahoo 폴백.
    실시간 갱신은 100% 백그라운드로 돌리고 상단 우측 상태 칩만 갱신한다 (스켈레톤 없음). */
-const APP_VERSION = '7.2.0';
+const APP_VERSION = '8.0.0';
 const CACHE_PREFIX = 'stp_q_v72:';
 const CACHE_IDX_KEY = 'stp_q_v72_idx';
 const CACHE_MAX_SYMS = 5;
@@ -68,7 +68,7 @@ const GLOSS = {
   v6r: { t: '초안전 급락줍기 (V6-R / V6-R3)', e: '시장이 크게 출렁일 때만 3번 나눠 사서, 살짝 반등하면 바로 파는 전략이에요.', x: '공포(VIX 20~30) 구간에서 급락 신호(7일 최저가·월말 RSI(2)·CRSI·극단 공포)가 2개 이상 겹치면 1차 20% → −1ATR 2차 30% → −2ATR 3차 50%로 나눠 사고, 평균 매수가 +0.5ATR에 목표를 두고 손절은 −2.5ATR 또는 −10%. 최대 10~20거래일. V6-R3는 3개 이상 겹칠 때만 들어가는 더 보수적인 버전이에요.' },
   b4: { t: '꾸준한 분산 매매 (B4)', e: '5가지 매매 기준 중 2가지 이상이 동시에 켜지면 고르게 나눠 사는 전략이에요.', x: '신고가 돌파(돈치안)·10일선 −3% 눌림·RSI(2)<5·CRSI<10·극단 공포 중 2개 이상이면 10피켓에 나눠 분산 매수. 승률 58.2% · 번 돈/잃은 돈 1.40 · 연 4.60% · 최대 낙폭 −12.8% (코스닥 7.22% vs 코스피 4.23%).' },
   rel: { t: '강한 시장 갈아타기 (REL · 상대모멘텀 120일)', e: '코스피·코스닥·미국 S&P500 중 제일 잘 나가는 곳 1개만 타고, 셋 다 약하면 CD금리로 피하는 전략이에요.', x: '매달 말에 최근 120일 수익률 1등 자산의 ETF를 고릅니다. 셋 다 마이너스면 KODEX CD금리액티브(459580) 100%. 2015~2026 실측 연 19.23% · 최대 낙폭 −46.2% · 위험 대비 수익 0.83. T1~T3 모두 20~25% 담아요.' },
-  t1: { t: 'T1 · T2 · T3 (국내 전용 조합)', e: '국내 주식·ETF를 섞어 만든 3가지 실전 조합이에요. 검증·가이드 맨 위에 숫자와 1,000만 원 배분표가 있어요.', x: 'T1 초고승률 방어형(거래 승률 87.6% · 연 7.27% · 최대 낙폭 −13.63%), T2 균형형(81.6% · 12.85% · −22.74%, 추천), T3 공격형(73.6% · 18.27% · −33.41%). 2015~2026 국내 211종목 11.66년 실측, 비용 차감·세전.' }
+  t1: { t: 'T1 · T2 · T3 (국내 전용 조합)', e: '국내 주식·ETF를 섞어 만든 3가지 실전 조합이에요. 전략·가이드 맨 위에 숫자와 1,000만 원 배분표가 있어요.', x: 'T1 초고승률 방어형(거래 승률 87.6% · 연 7.27% · 최대 낙폭 −13.63%), T2 균형형(81.6% · 12.85% · −22.74%, 추천), T3 공격형(73.6% · 18.27% · −33.41%). 2015~2026 국내 211종목 11.66년 실측, 비용 차감·세전.' }
 };
 
 /* =====================================================================
@@ -140,7 +140,9 @@ function money(v, cur, withSign) {
   v = Number(v); const neg = v < 0;
   const sign = withSign ? (v > 0 ? '+' : (neg ? '−' : '')) : (neg ? '−' : '');
   if (cur === 'KRW') return sign + '₩' + String(Math.round(Math.abs(v))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return sign + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2 });
+  /* v8.0.0 fix: USD values >= 100 threw RangeError (minimumFractionDigits 2 > maximumFractionDigits 0) */
+  const a = Math.abs(v), d = a >= 100 ? 0 : 2;
+  return sign + '$' + a.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 function moneyShort(v, cur) {
   if (!isNum(v)) return '—';
@@ -260,16 +262,26 @@ function macroState() {
     spy: sp, vix: isNum(vx) ? vx : null, vixChangePct: m.vix ? m.vix.changePct : null,
     investOk: above, riskOn: above, asof: m.asof || kx.asof || (sp && m.spy.asof) || snapshotAsOf() || '', source: m.source || '네이버 금융(KODEX 200) + Yahoo(SPY·VIX)' };
 }
-function macroLampHtml() {
+/* ---- v8.0.0: ① 시장 신호등 카드 (토스 스타일 1장 카드) ----
+   방어: "지금은 잠시 쉬는 구간이에요" + "남는 돈 → CD금리·금·달러 1/3"
+   투자 OK: "지금은 사도 되는 구간이에요" / 탭하면 상세 설명 바텀시트(macroSheet) ---- */
+function mktCardHtml() {
   const m = macroState(); if (!m) return '';
-  const mmdd = String(m.asof || '').length >= 10 ? m.asof.slice(5, 7) + '/' + m.asof.slice(8, 10) : (m.asof || '12/24');
-  const lamp = m.investOk
-    ? `<span class="mdot on"></span><b>투자 OK</b>`
-    : `<span class="mdot off"></span><b>방어 구간(CD금리·금·달러 1/3)</b>`;
+  const mmdd = String(m.asof || '').length >= 10 ? m.asof.slice(5, 7) + '/' + m.asof.slice(8, 10) : (m.asof || '');
+  const ok = !!m.investOk;
+  const gap = isNum(m.gapPct) ? Number(m.gapPct) : null;
+  const title = ok ? '지금은 사도 되는 구간이에요' : '지금은 잠시 쉬는 구간이에요';
+  const sub = gap == null ? '' : ('KODEX 200이 1년 평균선보다 ' + pctS(ok ? Math.abs(gap) : -Math.abs(gap), 1) + (ok ? ' 높아요' : ' 낮아요'));
   const spTxt = m.spy && m.spy.above200 != null ? ('미국 S&P500 보조 ' + (m.spy.above200 ? '위' : '아래')) : '';
-  const detail = 'KODEX 200 ' + nf(m.kodex, 0) + (m.above200 ? ' > ' : ' < ') + '1년 평균 ' + nf(m.kodexSma200, 0) + ' (' + pctS(m.gapPct, 1) + ')' + (spTxt ? ' · ' + spTxt : '') + ' · ' + mmdd + ' 기준';
-  return `<button type="button" class="macrolamp ${m.investOk ? 'on' : 'def'}" data-act="macroSheet" aria-label="매크로 스위칭 신호등 — 설명 보기">
-    <span class="ml1">${lamp}</span><span class="ml2 num">${esc(detail)}</span></button>`;
+  const nums = 'KODEX 200 ' + nf(m.kodex, 0) + '원 ' + (m.above200 ? '>' : '<') + ' 1년 평균 ' + nf(m.kodexSma200, 0) + '원' + (spTxt ? ' · ' + spTxt : '') + (m.vix != null ? ' · VIX ' + fx(m.vix, 2) : '');
+  const act = ok ? '오늘 신호 뜬 종목 → 아래 1순위부터 보세요' : '남는 돈 → CD금리·금·달러 1/3';
+  return `<button type="button" class="card mktcard ${ok ? 'on' : 'def'}" id="mktCard" data-act="macroSheet" aria-label="시장 신호등 — 설명 보기">
+    <span class="mkt-top"><span class="mdot ${ok ? 'on' : 'off'}"></span><span class="mkt-tag">시장 신호등</span><span class="mkt-date">${esc(mmdd)} 기준</span></span>
+    <span class="mkt-title">${esc(title)}</span>
+    ${sub ? `<span class="mkt-sub num">${esc(sub)}</span>` : ''}
+    <span class="mkt-nums num">${esc(nums)}</span>
+    <span class="mkt-act">${esc(act)}<span class="mkt-go">›</span></span>
+  </button>`;
 }
 function macroSheet() {
   const m = macroState(); if (!m) { toast('매크로 데이터를 아직 불러오지 못했어요'); return; }
@@ -317,10 +329,100 @@ function liveChipTap() {
   }
 }
 /* =====================================================================
-   v7.1.0 — 🔥 오늘 신호 뜬 종목 (공개 피드 signals/latest.json)
-   V6-R / V6-R3 / B4 신호를 0.00초 번들 스냅샷으로 먼저 보여주고, 뒤에서 GitHub raw JSON 으로 최신화.
-   탭 → 해당 종목으로 즉시 전환(+차트 버튼).
+   v8.0.0 — 🔥 오늘 사야 할 우선순위 대시보드 (signals/latest.json)
+   1순위 초안전 급락줍기 → 2순위 꾸준한 분산 → 3순위 강한 시장 갈아타기.
+   0.00초 번들 신호로 즉시 그리고, 뒤에서 GitHub raw JSON 으로 조용히 최신화.
+   행을 탭하면 바로 차트(종목 상세) 탭으로 이동한다.
    ===================================================================== */
+function wonTxt(v) { return isNum(v) ? nf(v, 0) + '원' : '—'; }
+function sigLabelOf(x) {
+  const t = String((x && x.strategy) || '');
+  if (/^V6[- ]?R/i.test(t)) return '초안전 급락줍기';
+  if (/^B4$/i.test(t)) return '꾸준한 분산 매매';
+  if (/^REL/i.test(t)) return '강한 시장 갈아타기';
+  return (x && (x.strategy_label || easyStratOf(t))) || '오늘의 신호';
+}
+function prioModel() {
+  const sg = S.signals;
+  const list = (sg && Array.isArray(sg.signals)) ? sg.signals.filter(Boolean) : [];
+  const p1 = list.filter(x => /^V6[- ]?R/i.test(x.strategy || ''));
+  const p2 = list.filter(x => /^B4$/i.test(x.strategy || ''));
+  const rel = (sg && sg.rel) || null;
+  const p3 = [];
+  if (rel && rel.state && rel.state !== 'defense' && rel.hold) {
+    p3.push({ strategy: 'REL', strategy_label: '강한 시장 갈아타기', symbol: rel.symbol || '', name: rel.hold, market: 'KR', note: rel.label || '', price: null, entry: null, target: null, stop: null });
+  }
+  let r = 0;
+  const numbered = (arr, kind) => arr.map(x => ({ x: x, kind: kind, rank: ++r }));
+  return { p1: numbered(p1, 'p1'), p2: numbered(p2, 'p2'), p3: numbered(p3, 'p3'), rel: rel,
+    counts: (sg && sg.counts) || {}, asof: String((sg && sg.as_of) || ''), total: r };
+}
+function prioGuideText(x, kind) {
+  if (kind === 'p3') return x.note || '지금 제일 잘 나가는 시장에 올라타요';
+  const entry = isNum(x.entry) ? x.entry : x.price, tgt = x.target;
+  if (isNum(entry) && isNum(tgt)) {
+    if (kind === 'p1') return wonTxt(entry) + '에 20% 먼저 사고, ' + wonTxt(tgt) + ' 오면 다 팔기';
+    return wonTxt(entry) + '에 나눠 사고, ' + wonTxt(tgt) + ' 오면 다 팔기';
+  }
+  return x.note || '오늘 우선순위에 올라온 종목이에요';
+}
+function prioItemHtml(it) {
+  const x = it.x, kind = it.kind;
+  const isKR = x.market !== 'US';
+  const q = S.quotes && S.quotes[x.symbol];
+  const cl = (q && q.quote && isNum(q.quote.changePct)) ? dirCls(q.quote.changePct) : '';
+  const priceTxt = isNum(x.price) ? (isKR ? (nf(x.price, 0) + '<small>원</small>') : ('$' + nf(x.price, 2))) : '—';
+  const tp = isNum(x.target_pct) ? pctS(x.target_pct, 1) : ((isNum(x.target) && isNum(x.entry)) ? pctS(vsPct(x.target, x.entry), 1) : null);
+  const sp = isNum(x.stop_pct) ? pctS(x.stop_pct, 1) : ((isNum(x.stop) && isNum(x.entry)) ? pctS(vsPct(x.stop, x.entry), 1) : null);
+  const pts = (tp != null || sp != null) ? `<span class="ptline num">${tp != null ? '<span class="ptrow"><span class="lbl">목표</span> <b class="up">' + esc(tp) + '</b></span>' : ''}${sp != null ? '<span class="ptrow"><span class="lbl">손절</span> <b class="down">' + esc(sp) + '</b></span>' : ''}</span>` : '';
+  const rankCls = it.rank === 1 ? ' r1' : (it.rank <= 3 ? ' top3' : '');
+  return `<button type="button" class="pitem${rankCls}" data-act="sigGo" data-sym="${esc(x.symbol || '')}" aria-label="${esc(x.name || x.symbol)} 차트에서 보기">
+    <span class="prow">
+      <span class="rank">${it.rank}</span>
+      <span class="pbody"><span class="pname">${esc(x.name || x.symbol)}</span><span class="ptag">${esc(sigLabelOf(x))}</span></span>
+      <span class="pright"><span class="ppx num ${cl}">${priceTxt}</span>${pts}</span>
+    </span>
+    <span class="pguide">${esc(prioGuideText(x, kind))}</span>
+  </button>`;
+}
+function prioEmptyHtml(kind, md) {
+  const names = { p1: '1순위 초안전 급락줍기', p2: '2순위 꾸준한 분산', p3: '3순위 강한 시장 갈아타기' };
+  let extra = '';
+  if (kind === 'p3' && md.rel) {
+    if (md.rel.hold) extra = '대기 자금은 ' + esc(md.rel.hold) + '에 넣어 두세요';
+    if (md.rel.next) extra += (extra ? ' · ' : '') + esc(md.rel.next);
+  }
+  return `<div class="pempty" data-kind="${kind}"><span class="pe1">${esc(names[kind] || '')}</span><span class="pe2">오늘은 쉬어도 돼요 · CD금리 파킹 추천</span>${extra ? '<span class="pe3">' + extra + '</span>' : ''}</div>`;
+}
+function priorityCardHtml() {
+  if (!S.signals) {
+    return `<div class="card prio-card" id="priorityCard"><div class="prio-head"><div class="prio-title">🔥 오늘 사야 할 우선순위</div><div class="prio-sub">오늘의 신호를 불러오는 중이에요…</div></div></div>`;
+  }
+  const md = prioModel();
+  const asof = md.asof;
+  const mmdd = asof.length >= 10 ? asof.slice(5, 7) + '/' + asof.slice(8, 10) : (asof || '');
+  const f = (S.sigFilter === 'p1' || S.sigFilter === 'p2' || S.sigFilter === 'p3') ? S.sigFilter : 'all';
+  const chips = [['all', '전체'], ['p1', '1순위 초안전 급락줍기'], ['p2', '2순위 꾸준한 분산'], ['p3', '3순위 강한 시장 갈아타기']].map(c => `<button type="button" class="fchip${f === c[0] ? ' on' : ''}" data-act="sigFilter" data-v="${c[0]}">${c[1]}</button>`).join('');
+  const kinds = f === 'all' ? ['p1', 'p2', 'p3'] : [f];
+  let rows = '';
+  kinds.forEach(k => {
+    if (md[k].length) md[k].forEach(it => { rows += prioItemHtml(it); });
+    else rows += prioEmptyHtml(k, md);
+  });
+  const sub = (mmdd ? esc(mmdd) + ' 종가 기준 · ' : '') + (md.total > 0 ? md.total + '종목이 신호를 보냈어요' : '오늘은 신호가 없어요');
+  const b4 = md.counts && md.counts.b4_kr != null ? Number(md.counts.b4_kr) : 0;
+  const b4note = (f !== 'p1' && b4 > md.p2.length) ? `<div class="prio-note">꾸준한 분산 매매는 신호 ${b4}종목 중 우선순위 ${md.p2.length}종목부터 보여줘요.</div>` : '';
+  return `<div class="card prio-card" id="priorityCard">
+    <div class="prio-head"><div class="prio-title">🔥 오늘 사야 할 우선순위</div><div class="prio-sub">${sub}</div></div>
+    <div class="fchips" role="tablist" aria-label="오늘 사야 할 우선순위 필터">${chips}</div>
+    <div class="plist">${rows}</div>
+    ${b4note}
+    <div class="prio-foot">탭하면 차트에서 실시간 시세·점수·3단 매수 플랜을 바로 볼 수 있어요. 투자 권유가 아닙니다.</div>
+  </div>`;
+}
+function sigPick(sym) { if (!sym) return; selectSymbol(sym); goTab('chart'); }
+function sigChartGo(sym) { if (!sym) return; selectSymbol(sym); goTab('chart'); }
+function sigFilterGo(v) { S.sigFilter = (v === 'p1' || v === 'p2' || v === 'p3') ? v : 'all'; markDirty('home'); render(); }
 function signalNameOf(sym) {
   const sg = S.signals; if (!sg || !Array.isArray(sg.signals)) return '';
   for (let i = 0; i < sg.signals.length; i++) { const x = sg.signals[i]; if (x && x.symbol === sym) return x.name || ''; }
@@ -334,65 +436,6 @@ function sigMoney(v, market) {
   parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return (market === 'KR' ? '₩' : '$') + parts.join('.');
 }
-function signalCardHtml() {
-  const sg = S.signals; if (!sg || !Array.isArray(sg.signals)) return '';
-  const list = sg.signals, counts = sg.counts || {};
-  const asof = String(sg.as_of || '');
-  const mmdd = asof.length >= 10 ? asof.slice(5, 7) + '/' + asof.slice(8, 10) : (asof || '12/24');
-  const v63 = list.filter(x => x && /^V6-R3$/i.test(x.strategy || ''));
-  const b4 = list.filter(x => x && /^B4$/i.test(x.strategy || ''));
-  const primary = v63;
-  const showAll = !!S.sigShowAll;
-  const b4shown = showAll ? b4 : b4.slice(0, 3);
-  const itemHtml = x => {
-    const mk = (x.market === 'US') ? 'US' : 'KR';
-    const isV63 = /^V6-R3$/i.test(x.strategy || '');
-    const tagCls = isV63 ? 'v6r3' : 'b4';
-    const tagTxt = isV63 ? '초안전 급락줍기' : '꾸준한 분산 매매';
-    const px = isNum(x.price) ? sigMoney(x.price, mk) : '—';
-    const entry = isNum(x.entry) ? x.entry : x.price;
-    const nums = [];
-    if (isNum(entry)) nums.push('1차 매수가 ' + sigMoney(entry, mk));
-    const ts = targetStopText(entry, x.target, x.stop, mk === 'KR' ? 'KRW' : 'USD');
-    if (ts) nums.push(ts);
-    return `<div class="sigitem">
-      <button type="button" class="sig-main" data-act="sigPick" data-sym="${esc(x.symbol)}">
-        <span class="sig-l1"><span class="stag ${tagCls}">${esc(tagTxt)}</span><b class="nm">${esc(x.name || x.symbol)}</b><span class="tk">${esc(x.symbol)}</span><span class="px num">${esc(px)}</span></span>
-        <span class="sig-l2 num">${esc(nums.join(' · '))}</span>
-        ${x.note ? `<span class="sig-l3">${esc(x.note)}</span>` : ''}
-      </button>
-      <button type="button" class="sig-chart" data-act="sigChart" data-sym="${esc(x.symbol)}" aria-label="${esc(x.name || x.symbol)} 차트 보기">차트 ›</button>
-    </div>`;
-  };
-  let html = `<div class="card sigcard" id="signalsCard">
-    <div class="sec-title">🔥 오늘 신호 뜬 종목 (국내) <span class="sp"></span><span class="src">${esc(mmdd)} 종가 기준</span></div>
-    <div class="sig-counts">
-      <span class="sigc"><i>초안전 급락줍기</i><b class="num">${counts.v6r3 != null ? counts.v6r3 : v63.length}</b></span>
-      <span class="sigc"><i>꾸준한 분산 매매</i><b class="num">${counts.b4_kr != null ? counts.b4_kr : b4.length}</b></span>
-      ${counts.rel_defense != null ? `<span class="sigc"><i>강한 시장 갈아타기</i><b class="num">${counts.rel_defense ? '방어' : '투자'}</b></span>` : ''}
-    </div>`;
-  /* 강한 시장 갈아타기(REL) 상태 한 줄 */
-  if (sg.rel && sg.rel.hold) {
-    html += `<div class="sigrel"><b>강한 시장 갈아타기</b> → ${esc(sg.rel.label || '방어')} · 지금 들고 있을 것: <b>${esc(sg.rel.hold)}</b></div>`;
-  }
-  if (!primary.length && !b4shown.length) {
-    html += `<div class="sub" style="padding:8px 0">오늘 뜬 국내 신호가 없어요 — 현금 대기 구간이에요.</div>`;
-  } else {
-    html += `<div class="siglist">`;
-    primary.forEach(x => { html += itemHtml(x); });
-    b4shown.forEach(x => { html += itemHtml(x); });
-    html += `</div>`;
-    if (b4.length > 3) {
-      html += `<button type="button" class="btn sm block sigtoggle" data-act="sigToggle">${showAll ? '접기 ▴' : ('꾸준한 분산 매매 ' + b4.length + '건 모두 보기 ▾')}</button>`;
-    }
-  }
-  html += `<div class="guide1">1차로 20%만 종가에 사고 → 더 빠지면 추가 → 목표가 오면 전량 팔기! 손절가를 넘기면 손절.</div>
-  <div class="note" style="margin-top:6px">탭하면 해당 종목으로 바로 전환 · 국내 종목은 네이버 금융 직결로 원화 가격을 바로 불러와요. 투자 권유가 아닙니다.</div>
-  </div>`;
-  return html;
-}
-function sigPick(sym) { if (!sym) return; selectSymbol(sym); try { window.scrollTo(0, 0); } catch (e) { } }
-function sigChartGo(sym) { if (!sym) return; selectSymbol(sym); goTab('chart'); }
 function loadSignalsLive(force) {
   if (S.signalsBusy) return Promise.resolve();
   S.signalsBusy = true;
@@ -417,7 +460,7 @@ const S = {
   chart: { period: '3M', ma: true, bb: true, kc: false, ref: true, zoom: 1, pan: 0 },
   loading: false, error: '', updatedAt: 0,
   search: { q: '', res: [], busy: false, seq: 0, timer: null },
-  recent: [], paper: null, real: [], realLoading: {}, wired: false,
+  recent: [], paper: null, real: [], realLoading: {}, liveTried: {}, wired: false,
   form: null, sellQty: null,
   /* v7.0.2 perf state */
   dirty: { home: true, chart: true, real: true, paper: true, verify: true }, rendered: {}, booted: false,
@@ -427,7 +470,7 @@ const S = {
   /* v7.1.0 offline-first: 백그라운드 실시간 상태 + 매크로 스위칭 + 표시 중인 시세 출처 */
   liveState: 'loading', liveErr: '', liveSeq: 0, macro: null, macroAt: 0, macroBusy: false, source: 'none',
   /* v7.1.0: 오늘 신호 뜬 종목 (공개 피드 · 12/24 번들) */
-  signals: null, signalsAt: 0, signalsBusy: false, signalsErr: '', sigShowAll: false
+  signals: null, signalsAt: 0, signalsBusy: false, signalsErr: '', sigFilter: 'all'
 };
 const lossPct = 1;   // 1회 허용 손실률 기본 1%
 const BT_TTL = 30 * 60 * 1000;   // 백테스트 결과 캠시 30분
@@ -785,19 +828,23 @@ function refreshAll() {
   });
 }
 function ensureQuote(sym) {
-  if (!sym || S.quotes[sym]) return Promise.resolve(S.quotes[sym] || null);
-  if (S.realLoading[sym]) return Promise.resolve(null);
-  S.realLoading[sym] = true;
+  if (!sym) return Promise.resolve(null);
+  const cur = S.quotes[sym];
+  /* v8.0.0: 번들 스냅샷·기기 캐시로 먼저 보여준 종목도 보유종목 배지·가상투자를 위해 실시간으로 한 번 승격 */
+  if (cur && !cur.snapshot && !cur.fromCache) return Promise.resolve(cur);
+  if (S.realLoading[sym] || S.liveTried[sym]) return Promise.resolve(cur || null);
+  S.realLoading[sym] = true; S.liveTried[sym] = true;
   return apiGet('api/quote?symbol=' + encodeURIComponent(sym)).then(r => {
     S.realLoading[sym] = false;
-    if (r.ok && r.json && r.json.ok !== false) { S.quotes[sym] = r.json; markDirty(['real', 'paper', 'home']); }
+    if (r.ok && r.json && r.json.ok !== false && r.json.quote) { S.quotes[sym] = r.json; markDirty(['real', 'paper', 'home']); }
     return S.quotes[sym] || null;
   });
 }
 function ensureHoldingQuotes(force) {
-  if (force) { S.real.forEach(h => { delete S.quotes[h.sym]; }); }
+  if (force) { S.real.forEach(h => { delete S.quotes[h.sym]; delete S.liveTried[h.sym]; }); }
   const list = S.real.map(h => h.sym).concat(Object.keys(S.paper.pos || {}));
-  const uniq = list.filter((s, i) => list.indexOf(s) === i && !S.quotes[s]);
+  const need = s => { const q = S.quotes[s]; return !q || q.snapshot || q.fromCache; };
+  const uniq = list.filter((s, i) => list.indexOf(s) === i && need(s) && !S.liveTried[s]);
   if (!uniq.length) return;
   uniq.forEach(s => {
     ensureQuote(s).then(q => {
@@ -872,7 +919,7 @@ function glossSheet(key) {
   openSheet(`<div class="head"><div class="t">${esc(g.t)}</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
     <div class="h2" style="margin-bottom:6px">${esc(g.e)}</div>
     <div class="sub" style="line-height:1.6">${esc(g.x)}</div>
-    <div class="note" style="margin-top:12px">용어가 더 궁금하면 <b>검증·가이드 → 쉬운 가이드</b>에서 한 번에 볼 수 있어요.</div>`);
+    <div class="note" style="margin-top:12px">용어가 더 궁금하면 <b>전략·가이드 → 쉬운 가이드</b>에서 한 번에 볼 수 있어요.</div>`);
 }
 
 /* ---------- search sheet ---------- */
@@ -996,126 +1043,57 @@ function plan3(A) {
   const tgtAvg = avg + 0.5 * atr;                    // 3단 모두 들어간 경우 목표
   return { p0: p0, p2: p2, p3: p3, avg: avg, stop: stop, tgt1: tgt1, tgtAvg: tgtAvg, atr: atr };
 }
+/* ---- v8.0.0: ② 내 보유종목 액션 카드 (real_holdings 가 있을 때만 최상단 강조) ---- */
+function holdBadgeOf(e) {
+  const k = e.sig.key;
+  if (k === 'add') return { t: '더 살 때예요', c: 'add' };
+  if (k === 'keep') return { t: '그냥 둬요', c: 'keep' };
+  return { t: '팔 때예요', c: 'sell' };   // sell / stop / time
+}
+function holdingsCardHtml() {
+  const list = S.real || [];
+  if (!list.length) return '';
+  let urgent = 0;
+  const rows = list.map(h => {
+    const q = S.quotes && S.quotes[h.sym];
+    let b = null, sub = '';
+    if (q) {
+      const e = evalHolding(h, q);
+      if (e.ok) {
+        b = holdBadgeOf(e);
+        if (b.c !== 'keep') urgent++;
+        sub = pctS(e.pnlPct, 1) + ' · 평단 ' + money(h.avg, e.cur);
+      }
+    }
+    if (!b) { b = { t: '확인 중', c: 'keep' }; sub = '시세를 불러오는 중이에요'; }
+    return `<button type="button" class="hrow" data-act="goTab" data-v="real" aria-label="${esc(h.name || catalogName(h.sym))} 실전투자에서 보기">
+      <span class="hinfo"><span class="hname">${esc(h.name || catalogName(h.sym))}</span><span class="hsub num">${esc(sub)}</span></span>
+      <span class="hbadge ${b.c}">${esc(b.t)}</span><span class="hgo">›</span></button>`;
+  }).join('');
+  const head = urgent ? ('지금 확인이 필요한 종목이 ' + urgent + '개 있어요') : '오늘은 그냥 둬도 돼요';
+  return `<div class="card holdcard" id="holdingsCard">
+    <div class="sec-title"><span>내 보유종목</span><span class="sp"></span><span class="src nw">실전투자 ›</span></div>
+    <div class="holdcard-sub">${esc(head)}</div>
+    ${rows}</div>`;
+}
+/* ---- v8.0.0: ④ 빠른 종목 검색 / 관심종목 미니 행 (홈 맨 아래 · 탭하면 차트로) ---- */
+function quickCardHtml() {
+  const syms = (S.watch && S.watch.length ? S.watch : DEFAULT_WATCH).slice(0, 8);
+  const chips = syms.map(sym => `<button type="button" class="wchip" data-act="quickChart" data-sym="${esc(sym)}">${esc(catalogName(sym))}</button>`).join('');
+  return `<div class="card quickcard" id="quickCard">
+    <div class="quick-head"><span class="sec-title" style="margin:0">빠른 종목 검색</span>
+      <button type="button" class="qsearch" data-act="openSearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>종목 검색</button></div>
+    <div class="wchips">${chips}</div>
+  </div>`;
+}
 function renderHome() {
   const host = $('#pg-home'); if (!host) return;
-  const A = analyze(); const q = A.q;
-  const cur = A.cur, v = A.v;
   let html = '';
-
-  if (lget('onboardV7') !== '1') {
-    html += `<div class="banner" id="onboard"><div><b>처음이신가요?</b> 이 앱은 국내 211종목 · 12년 실측 기반 <b>보조 지표 도구</b>이며 투자 권유가 아닙니다. 홈에서 결론을, 실전투자에서 내 종목의 매도 타이밍을 확인하세요.</div><button type="button" class="x" data-act="dismissOnboard" aria-label="안내 닫기">×</button></div>`;
-  }
-  html += `<button type="button" class="searchtap" data-act="openSearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>종목 검색 — 종목명 · 티커 · 6자리 코드</button>`;
-  html += watchChipsHtml(S.sym);
-
-  if (!q) {
-    const cause = S.fatal ? ('app_error: ' + S.fatal) : (S.liveErr || S.error || '');
-    if (cause) {
-      html += `<div class="card errcard"><div class="h2">${esc(catalogName(S.sym))} 시세를 불러오지 못했어요</div>
-        <div class="sub" style="margin:6px 0 12px">${esc(friendlyError(cause))}</div>
-        <div class="row"><button type="button" class="btn primary" style="flex:1" data-act="retryLoad">다시 시도</button><button type="button" class="btn" style="flex:1" data-act="openDefault">기본 종목 다시 열기</button></div></div>`;
-    } else {
-      /* v7.1.0: 회색 스켈레톤 금지 — 처음 보는 종목만 짧은 안내 1줄 */
-      html += `<div class="card"><div class="h2">${esc(catalogName(S.sym))} 시세 불러오는 중…</div><div class="sub" style="margin-top:6px">백그라운드에서 실시간 시세를 조회하고 있어요. 잠시만 기다려 주세요.</div></div>`;
-    }
-    host.innerHTML = html; return;
-  }
-
-  /* --- hero --- */
-  const qt = q.quote || {}, chg = qt.change, chgP = qt.changePct, cl = dirCls(chg);
-  const inWatch = S.watch.indexOf(q.symbol) >= 0;
-  const mState = marketStateOf(q);
-  html += `<div class="card">
-    <div class="hero-name"><span class="nm">${esc(q.name)}</span><span class="tk">${esc(q.ticker)} · ${esc(q.exchange || '')}</span></div>
-    <div class="px num ${cl}">${money(qt.price, cur)}</div>
-    <div class="chg num ${cl}">${arrow(chg)} ${money(chg, cur, true)} (${pctS(chgP)})</div>
-    <div class="hero-meta">
-      <span class="pill">${esc(mState)}</span>
-      <span class="pill">기준 ${esc(q.asof)}</span>
-      ${q.stale ? '<span class="pill warn-t">지연된 값</span>' : ''}
-      <button type="button" class="pill" data-act="toggleWatch">${inWatch ? '★ 관심종목' : '☆ 관심추가'}</button>
-    </div>
-  </div>`;
-
-  /* --- conclusion --- */
-  const dec = A.concl;
-  html += `<div class="concl ${dec.cls}"><span class="dot"></span><div><div class="t">${esc(dec.t)}</div><div class="d">${esc(dec.d)}</div></div></div>`;
-
-  /* --- 매크로 스위칭 신호등 (1줄 배지) --- */
-  html += macroLampHtml();
-
-  /* --- 🔥 오늘 신호 뜬 종목 (매크로 신호등 바로 아래) --- */
-  html += signalCardHtml();
-
-  /* --- 내 실제 보유 알림 (3초 확인) --- */
-  if (S.real && S.real.length) {
-    const cnt = { sell: 0, stop: 0, add: 0, time: 0, keep: 0 }; let firstBadge = null;
-    S.real.forEach(h => { const hq = S.quotes[h.sym]; if (!hq) return; const e = evalHolding(h, hq); if (!e.ok) return; cnt[e.sig.key] = (cnt[e.sig.key] || 0) + 1; if (!firstBadge && e.sig.key !== 'keep') firstBadge = { name: h.name || catalogName(h.sym), badge: e.sig.badge, key: e.sig.key }; });
-    const urgent = cnt.sell + cnt.stop + cnt.add + cnt.time;
-    const cls = cnt.stop ? 'stop' : cnt.sell ? 'sell' : (cnt.add || cnt.time) ? (cnt.add ? 'add' : 'time') : '';
-    const title = urgent ? ('실제 보유 ' + S.real.length + '종목 중 ' + urgent + '종목 확인 필요') : ('실제 보유 ' + S.real.length + '종목 모두 보유 중');
-    const desc = firstBadge ? (firstBadge.name + ' · ' + firstBadge.badge) : (cnt.keep ? '지금 팔거나 더 살 타이밍이 아니에요' : '시세를 불러오는 중…');
-    html += `<button type="button" class="holdalert ${cls}" data-act="goTab" data-v="real"><span class="dot"></span><div><div class="t">${esc(title)}</div><div class="d">${esc(desc)}</div></div><span class="go">›</span></button>`;
-  }
-
-  /* --- score + mood --- */
-  const sc = A.score; const col = scoreColor(sc);
-  const vixSt = vixState(v.vix); const fgV = fgScoreOf('KOSPI');
-  html += `<div class="grid2">
-    <div class="card tight">
-      <div class="sec-title">종합 점수 ${gb('score')}</div>
-      <div class="gauge-num num" style="color:${col}">${sc == null ? '—' : sc}<small>/100</small></div>
-      <div class="bar" style="margin-top:10px"><i style="width:${sc == null ? 0 : sc}%;background:${col}"></i></div>
-      <div class="bar-ticks"><span>관망</span><span>분할 관찰</span><span>매수 우위</span></div>
-    </div>
-    <div class="card tight">
-      <div class="sec-title">시장 분위기 ${gb('vix')}</div>
-      <div class="light"><div class="lamps">${[0, 1, 2, 3].map(i => `<span class="lamp ${i <= vixSt.lamp ? vixSt.cls : ''}" style="${i === vixSt.lamp ? '' : 'opacity:.25'}"></span>`).join('')}</div>
-        <div><div class="h3 num">VIX ${fx(v.vix, 1)}</div><div class="src">${esc(vixSt.l)}</div></div></div>
-      <div class="hr" style="margin:10px 0"></div>
-      <div class="row between"><span class="sub">공포탐욕(코스피) ${gb('fg')}</span><span class="h3 num ${fgV == null ? '' : (fgV >= 56 ? 'up' : fgV <= 44 ? 'down' : 'flat')}">${fgV == null ? '—' : fx(fgV, 0)}</span></div>
-    </div>
-  </div>`;
-
-  /* --- 3단 분할매수 플랜 --- */
-  const pl = plan3(A);
-  if (pl) {
-    const dPct = x => vsPct(x, v.price);
-    html += `<div class="card">
-      <div class="sec-title">3단 분할매수 플랜 ${gb('scalein')}<span class="sp"></span><span class="src">초안전 급락줍기 기준</span></div>
-      <div class="plan">
-        <div class="planrow"><span class="st">1차</span><span class="w">20%</span><span class="p num">${money(pl.p0, cur)}</span><span class="d num ${dirCls(dPct(pl.p0))}">${pctS(dPct(pl.p0), 1)}</span></div>
-        <div class="planrow"><span class="st">2차</span><span class="w">30%</span><span class="p num">${money(pl.p2, cur)}</span><span class="d num ${dirCls(dPct(pl.p2))}">${pctS(dPct(pl.p2), 1)}</span></div>
-        <div class="planrow"><span class="st">3차</span><span class="w">50%</span><span class="p num">${money(pl.p3, cur)}</span><span class="d num ${dirCls(dPct(pl.p3))}">${pctS(dPct(pl.p3), 1)}</span></div>
-      </div>
-      <div class="grid2" style="margin-top:10px">
-        <div class="stat"><div class="k">목표가 (살짝 반등하면 팔기)</div><div class="v num up">${money(pl.tgtAvg, cur)}</div><div class="s">${pctS(vsPct(pl.tgtAvg, pl.avg), 1)} · 1차만 샀다면 ${money(pl.tgt1, cur)}(${pctS(vsPct(pl.tgt1, pl.p0), 1)})</div></div>
-        <div class="stat"><div class="k">손절가 (여기서 더 빠지면 팔기)</div><div class="v num down">${money(pl.stop, cur)}</div><div class="s">${pctS(vsPct(pl.stop, pl.avg), 1)} · 최대 −10%</div></div>
-      </div>
-      <div class="guide1">1차로 20%만 종가에 사고 → 더 빠지면 추가 → 목표가 오면 전량 팔기!</div>
-      <div class="note" style="margin-top:6px">2차·3차는 1차 진입 후에만. 최대 보유 10~20거래일, VIX 20~30일 때만 진입. ${A.lv && A.lv.band ? '1차 기준선: ' + esc(String(A.lv.band).replace('찐공포', '극단 공포')) + '.' : ''}</div>
-    </div>`;
-  }
-
-  /* --- quick stats --- */
-  const d100 = vsPct(v.sma100, v.price);
-  const rsiCls = v.rsi == null ? '' : v.rsi <= 30 ? 'down' : v.rsi >= 70 ? 'up' : '';
-  html += `<div class="card">
-    <div class="sec-title">30초 요약</div>
-    <div class="grid2">
-      <div class="stat"><div class="k">과열·과매도 온도 RSI(14) ${gb('rsi14')}</div><div class="v num ${rsiCls}">${fx(v.rsi, 1)}</div><div class="s">${v.rsi == null ? '—' : v.rsi <= 30 ? '과매도 구간' : v.rsi >= 70 ? '과열 구간' : '중립 구간'}</div></div>
-      <div class="stat"><div class="k">100일 평균선 대비</div><div class="v num ${A.above100 === false ? 'down' : A.above100 === true ? 'up' : ''}">${pctS(d100, 1)}</div><div class="s">${A.above100 === true ? '100일선 위 (눌림 기준)' : A.above100 === false ? '100일선 아래 (패닉 기준)' : '미확인'}</div></div>
-      <div class="stat"><div class="k">거래량 (20일 대비)</div><div class="v num">${A.m.volRatio == null ? '—' : fx(A.m.volRatio, 2) + '배'}</div><div class="s">${esc(A.m.volGradeLabel || '미확인')} · 1.5~3배가 적정</div></div>
-      <div class="stat"><div class="k">하루 변동폭 ATR ${gb('atr')}</div><div class="v num">${A.v.atrPct == null ? '—' : fx(A.v.atrPct, 1) + '%'}</div><div class="s">권장 비중 ${A.atrW == null ? '—' : fx(A.atrW, 1) + '%'} (손실 ${lossPct}% 기준)</div></div>
-    </div>
-    <div class="note" style="margin-top:10px">매수 조건 ${A.buyMet}/4 · 위험 신호 ${A.escCount}/4 · ${esc(A.regime ? A.regime.label : '')} 국면 · 기준일 ${esc(q.asof)} · ${q.fromCache ? '기기 캐시' : (q.snapshot ? '번들 스냅샷' : (q.vendor === 'naver' ? '네이버 금융 직결' : 'Yahoo Finance'))}</div>
-  </div>`;
-
-  /* --- recent --- */
-  if (S.recent.length) {
-    html += `<div class="card tight"><div class="sec-title">최근 본 종목</div><div class="row wrap">${S.recent.map(r => `<button type="button" class="tab" data-act="pick" data-sym="${esc(r.sym)}">${esc(r.name || r.sym)}</button>`).join('')}</div></div>`;
-  }
-  html += `<div class="note" style="padding:4px 4px 10px">지표 정리·리스크 관리 참고용이며 매매 권유가 아닙니다. 투자 판단과 책임은 본인에게 있습니다.</div>`;
+  html += holdingsCardHtml();       // ② 보유종목이 있을 때만 최상단 강조
+  html += mktCardHtml();            // ① 시장 신호등 카드 (1장)
+  html += priorityCardHtml();       // ③ 🔥 오늘 사야 할 우선순위 (주인공)
+  html += quickCardHtml();          // ④ 빠른 종목 검색 / 관심종목 미니 행
+  html += `<div class="note" style="padding:0 4px 10px">지표 정리·리스크 관리 참고용이며 매매 권유가 아닙니다. 투자 판단과 책임은 본인에게 있습니다.</div>`;
   host.innerHTML = html;
 }
 function marketStateOf(q) {
@@ -1253,15 +1231,55 @@ function renderChart() {
   const host = $('#pg-chart'); if (!host) return;
   const A = analyze(), q = A.q;
   if (!q) {
-    host.innerHTML = `<div class="card"><div class="h2">차트를 그릴 종목이 없어요</div><div class="sub" style="margin:8px 0 12px">홈에서 종목을 먼저 검색해 주세요.</div><button type="button" class="btn primary block" data-act="openSearch">종목 검색</button></div>`;
+    host.innerHTML = `<div class="card"><div class="h2">${esc(catalogName(S.sym) || S.sym)} 시세를 불러오는 중…</div><div class="sub" style="margin:8px 0 12px">네이버 금융에서 실시간 차트와 점수를 불러오고 있어요.</div><button type="button" class="btn primary block" data-act="openSearch">다른 종목 검색</button></div>`;
     return;
   }
   const cur = A.cur, v = A.v, lv = A.lv; const T = S.chart;
   let html = '';
-  html += `<div class="card tight"><div class="row between"><div><div class="h2">${esc(q.name)} <span class="src">${esc(q.ticker)}</span></div><div class="src">기준일 ${esc(q.asof)} · 일봉</div></div>
-    <div style="text-align:right"><div class="h2 num ${dirCls(q.quote.change)}">${money(q.quote.price, cur)}</div><div class="sub num ${dirCls(q.quote.change)}">${arrow(q.quote.change)} ${pctS(q.quote.changePct)}</div></div></div></div>`;
-  html += `<div class="tabs" style="margin-bottom:8px">${PERIODS.map(p => `<button type="button" class="tab ${T.period === p[0] ? 'on' : ''}" data-act="cPeriod" data-v="${p[0]}">${p[1]}</button>`).join('')}</div>`;
-  html += `<div class="tabs" style="margin-bottom:4px">${[['ma', '이동평균'], ['bb', '볼린저'], ['kc', '울타리(켈트너)'], ['ref', '기준선']].map(t => `<button type="button" class="tab ${T[t[0]] ? 'on' : ''}" data-act="cToggle" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>`;
+  const inWatch = S.watch.indexOf(q.symbol) >= 0;
+  html += `<div class="card"><div class="row between"><div style="min-width:0"><div class="hero-name"><span class="nm">${esc(q.name)}</span></div><div class="src">${esc(q.ticker)}${q.exchange ? ' · ' + esc(q.exchange) : ''} · 기준일 ${esc(q.asof)}</div></div>
+    <div style="text-align:right;flex:0 0 auto"><div class="h2 num ${dirCls(q.quote.change)}" style="font-size:28px">${money(q.quote.price, cur)}</div><div class="sub num ${dirCls(q.quote.change)}">${arrow(q.quote.change)} ${pctS(q.quote.changePct)}</div></div></div>
+    <div class="hero-meta"><span class="pill">${esc(marketStateOf(q))}</span>${q.stale ? '<span class="pill warn-t">지연된 값</span>' : ''}<button type="button" class="pill" data-act="toggleWatch">${inWatch ? '★ 관심종목' : '☆ 관심추가'}</button></div></div>`;
+
+  /* 한 줄 결론 */
+  const dec = A.concl;
+  html += `<div class="concl ${dec.cls}"><span class="dot"></span><div><div class="t">${esc(dec.t)}</div><div class="d">${esc(dec.d)}</div></div></div>`;
+
+  /* 종합 점수 + 시장 분위기 */
+  const sc = A.score; const col = scoreColor(sc);
+  const vixSt = vixState(v.vix); const fgV = fgScoreOf('KOSPI');
+  html += `<div class="card"><div class="sec-title">종합 점수 ${gb('score')}<span class="sp"></span><span class="src">${esc(A.bandText || '')}</span></div>
+    <div class="gauge-wrap"><div class="gauge-num num" style="color:${col}">${sc == null ? '—' : sc}<small>/100</small></div>
+      <div style="flex:1;min-width:0"><div class="bar"><i style="width:${sc == null ? 0 : sc}%;background:${col}"></i></div>
+      <div class="bar-ticks"><span>관망</span><span>분할 관찰</span><span>매수 우위</span></div></div></div>
+    ${(A.axes || []).map(a => `<div class="axisrow"><span class="k">${esc(a.n)}</span><span class="bar"><i style="width:${a.score == null ? 0 : a.score}%;background:${col}"></i></span><span class="sc num">${a.score == null ? '—' : a.score}</span></div>`).join('')}
+    <div class="hr"></div>
+    <div class="grid2">
+      <div class="stat"><div class="k">VIX ${gb('vix')}</div><div class="v num">${fx(v.vix, 1)}</div><div class="s">시장 분위기 · ${esc(vixSt.l)}</div></div>
+      <div class="stat"><div class="k">공포탐욕 ${gb('fg')}</div><div class="v num ${fgV == null ? '' : (fgV >= 56 ? 'up' : fgV <= 44 ? 'down' : 'flat')}">${fgV == null ? '—' : fx(fgV, 0)}</div><div class="s">코스피 · 0=공포 100=탐욕</div></div>
+    </div></div>`;
+
+  /* 매수·매도 3단 플랜 (초안전 급락줍기 기준) */
+  const pl = plan3(A);
+  if (pl) {
+    const dPct = x => vsPct(x, v.price);
+    html += `<div class="card">
+      <div class="sec-title">매수·매도 3단 플랜 ${gb('scalein')}<span class="sp"></span><span class="src">초안전 급락줍기 기준</span></div>
+      <div class="plan">
+        <div class="planrow"><span class="st">1차</span><span class="w">20%</span><span class="p num">${money(pl.p0, cur)}</span><span class="d num ${dirCls(dPct(pl.p0))}">${pctS(dPct(pl.p0), 1)}</span></div>
+        <div class="planrow"><span class="st">2차</span><span class="w">30%</span><span class="p num">${money(pl.p2, cur)}</span><span class="d num ${dirCls(dPct(pl.p2))}">${pctS(dPct(pl.p2), 1)}</span></div>
+        <div class="planrow"><span class="st">3차</span><span class="w">50%</span><span class="p num">${money(pl.p3, cur)}</span><span class="d num ${dirCls(dPct(pl.p3))}">${pctS(dPct(pl.p3), 1)}</span></div>
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <div class="stat"><div class="k">목표가 (살짝 반등하면 팔기)</div><div class="v num up">${money(pl.tgtAvg, cur)}</div><div class="s">${pctS(vsPct(pl.tgtAvg, pl.avg), 1)} · 1차만 샀다면 ${money(pl.tgt1, cur)}(${pctS(vsPct(pl.tgt1, pl.p0), 1)})</div></div>
+        <div class="stat"><div class="k">손절가 (여기서 더 빠지면 팔기)</div><div class="v num down">${money(pl.stop, cur)}</div><div class="s">${pctS(vsPct(pl.stop, pl.avg), 1)} · 최대 −10%</div></div>
+      </div>
+      <div class="guide1">1차로 20%만 종가에 사고 → 더 빠지면 추가 → 목표가 오면 전량 팔기!</div>
+      <div class="note" style="margin-top:6px">2차·3차는 1차 진입 후에만. 최대 보유 10~20거래일, VIX 20~30일 때만 진입. ${A.lv && A.lv.band ? '1차 기준선: ' + esc(String(A.lv.band).replace('찐공포', '극단 공포')) + '.' : ''}</div>
+    </div>`;
+  }
+  html += `<div class="tabs tstrip" style="margin-bottom:8px">${PERIODS.map(p => `<button type="button" class="tab ${T.period === p[0] ? 'on' : ''}" data-act="cPeriod" data-v="${p[0]}">${p[1]}</button>`).join('')}</div>`;
+  html += `<div class="tabs tstrip" style="margin-bottom:4px">${[['ma', '이동평균'], ['bb', '볼린저'], ['kc', '울타리(켈트너)'], ['ref', '기준선']].map(t => `<button type="button" class="tab ${T[t[0]] ? 'on' : ''}" data-act="cToggle" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>`;
   const svg = buildChartSVG(A);
   if (!svg) html += `<div class="chart-wrap"><div class="empty">차트 데이터가 없어요</div></div>`;
   else {
@@ -1297,6 +1315,20 @@ function renderChart() {
   html += `<div class="card"><div class="sec-title">급락 매수 조건 — 4개 중 ${A.buyMet}개 충족 <span class="sp"></span><span class="src">${modeTxt}</span></div>` +
     A.buyItems.map(it => { const cls = it.met === true ? 'met' : 'no'; const st = it.met === true ? '✓ 충족' : it.met === false ? '✗ 미충족' : '미확인'; return `<div class="condrow ${cls}"><span class="nm">${esc(it.name)}</span><span class="val num">${it.val == null ? '—' : fx(it.val, 1)}</span><span class="thr">≤ ${it.thr}</span><span class="st">${st}</span></div>`; }).join('') +
     `<div class="note" style="margin-top:8px">4개가 같은 날 모두 겹칠 때만 매수 신호예요. 매도 조건 ${A.sellMet}/4 충족.</div></div>`;
+
+  /* 한눈에 보기 */
+  const d100 = vsPct(v.sma100, v.price);
+  const rsiCls = v.rsi == null ? '' : v.rsi <= 30 ? 'down' : v.rsi >= 70 ? 'up' : '';
+  html += `<div class="card">
+    <div class="sec-title">한눈에 보기</div>
+    <div class="grid2">
+      <div class="stat"><div class="k">과열·과매도 온도 RSI(14) ${gb('rsi14')}</div><div class="v num ${rsiCls}">${fx(v.rsi, 1)}</div><div class="s">${v.rsi == null ? '—' : v.rsi <= 30 ? '과매도 구간' : v.rsi >= 70 ? '과열 구간' : '중립 구간'}</div></div>
+      <div class="stat"><div class="k">100일 평균선 대비</div><div class="v num ${A.above100 === false ? 'down' : A.above100 === true ? 'up' : ''}">${pctS(d100, 1)}</div><div class="s">${A.above100 === true ? '100일선 위 (눌림 기준)' : A.above100 === false ? '100일선 아래 (패닉 기준)' : '미확인'}</div></div>
+      <div class="stat"><div class="k">거래량 (20일 대비)</div><div class="v num">${A.m.volRatio == null ? '—' : fx(A.m.volRatio, 2) + '배'}</div><div class="s">${esc(A.m.volGradeLabel || '미확인')} · 1.5~3배가 적정</div></div>
+      <div class="stat"><div class="k">하루 변동폭 ATR ${gb('atr')}</div><div class="v num">${A.v.atrPct == null ? '—' : fx(A.v.atrPct, 1) + '%'}</div><div class="s">권장 비중 ${A.atrW == null ? '—' : fx(A.atrW, 1) + '%'} (손실 ${lossPct}% 기준)</div></div>
+    </div>
+    <div class="note" style="margin-top:10px">매수 조건 ${A.buyMet}/4 · 위험 신호 ${A.escCount}/4 · ${esc(A.regime ? A.regime.label : '')} 국면 · 기준일 ${esc(q.asof)} · ${q.fromCache ? '기기 캐시' : (q.snapshot ? '번들 스냅샷' : (q.vendor === 'naver' ? '네이버 금융 직결' : 'Yahoo Finance'))}</div>
+  </div>`;
 
   /* 상세 지표 (접기) */
   const w = A.weekly || {};
@@ -1842,14 +1874,21 @@ function krStrategyHtml() {
   html += `<div class="card" id="krTax">
     <div class="sec-title">🧾 국내 계좌 세금 팁 <span class="sp"></span><span class="src">T1~T3 · 1,000만 원 · 12년</span></div>
     <div class="krtax">
-      <div class="krtax-r head"><span>조합</span><span>세전</span><span>일반 위탁<br>(보수)</span><span>ISA<br>일반형</span><span>연금저축</span></div>
-      ${KR_T.map(t => `<div class="krtax-r"><span>${t.id}</span><span class="num">${esc(t.tax[0])}</span><span class="num">${esc(t.tax[1])}</span><span class="num">${esc(t.tax[2])}</span><span class="num">${esc(t.tax[3])}</span></div>`).join('')}
+      ${KR_T.map(t => `<div class="krtax-card">
+        <div class="krtax-t"><b>${t.id}</b><span>${esc(t.name)}</span></div>
+        <div class="krtax-g">
+          <div class="krtax-c"><span>세전</span><b class="num">${esc(t.tax[0])}</b></div>
+          <div class="krtax-c"><span>일반 위탁 (보수)</span><b class="num">${esc(t.tax[1])}</b></div>
+          <div class="krtax-c"><span>ISA 일반형</span><b class="num">${esc(t.tax[2])}</b></div>
+          <div class="krtax-c"><span>연금저축</span><b class="num">${esc(t.tax[3])}</b></div>
+        </div>
+      </div>`).join('')}
     </div>
     <div class="kvlist" style="margin-top:10px">
-      <div class="kv"><span><b>1.</b> 자주 사고파는 개별주(초안전 급락줍기 · 극단 공포 줍기 · 코스닥 신고가 · 이틀 폭락 줍기)</span><b style="font-weight:600;line-height:1.55">→ 일반 위탁계좌. 국내 개별주 매매차익은 (소액주주) 비과세. 거래세 0.18~0.20%는 이미 비용에 포함.</b></div>
-      <div class="kv"><span><b>2.</b> ETF · 갈아타기(ETF 울타리 돌파 · ETF 이틀 폭락 줍기 · ETF 승자 따라가기 · 강한 시장 갈아타기 · 200일선 스위칭)</span><b style="font-weight:600;line-height:1.55">→ ISA · 연금저축 우선. 해외주식형(TIGER 미국S&amp;P500) · 금현물(411060) · 달러선물(261240) · 채권/CD · 인버스 ETF 매매차익은 15.4% 배당소득세 → ISA(200만 비과세 + 초과 9.9%) 또는 연금저축(과세이연, 수령 시 5.5%)이 유리.</b></div>
-      <div class="kv"><span><b>3.</b> 연금저축 · IRP</span><b style="font-weight:600;line-height:1.55">→ 연금저축은 개별주 직접 매매 불가(ETF·펀드만), ETF 슬리브 전용. IRP는 위험자산 70% 제한·부분인출 불가라 자주 사고파는 전략과 안 맞아요.</b></div>
-      <div class="kv"><span><b>4.</b> ISA 한도</span><b style="font-weight:600;line-height:1.55">→ 연 2,000만 · 5년 1억, 의무 3년. 총급여 7,500만 원이면 일반형(비과세 200만). 3년 만기 후 연금계좌로 옮기면 전환액 10%(최대 300만) 추가 공제.</b></div>
+      <div class="kv kvstack"><span><b>1.</b> 자주 사고파는 개별주(초안전 급락줍기 · 극단 공포 줍기 · 코스닥 신고가 · 이틀 폭락 줍기)</span><b style="font-weight:600;line-height:1.55">→ 일반 위탁계좌. 국내 개별주 매매차익은 (소액주주) 비과세. 거래세 0.18~0.20%는 이미 비용에 포함.</b></div>
+      <div class="kv kvstack"><span><b>2.</b> ETF · 갈아타기(ETF 울타리 돌파 · ETF 이틀 폭락 줍기 · ETF 승자 따라가기 · 강한 시장 갈아타기 · 200일선 스위칭)</span><b style="font-weight:600;line-height:1.55">→ ISA · 연금저축 우선. 해외주식형(TIGER 미국S&amp;P500) · 금현물(411060) · 달러선물(261240) · 채권/CD · 인버스 ETF 매매차익은 15.4% 배당소득세 → ISA(200만 비과세 + 초과 9.9%) 또는 연금저축(과세이연, 수령 시 5.5%)이 유리.</b></div>
+      <div class="kv kvstack"><span><b>3.</b> 연금저축 · IRP</span><b style="font-weight:600;line-height:1.55">→ 연금저축은 개별주 직접 매매 불가(ETF·펀드만), ETF 슬리브 전용. IRP는 위험자산 70% 제한·부분인출 불가라 자주 사고파는 전략과 안 맞아요.</b></div>
+      <div class="kv kvstack"><span><b>4.</b> ISA 한도</span><b style="font-weight:600;line-height:1.55">→ 연 2,000만 · 5년 1억, 의무 3년. 총급여 7,500만 원이면 일반형(비과세 200만). 3년 만기 후 연금계좌로 옮기면 전환액 10%(최대 300만) 추가 공제.</b></div>
     </div>
     <div class="note" style="margin-top:8px">모델 가정: 일반 위탁은 ETF·갈아타기 이익 전액에 연 15.4%를 보수적으로 매긴 상한 값이에요(국내주식형 ETF 매매차익은 실제로 비과세라 세금은 이보다 작아요). 세액공제(연 600만×13.2%=79.2만, IRP 합산 900만이면 118.8만)는 위 금액에 미반영.</div>
   </div>`;
@@ -1900,7 +1939,7 @@ function verifyBacktestHtml() {
     ['V6M', '초안전 급락줍기 (AI형 · 만장일치)', '172종목 연구 성적'],
     ['V6M2', '초안전 급락줍기 (AI형 2 · 보정)', '172종목 연구 성적']
   ];
-  html += `<div class="card"><div class="sec-title">초안전 급락줍기 검증 결과 — 172종목 · 최근 3년(처음 보는 기간) <span class="sp"></span>${gb('pf')} ${gb('random')}</div>`;
+  html += `<div class="card"><div class="sec-title">초안전 급락줍기 검증 결과 — 최근 3년(처음 보는 기간)<span class="sp"></span><span class="src nw">172종목</span></div>`;
   v6map.forEach(m => {
     const e = ens.find(x => x.id === m[0]); if (!e) return;
     const p3 = e.p3 || {};
@@ -1971,7 +2010,7 @@ function verifyMarketHtml() {
   if (!m) html += '<div class="card"><div class="sub">시장 심리를 계산하는 중…</div></div>';
   else {
     const col = fgColor(m.value);
-    html += `<div class="card"><div class="tabs" style="margin-bottom:8px">${tabs.map(t => `<button type="button" class="tab ${S.fgTab === t[0] ? 'on' : ''}" data-act="fgTab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>
+    html += `<div class="card"><div class="tabs tstrip" style="margin-bottom:8px">${tabs.map(t => `<button type="button" class="tab ${S.fgTab === t[0] ? 'on' : ''}" data-act="fgTab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>
       <div class="fg-wrap">${buildGauge(m.value)}<div class="fg-val num" style="color:${col}">${fx(m.value, 1)}</div><div class="fg-lab" style="color:${col}">${esc(m.label)}</div><div class="src">${esc(m.asof)} 기준 · ${esc(m.source || '')}</div></div>
       <div class="cmp4">${[['전일', m.compare && m.compare.prev], ['1주', m.compare && m.compare.week], ['1개월', m.compare && m.compare.month], ['1년 전', m.compare && m.compare.year]].map(c => { const vv = c[1] ? c[1].v : null; return `<div class="cmp"><div class="k">${c[0]}</div><div class="v num" style="color:${fgColor(vv)}">${vv == null ? '—' : fx(vv, 1)}</div><div class="l">${c[1] ? esc(c[1].label) : '—'}</div></div>`; }).join('')}</div>
       <div class="sec-title" style="margin-top:8px">6가지 축 (높을수록 탐욕)</div>
@@ -2007,7 +2046,7 @@ function verifyMarketHtml() {
 function verifyGuideHtml() {
   const keys = ['v6r', 'b4', 'rel', 'macro', 't1', 'atr', 'vix', 'rsi2', 'ibs', 'crsi', 'adx', 'keltner', 'donchian', 'rsi14', 'sma200', 'score', 'scalein', 'bb', 'stoch', 'cci', 'weekly', 'rr', 'pf', 'mdd', 'sharpe', 'random', 'hold', 'h1', 'halflkelly', 'cashpark', 'fee'];
   let html = `<div class="card"><div class="sec-title">3초 사용법</div>
-    <div class="kvlist"><div class="kv"><span>① 홈</span><b>결론 한 줄 + 3단 분할매수 플랜 (목표가·손절가)</b></div><div class="kv"><span>② 차트</span><b>타점 기준선과 매수 조건 4개</b></div><div class="kv"><span>③ 실전투자</span><b>내 보유의 목표가·추가매수·손절가 타이밍</b></div><div class="kv"><span>④ 가상투자</span><b>1,000만 원으로 연습 매매</b></div><div class="kv"><span>⑤ 검증·가이드</span><b>국내 T1·T2·T3 전략과 1,000만 원 배분표</b></div></div>
+    <div class="kvlist"><div class="kv"><span>① 홈</span><b>시장 신호등 + 🔥 오늘 사야 할 우선순위 (1·2·3순위)</b></div><div class="kv"><span>② 차트</span><b>종목 상세 — 실시간 차트 · 종합 점수 · 매수·매도 3단 플랜</b></div><div class="kv"><span>③ 실전투자</span><b>내 보유의 팔 때·더 살 때·그냥 둬요 타이밍</b></div><div class="kv"><span>④ 가상투자</span><b>1,000만 원으로 연습 매매</b></div><div class="kv"><span>⑤ 전략·가이드</span><b>국내 T1·T2·T3 전략과 1,000만 원 배분표</b></div></div>
     <div class="note" style="margin-top:10px">모르는 단어 옆 <b>?</b>를 누르면 바로 설명이 열려요. 국내 종목은 <b>네이버 금융</b>에서 바로 받아요.</div></div>`;
   html += `<div class="card"><div class="sec-title">쉬운 용어 사전 <span class="sp"></span><span class="src">${keys.length}개</span></div>`;
   keys.forEach(k => { const g = GLOSS[k]; if (!g) return; html += `<div class="guide"><div class="t">${esc(g.t)}</div><div class="a">${esc(g.e)}</div><div class="e">${esc(g.x)}</div></div>`; });
@@ -2062,9 +2101,11 @@ function wire() {
     if (act === 'gloss') { glossSheet(t.dataset.v); return; }
     if (act === 'liveChip') { liveChipTap(); return; }
     if (act === 'macroSheet') { macroSheet(); return; }
+    if (act === 'sigGo') { sigPick(t.dataset.sym); return; }
+    if (act === 'quickChart') { sigChartGo(t.dataset.sym); return; }
+    if (act === 'sigFilter') { sigFilterGo(t.dataset.v); return; }
     if (act === 'sigPick') { sigPick(t.dataset.sym); return; }
     if (act === 'sigChart') { sigChartGo(t.dataset.sym); return; }
-    if (act === 'sigToggle') { S.sigShowAll = !S.sigShowAll; markDirty('home'); render(); return; }
     if (act === 'goTab') { goTab(t.dataset.v); return; }
     if (act === 'closeSheet' && !t) return;
     if (act === 'closeSheet') { closeSheet(); return; }
@@ -2220,6 +2261,12 @@ function preloadFirstFrame() {
   /* 오늘 신호 뜬 종목: 어제 캐시 → 번들 signals(12/24) — 0.00초 즉시 표시 */
   try { const sg = JSON.parse(lget('stp_signals_v72') || 'null'); if (sg && Array.isArray(sg.signals)) S.signals = sg; } catch (e) { }
   if (!S.signals) { try { S.signals = (window.STP_FALLBACK && window.STP_FALLBACK.signals) || null; } catch (e) { } }
+  /* v8.0.0: 관심종목·보유종목이 번들 스냅샷(12/24)에 있으면 0.00초에 바로 채워 홈 보유 카드 배지를 즉시 계산 */
+  try {
+    (S.watch || []).concat((S.real || []).map(h => h.sym)).forEach(function (sym) {
+      if (sym && !S.quotes[sym]) { const sq = snapshotQuote(sym); if (sq) S.quotes[sym] = sq; }
+    });
+  } catch (e) { }
   S.liveState = 'loading';
   S.liveErr = '';
 }

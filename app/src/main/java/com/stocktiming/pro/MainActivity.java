@@ -39,10 +39,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public class MainActivity extends Activity {
 
-    private static final String BG = "#0B0F17";
+    private static final String BG = "#17171C";
     private static final String START_URL = "file:///android_asset/www/index.html";
     private static final int FETCH_POOL_SIZE = 6;
-    /** v7.2.0 국내 전용: 네이버 금융(한국 서버) 직결 호스트를 최우선 허용. 빠른 실패 — 1차 4s 연결 / 5s 읽기, query2 페일오버 2.5s / 3s, 전체 예산 9.5s (JS 10s 상한 안). */
+    /** v8.0.0 토스증권 스타일: 네이버 금융(한국 서버) 직결 호스트를 최우선 허용. 빠른 실패 — 1차 4s 연결 / 5s 읽기, query2 페일오버 2.5s / 3s, 전체 예산 9.5s (JS 10s 상한 안). */
     private static final int FETCH_CONNECT_TIMEOUT_MS = 4000;
     private static final int FETCH_READ_TIMEOUT_MS = 5000;
     private static final int FAILOVER_CONNECT_TIMEOUT_MS = 2500;
