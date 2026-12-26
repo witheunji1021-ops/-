@@ -347,3 +347,83 @@ select.input{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .chart-ctl .btn.no-grow{flex:0 0 46px}
 .holdalert:active{opacity:.85}
 .sheet .input{margin-bottom:2px}
+
+/* =====================================================================
+   v7.1.0: 상단 상태 칩 + 매크로 스위칭 신호등 + 최종 확정 공식 카드
+   ===================================================================== */
+.livechip{display:inline-flex;align-items:center;justify-content:center;height:30px;max-width:48vw;padding:0 9px;border-radius:15px;background:var(--card);border:1px solid var(--line);font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em;flex:0 1 auto;min-width:0}
+.livechip.load{color:var(--muted)}
+.livechip.ok{color:#2BD67B;border-color:rgba(43,214,123,.42);background:rgba(43,214,123,.08)}
+.livechip.err{color:var(--warn);border-color:rgba(245,165,36,.48);background:rgba(245,165,36,.09)}
+.appbar .iconbtn{flex:0 0 40px}
+.appbar-in{gap:8px}
+.macrolamp{display:flex;align-items:center;gap:8px;width:100%;margin:-2px 0 12px;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-align:left;min-height:44px}
+.macrolamp .ml1{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;white-space:nowrap}
+.macrolamp .ml2{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.macrolamp.on{border-color:rgba(43,214,123,.38)}
+.macrolamp.on .ml1{color:#2BD67B}
+.macrolamp.def{border-color:rgba(245,165,36,.45)}
+.macrolamp.def .ml1{color:var(--warn)}
+.macrolamp .mdot{width:9px;height:9px;border-radius:5px;flex:0 0 auto;background:var(--warn)}
+.macrolamp .mdot.on{background:#2BD67B;box-shadow:0 0 0 3px rgba(43,214,123,.18)}
+.macrolamp .mdot.off{background:var(--warn);box-shadow:0 0 0 3px rgba(245,165,36,.18)}
+.macrolamp:active{opacity:.85}
+.macrolamp:after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+
+/* 최종 확정 실전 공식 */
+.final-card{border-color:rgba(245,165,36,.4)}
+.final-card .tag-mini{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:7px;background:var(--card2);border:1px solid var(--line2);color:var(--warn)}
+.final-card .fh-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.final-card .fh-top b{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.final-card .fh-tag{font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px;background:rgba(245,165,36,.14);border:1px solid rgba(245,165,36,.45);color:var(--warn)}
+.sleeves{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.slv{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:5px 9px;border-radius:9px;background:var(--card2);border:1px solid var(--line);color:var(--text)}
+.slv i{font-style:normal;font-size:10px;font-weight:800;width:15px;height:15px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--line2);color:var(--text)}
+.fh-stats{margin-top:8px}
+.fh-stats .stat{padding:10px 12px}
+.fh-stats .stat .v{font-size:17px}
+.vtable{display:flex;flex-direction:column;margin-top:4px}
+.vrow{display:grid;grid-template-columns:1.5fr .7fr .55fr .75fr;gap:3px 6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.vrow:last-child{border-bottom:0}
+.vrow .nm{color:var(--text);font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vrow .num{text-align:right;font-weight:700;color:var(--text)}
+.vrow .vd{grid-column:1/-1;font-size:11.5px;line-height:1.35}
+.vrow.vhead{font-size:11px;color:var(--dim);padding:2px 0 6px;border-bottom:1px solid var(--line2)}
+.vrow.vhead span{font-weight:700}
+.vrow.vhead .vd{text-align:right}
+.vrow.ok .vd{color:var(--muted)}
+.vrow.bad .nm,.vrow.bad .vd{color:var(--dim)}
+.vrow.bad .num{color:var(--muted)}
+.decide{display:flex;align-items:flex-start;gap:8px;margin-top:8px;font-size:12px;color:var(--muted);line-height:1.5}
+.decide b{color:var(--text)}
+.dec{flex:0 0 auto;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:7px;border:1px solid var(--line2)}
+.dec.ok{color:#2BD67B;border-color:rgba(43,214,123,.45);background:rgba(43,214,123,.08)}
+.dec.bad{color:var(--up);border-color:rgba(240,68,82,.45);background:rgba(240,68,82,.08)}
+.macrolamp{position:relative}
+@media (max-width:380px){.brand small{display:none}.livechip{font-size:10px;padding:0 7px}.appbar-in{gap:6px}}
+
+/* ---------- v7.1.0: 🔥 오늘 신호 뜬 종목 ---------- */
+.sgcard{}
+.sigcard{padding:16px 18px}
+.sig-counts{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.sigc{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.sigc i{font-style:normal;font-weight:700}
+.sigc b{color:var(--text);font-size:14px}
+.siglist{display:flex;flex-direction:column}
+.sigitem{display:flex;align-items:stretch;gap:6px;border-bottom:1px solid var(--line);padding:2px 0}
+.sigitem:last-child{border-bottom:0}
+.sig-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 2px;min-height:44px}
+.sig-main:active{opacity:.8}
+.sig-l1{display:flex;align-items:center;gap:6px;min-width:0}
+.stag{flex:0 0 auto;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.stag.v6r3{color:#F5C452;border-color:rgba(245,196,82,.5);background:rgba(245,196,82,.08)}
+.stag.v6r{color:#2BD67B;border-color:rgba(43,214,123,.5);background:rgba(43,214,123,.08)}
+.stag.b4{color:#9AA6B8}
+.sig-l1 .nm{font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sig-l1 .tk{font-size:11.5px;color:var(--dim);font-weight:600;white-space:nowrap}
+.sig-l1 .px{margin-left:auto;font-size:14px;font-weight:800;white-space:nowrap}
+.sig-l2{font-size:11.5px;color:var(--muted);line-height:1.4}
+.sig-l3{font-size:11px;color:var(--dim)}
+.sig-chart{flex:0 0 auto;align-self:center;height:36px;padding:0 10px;border-radius:10px;background:var(--card2);border:1px solid var(--line2);font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.sig-chart:active{opacity:.8}
+.sigtoggle{margin-top:8px}

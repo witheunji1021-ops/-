@@ -14,6 +14,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -41,9 +42,12 @@ public class MainActivity extends Activity {
     private static final String BG = "#0B0F17";
     private static final String START_URL = "file:///android_asset/www/index.html";
     private static final int FETCH_POOL_SIZE = 6;
-    /** v7.0.4: per-attempt timeouts leave room for one query1 → query2 failover inside the JS 8s budget. */
-    private static final int FETCH_CONNECT_TIMEOUT_MS = 3000;
-    private static final int FETCH_READ_TIMEOUT_MS = 4000;
+    /** v7.1.0: 빠른 실패 — 1차 4s 연결 / 5s 읽기, query2 페일오버 2.5s / 3s, 전체 예산 9.5s (JS 10s 상한 안). */
+    private static final int FETCH_CONNECT_TIMEOUT_MS = 4000;
+    private static final int FETCH_READ_TIMEOUT_MS = 5000;
+    private static final int FAILOVER_CONNECT_TIMEOUT_MS = 2500;
+    private static final int FAILOVER_READ_TIMEOUT_MS = 3000;
+    private static final long FETCH_TOTAL_BUDGET_MS = 9500;
     /** v7.0.4: current Chrome/Android User-Agent — old UAs can get blocked by Yahoo's edge. */
     private static final String USER_AGENT = "Mozilla/5.0 (Linux; Android 15; SM-S921N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
     /** v7.0.3: if JS has not pulled the result yet, call window.__nativeFetchDone(id) again. */
@@ -172,6 +176,7 @@ public class MainActivity extends Activity {
         return h.equals("query1.finance.yahoo.com")
                 || h.equals("query2.finance.yahoo.com")
                 || h.equals("production.dataviz.cnn.io")
+                || h.equals("raw.githubusercontent.com")      // v7.1.0: 오늘 신호 뜬 종목 공개 피드
                 || h.endsWith(".naver.com")
                 || h.endsWith(".yahoo.com");
     }
@@ -269,12 +274,11 @@ public class MainActivity extends Activity {
         if (body == null) return true;
         if (!body.startsWith("{\"__nativeHttpError\"")) return false;      // a real response arrived
         if (body.contains("\"bad_url\"") || body.contains("\"https_only\"") || body.contains("\"host_not_allowed\"")) return false;
-        if (body.contains("\"error\":\"timeout\"")) return false;          // the JS 8s budget is already spent
         return true;
     }
 
     /** One HTTP GET attempt. Never throws: every failure comes back as a JSON error envelope. */
-    private static String doFetchOnce(String urlStr) {
+    private static String doFetchOnce(String urlStr, int connectMs, int readMs) {
         HttpURLConnection conn = null;
         try {
             String invalid = validateUrl(urlStr);
@@ -283,8 +287,8 @@ public class MainActivity extends Activity {
             conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             conn.setInstanceFollowRedirects(true);
-            conn.setConnectTimeout(FETCH_CONNECT_TIMEOUT_MS);
-            conn.setReadTimeout(FETCH_READ_TIMEOUT_MS);
+            conn.setConnectTimeout(connectMs);
+            conn.setReadTimeout(readMs);
             conn.setRequestProperty("User-Agent", USER_AGENT);
             conn.setRequestProperty("Accept", "application/json,text/plain,*/*");
             conn.setRequestProperty("Accept-Language", "ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7");
@@ -337,15 +341,19 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Blocking HTTP GET with query1 ↔ query2 failover (runs on a pool thread for async calls). */
+    /** Blocking HTTP GET with query1 <-> query2 failover (runs on a pool thread for async calls).
+     *  v7.1.0: the whole doFetch stays inside FETCH_TOTAL_BUDGET_MS (~9.5s) so the JS 10s deadline is never overshot. */
     private static String doFetch(String urlStr) {
-        String first = doFetchOnce(urlStr);
+        final long started = SystemClock.elapsedRealtime();
+        String first = doFetchOnce(urlStr, FETCH_CONNECT_TIMEOUT_MS, FETCH_READ_TIMEOUT_MS);
         String alt = alternateYahooUrl(urlStr);
         if (alt == null || !shouldFailover(first)) return first;
-        String second = doFetchOnce(alt);
+        long elapsed = SystemClock.elapsedRealtime() - started;
+        if (elapsed >= FETCH_TOTAL_BUDGET_MS - 2000) return first;     // 페일오버(2.5s+3s)를 마칠 시간이 없다
+        String second = doFetchOnce(alt, FAILOVER_CONNECT_TIMEOUT_MS, FAILOVER_READ_TIMEOUT_MS);
         if (second != null && !second.startsWith("{\"__nativeHttpError\"")) return second;
         // Both failed: prefer a concrete HTTP status error over a network-level one.
-        if (second != null && second.contains("\"error\":\"HTTP ") && first != null && !first.contains("\"error\":\"HTTP ")) return second;
+        if (second != null && second.contains("\"error\":\"HTTP \"") && first != null && !first.contains("\"error\":\"HTTP \"")) return second;
         return first;
     }
 

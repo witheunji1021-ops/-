@@ -20,10 +20,15 @@ const POPULAR = [['005930.KS', '삼성전자'], ['000660.KS', 'SK하이닉스'],
 const DEFAULT_SYM = 'GOOGL';
 const DEFAULT_WATCH = ['005930.KS', '000660.KS', 'GOOGL', '229200.KS', 'BTC-USD'];
 const DEFAULT_WATCH_NAMES = { '005930.KS': '삼성전자', '000660.KS': 'SK하이닉스', 'GOOGL': '알파벳 A', '229200.KS': 'KODEX 코스닥150', 'BTC-USD': '비트코인' };
-/* v7.0.4: 스캘레톤 진행 상태 1줄(200ms) + 3초 무응답 시 번들 스냅샷으로 즉시 화면 오픈 */
-const APP_VERSION = '7.0.4';
-const SNAPSHOT_DELAY_MS = 3000;
-const PROGRESS_TICK_MS = 200;
+/* v7.1.0: Offline-First — 첫 프레임(0.00초)에 localStorage 최근 캐시 → 번들 스냅샷(12/24)으로 완전 렌더.
+   실시간 Yahoo 갱신은 100% 백그라운드로 돌리고 상단 우측 상태 칩만 갱신한다 (스켈레톤 없음). */
+const APP_VERSION = '7.1.0';
+const CACHE_PREFIX = 'stp_q_v71:';
+const CACHE_IDX_KEY = 'stp_q_v71_idx';
+const CACHE_MAX_SYMS = 5;
+const CACHE_BARS = 260;
+const MACRO_RULE = 'VIX < 25 & SPY > 200일선';
+const MACRO_DEFENSE = '금·달러·단기채 1/3';
 
 /* ---------------- glossary (쉬운 말 + 비유 + 예시) ---------------- */
 const GLOSS = {
@@ -55,7 +60,10 @@ const GLOSS = {
   h1: { t: '전일고가 (High-1)', e: '어제 최고가예요. 오늘 종가가 어제 고가를 넘으면 반등 확인으로 봐요.', x: '찐공포+IBS 구성요소의 기본 청산 조건: 종가 > 전일 고가.' },
   hold: { t: '보유일 만기', e: '이 전략은 짧게 먹고 빠지는 방식이라 정해진 날을 넘기면 스스로 점검해요.', x: 'V6-R: Double7·찐공포 20일, TOM+RSI(2) 15일, CRSI 10일. 보유일이 기준을 넘으면 시간 손절을 검토합니다.' },
   realadd: { t: '추가매수(차수)', e: '1차 20% 샀으면, 2차는 −1ATR, 3차는 −2ATR에서 사는 게 V6의 규칙이에요.', x: '평단 기준으로 환산하면 2차는 대략 평단 −1.4ATR 부근이 됩니다(1차만 보유 시 평단 ≈ 1차 가격).' },
-  fee: { t: '수수료·세금', e: '사고팔 때 드는 비용이에요. 한국 주식은 왕복 약 0.30%, 미국·코인은 약 0.10%.', x: 'KR: 수수료 0.075%×2 + 거래세 0.15% ≈ 0.30% (편도 0.15%). US·코인: 수수료·슬리피지 0.05%×2 = 0.10% (편도 0.05%).' }
+  fee: { t: '수수료·세금', e: '사고팔 때 드는 비용이에요. 한국 주식은 왕복 약 0.30%, 미국·코인은 약 0.10%.', x: 'KR: 수수료 0.075%×2 + 거래세 0.15% ≈ 0.30% (편도 0.15%). US·코인: 수수료·슬리피지 0.05%×2 = 0.10% (편도 0.05%).' },
+  macro: { t: '매크로 스위칭 신호등', e: '시장이 위험을 감수해도 되는 장인지 2가지 잣대로 켜고 끄는 신호등이에요.', x: 'SPY 종가 > 200일선 그리고 VIX < 25 → 🟢 주식 위험선호(다음 날 SPY 보유). 둘 중 하나라도 깨지면 → 🟡 방어(금 GLD · 달러 UUP · 단기채 SHV 1/3씩). 2015~2026 실측 CAGR 9.40% · MDD −18.05% · Sharpe 0.89 (SPY 13.17% · −33.72% · 0.79).' },
+  pead: { t: 'PEAD (실적발표 후 드리프트)', e: '좋은 실적을 발표한 회사 주가는 그 뒤에도 몇 주 천천히 더 오르는 경향이 있어요.', x: '실적발표일 반응(CAR) ≥ +5% 701건: 20일 평균 +2.06% · 승률 56.9% · PF 1.90. +10% 178건: 20일 +4.04% · PF 3.05. 포트폴리오 CAGR 8.93% · MDD −16.37% · Sharpe 0.97. 단 컨센서스가 아닌 발표일 반응 프록시라는 한계.' },
+  cashpark: { t: '현금 파킹 (3~3.5%)', e: '전략이 아무것도 안 살 때 놀고 있는 현금에 단기채·파킹통장 이자를 붙이는 거예요.', x: 'V6-R의 자본가중 평균 노출은 0.14% — 돈의 99.86%가 항상 현금이에요. 현금 0%면 CAGR 0.15% → 단기채(SHV) 2.10%(MDD −0.31% · Sharpe 7.06), 국내 3.0~3.5% 가정 시 3.20~3.71%. KODEX 단기채권(153130) 실측 1.94% · MDD −0.47%.' }
 };
 
 /* ---------------- utils ---------------- */
@@ -120,7 +128,7 @@ function friendlyError(raw) {
 }
 
 /* =====================================================================
-   v7.0.4 — 번들 스냅샷(12/24 실측 종가, fallback_data.js) + 실시간 진행 상태
+   v7.1.0 — Offline-First 캐시 + 번들 스냅샷(12/24 실측) + 매크로 스위칭 신호등
    ===================================================================== */
 function snapshotAsOf() { try { return (window.STP_FALLBACK && window.STP_FALLBACK.asof) || ''; } catch (e) { return ''; } }
 function snapshotQuote(sym) {
@@ -128,54 +136,206 @@ function snapshotQuote(sym) {
     const f = window.STP_FALLBACK; if (!f || !f.symbols) return null;
     const src = f.symbols[sym]; if (!src) return null;
     const q = JSON.parse(JSON.stringify(src));
-    q.snapshot = true; q.stale = true; q.lite = true;
+    q.snapshot = true; q.stale = false; q.lite = true; q.fromCache = false;
     q.source = '번들 스냅샷 (' + (f.asof || q.asof || '') + ' 종가)';
     return q;
   } catch (e) { return null; }
 }
-function snapshotLoadJson(sym) {
-  const key = sym || S.sym || DEFAULT_SYM;
-  const q = snapshotQuote(key);
-  if (!q) return null;
-  return { ok: true, status: 200, json: { ok: true, default_symbol: DEFAULT_SYM, watchlist: DEFAULT_WATCH.slice(), catalog: [], quote: q,
-    feargreed: null, error: null, snapshot: true, snapshotAsOf: snapshotAsOf() || q.asof || '' } };
+/* ---- localStorage 최근 시세 캐시 (기기 안에만 저장 · 개인정보 없음) ---- */
+function trimQuoteForCache(q) {
+  const c = q.candles && q.candles.d;
+  if (!c || !c.bars || !c.bars.length) return null;
+  const n = c.bars.length, start = Math.max(0, n - CACHE_BARS);
+  const ind = {};
+  Object.keys(c.ind || {}).forEach(k => { const a = c.ind[k]; if (Array.isArray(a)) ind[k] = a.slice(start); });
+  const t = {};
+  ['symbol', 'ticker', 'name', 'exchange', 'currency', 'market', 'asof', 'asofTime', 'session', 'quote', 'metrics', 'levels', 'weekly', 'regime', 'breakout'].forEach(k => { if (q[k] !== undefined) t[k] = q[k]; });
+  t.ok = true; t.lite = false; t.stale = false; t.snapshot = false;
+  t.source = '기기 캐시 (' + (q.asof || '') + ' 종가)';
+  t.candles = { d: { bars: c.bars.slice(start), ind: ind } };
+  t._cachedAt = Date.now();
+  return t;
 }
-function bootProgressText() {
-  const t = (Math.round((S.progElapsed || 0) / PROGRESS_TICK_MS) * PROGRESS_TICK_MS / 1000).toFixed(1) + 's';
-  let p = null;
-  try { p = (window.StockEngine && window.StockEngine.getProgress) ? window.StockEngine.getProgress() : null; } catch (e) { p = null; }
-  const ph = p && p.phase;
-  let msg;
-  if (ph === 'requesting') msg = 'Yahoo 요청 중…' + (p.total > 1 ? ' (' + p.done + '/' + p.total + ')' : '');
-  else if (ph === 'computing') msg = '응답 수신, 계산 중…';
-  else if (ph === 'timeout') msg = '시간 초과';
-  else if (ph === 'done' && p.lastErr) msg = '실시간 실패 (' + p.lastErr + ') · 번들 스냅샷 준비 중…';
-  else if (ph === 'done') msg = '응답 수신 완료';
-  else msg = '시세 요청 준비…';
-  return t + ' · ' + msg;
+function saveQuoteCache(q) {
+  if (!q || !q.symbol) return;
+  try {
+    const t = trimQuoteForCache(q); if (!t) return;
+    lset(CACHE_PREFIX + q.symbol, JSON.stringify(t));
+    let idx = []; try { idx = JSON.parse(lget(CACHE_IDX_KEY) || '[]'); } catch (e) { idx = []; }
+    if (!Array.isArray(idx)) idx = [];
+    idx = idx.filter(x => x !== q.symbol); idx.push(q.symbol);
+    while (idx.length > CACHE_MAX_SYMS) { const old = idx.shift(); ldel(CACHE_PREFIX + old); }
+    lset(CACHE_IDX_KEY, JSON.stringify(idx));
+    lset('lastSymV7', q.symbol);
+  } catch (e) { }
 }
-function progressTick() {
-  S.progTimer = 0;
-  if (S.booted && S.quote) return;
-  S.progElapsed = (S.progElapsed || 0) + PROGRESS_TICK_MS;
-  S.progressText = bootProgressText();
-  try { const el = document.getElementById('bootProg'); if (el) el.textContent = S.progressText; } catch (e) { }
-  if (S.progElapsed >= 20000) return;   // 20초 상한 — 방어
-  S.progTimer = setTimeout(progressTick, PROGRESS_TICK_MS);
+function loadQuoteCache(sym) {
+  try {
+    const raw = lget(CACHE_PREFIX + sym); if (!raw) return null;
+    const q = JSON.parse(raw);
+    if (!q || q.symbol !== sym || !q.candles || !q.candles.d || !q.candles.d.bars || !q.candles.d.bars.length) return null;
+    q.fromCache = true; q.snapshot = false; q.stale = false; q.lite = false;
+    q.source = '기기 캐시 (' + (q.asof || '') + ' 종가)';
+    return q;
+  } catch (e) { return null; }
 }
-function startProgress() {
-  if (S.progTimer) { clearTimeout(S.progTimer); S.progTimer = 0; }
-  S.progElapsed = 0;
-  S.progressText = bootProgressText();
-  S.progTimer = setTimeout(progressTick, PROGRESS_TICK_MS);
+function saveMarketCache() {
+  try { if (S.market && S.market.refIndices) lset('stp_market_v71', JSON.stringify(S.market)); } catch (e) { }
 }
-function stopProgress() { if (S.progTimer) { clearTimeout(S.progTimer); S.progTimer = 0; } }
-function clearSnapTimer() { if (S.snapTimer) { clearTimeout(S.snapTimer); S.snapTimer = 0; } }
-function applySnapshot(snap, reason) {
-  if (S.quote && !S.snapshot) return;     // 실시간 데이터가 이미 도착하면 스냅샷으로 되돌리지 않는다
-  if (!snap) return;
-  S.snapshotReason = reason || '';
-  applyLoad(snap, true);
+function saveFgCache() {
+  try { if (S.fg && S.fg.markets) lset('stp_fg_v71', JSON.stringify(S.fg)); } catch (e) { }
+}
+/* ---- 매크로 스위칭 신호등: VIX < 25 & SPY > 200일선 → 🟢 주식 위험선호, 아니면 🟡 방어(금·달러·단기채 1/3) ---- */
+function macroState() {
+  const m = S.macro;
+  if (!m || !m.vix || !m.spy) return null;
+  const vx = m.vix.value != null ? Number(m.vix.value) : Number(m.vix);
+  const sp = m.spy.value != null ? Number(m.spy.value) : Number(m.spy);
+  const sm = m.spy.sma200 != null ? Number(m.spy.sma200) : null;
+  if (!isNum(vx) || !isNum(sp) || sm == null || !isNum(sm)) return null;
+  const above = m.spy.above200 != null ? !!m.spy.above200 : (sp >= sm);
+  return { vix: vx, vixPrev: m.vix.prev != null ? Number(m.vix.prev) : null, vixChangePct: m.vix.changePct,
+    spy: sp, sma200: sm, above200: above, gapPct: m.spy.gapPct != null ? Number(m.spy.gapPct) : (sp / sm - 1) * 100,
+    riskOn: (vx < 25 && above), asof: m.asof || m.spy.asof || m.vix.asof || snapshotAsOf() || '' };
+}
+function macroLampHtml() {
+  const m = macroState(); if (!m) return '';
+  const mmdd = String(m.asof || '').length >= 10 ? m.asof.slice(5, 7) + '/' + m.asof.slice(8, 10) : (m.asof || '12/24');
+  const lamp = m.riskOn
+    ? `<span class="mdot on"></span><b>주식 위험선호</b>`
+    : `<span class="mdot off"></span><b>방어(금·달러·단기채 1/3)</b>`;
+  const detail = 'VIX ' + fx(m.vix, 2) + (m.vix < 25 ? ' < 25' : ' ≥ 25') + ' · SPY ' + nf(m.spy, 2) + (m.above200 ? ' > 200일선 ' : ' < 200일선 ') + nf(m.sma200, 2) + ' · ' + mmdd + ' 기준';
+  return `<button type="button" class="macrolamp ${m.riskOn ? 'on' : 'def'}" data-act="macroSheet" aria-label="매크로 스위칭 신호등 — 설명 보기">
+    <span class="ml1">${lamp}</span><span class="ml2 num">${esc(detail)}</span></button>`;
+}
+function macroSheet() {
+  const m = macroState(); if (!m) { toast('매크로 데이터를 아직 불러오지 못했어요'); return; }
+  const mmdd = String(m.asof || '').length >= 10 ? m.asof.slice(0, 10) : (m.asof || '');
+  const st = m.riskOn ? '🟢 주식 위험선호' : '🟡 방어(금·달러·단기채 1/3)';
+  openSheet(`<div class="head"><div class="t">매크로 스위칭 신호등</div><button type="button" class="x" data-act="closeSheet" aria-label="닫기">×</button></div>
+    <div class="concl ${m.riskOn ? 'buy' : 'avoid'}" style="margin-bottom:12px"><span class="dot"></span><div><div class="t">${esc(st)}</div>
+      <div class="d">${esc(m.riskOn ? 'SPY가 200일선 위이고 VIX가 25 미만이에요. 다음 날은 주식(SPY) 보유 구간.' : 'SPY가 200일선을 이탈했거나 VIX가 25 이상이에요. 다음 날은 금·달러·단기채(GLD·UUP·SHV) 1/3씩 방어.')}</div></div></div>
+    <div class="kvlist">
+      <div class="kv"><span>VIX (공포지수) ${gb('vix')}</span><b class="num">${fx(m.vix, 2)} ${m.vix < 25 ? '< 25' : '≥ 25'}${m.vixChangePct != null ? ' · ' + pctS(m.vixChangePct) : ''}</b></div>
+      <div class="kv"><span>SPY 종가</span><b class="num">${nf(m.spy, 2)}</b></div>
+      <div class="kv"><span>SPY 200일선</span><b class="num">${nf(m.sma200, 2)} (${pctS(m.gapPct, 2)} ${m.above200 ? '위' : '아래'})</b></div>
+      <div class="kv"><span>기준</span><b>${esc(mmdd)} 종가</b></div>
+    </div>
+    <div class="sec-title" style="margin-top:14px">규칙</div>
+    <div class="sub" style="line-height:1.6"><b>SPY 종가 &gt; 200일선</b> 그리고 <b>VIX &lt; 25</b> → 다음 날 SPY 보유(위험선호).<br>둘 중 하나라도 깨지면 → 다음 날 <b>금(GLD)·달러(UUP)·단기채(SHV) 1/3씩</b> 방어.</div>
+    <div class="sec-title" style="margin-top:14px">2015~2026 실측 (11.96년 · 배당 재투자)</div>
+    <div class="kvlist">
+      <div class="kv"><span>매크로 스위칭 (200일선 이탈 또는 VIX≥25 → 방어 1/3)</span><b>CAGR 9.40% · MDD −18.05% · Sharpe 0.89</b></div>
+      <div class="kv"><span>SPY 매수후보유</span><b>CAGR 13.17% · MDD −33.72% · Sharpe 0.79</b></div>
+      <div class="kv"><span>2020 폭락</span><b>−4.66% (SPY −33.40%)</b></div>
+      <div class="kv"><span>2022 하락장</span><b>−12.55% (SPY −18.18%)</b></div>
+    </div>
+    <div class="note" style="margin-top:10px">절대수익은 SPY보다 낮지만 낙폭·변동성이 40%가량 작아 위험조정 성적이 좋아요. VIX는 사후 확인형이라 돌발 급락 첫날(2024-08, SPY와 같은 −4.54%)은 못 피합니다.</div>`);
+}
+/* ---- 상단 우측 상태 칩: ● 12/24 기준 · 갱신 중… → ● 실시간 / ● 캐시 기준 [재시도] ---- */
+function liveChipState() {
+  const q = S.quote;
+  const asof = (q && q.asof) ? String(q.asof) : (snapshotAsOf() || '');
+  const mmdd = asof.length >= 10 ? asof.slice(5, 7) + '/' + asof.slice(8, 10) : (asof || '12/24');
+  if (S.liveState === 'live') return { cls: 'ok', text: '● 실시간', tip: '실시간 시세 연결됨 (Yahoo Finance)' };
+  if (S.liveState === 'error') return { cls: 'err', text: '● 캐시 기준 [재시도]', tip: S.liveErr ? friendlyError(S.liveErr) : '실시간 갱신 실패' };
+  return { cls: 'load', text: '● ' + mmdd + ' 기준 · 갱신 중…', tip: '백그라운드에서 실시간 시세를 갱신하는 중이에요' };
+}
+function liveChipTap() {
+  if (S.liveState === 'error') {
+    if (S.liveErr) toast(friendlyError(S.liveErr));
+    refreshAll();
+  } else if (S.liveState === 'live') {
+    toast('실시간 시세 연결됨 · ' + (S.quote && S.quote.asof ? S.quote.asof : ''));
+  } else {
+    toast('백그라운드에서 실시간 시세를 갱신 중이에요');
+  }
+}
+/* =====================================================================
+   v7.1.0 — 🔥 오늘 신호 뜬 종목 (공개 피드 signals/latest.json)
+   V6-R / V6-R3 / B4 신호를 0.00초 번들 스냅샷으로 먼저 보여주고, 뒤에서 GitHub raw JSON 으로 최신화.
+   탭 → 해당 종목으로 즉시 전환(+차트 버튼).
+   ===================================================================== */
+function signalNameOf(sym) {
+  const sg = S.signals; if (!sg || !Array.isArray(sg.signals)) return '';
+  for (let i = 0; i < sg.signals.length; i++) { const x = sg.signals[i]; if (x && x.symbol === sym) return x.name || ''; }
+  return '';
+}
+function sigMoney(v, market) {
+  if (!isNum(v)) return '—';
+  const n = Number(v);
+  const str = market === 'KR' ? String(Math.round(n)) : n.toFixed(2);
+  const parts = str.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (market === 'KR' ? '₩' : '$') + parts.join('.');
+}
+function signalCardHtml() {
+  const sg = S.signals; if (!sg || !Array.isArray(sg.signals)) return '';
+  const list = sg.signals, counts = sg.counts || {};
+  const asof = String(sg.as_of || '');
+  const mmdd = asof.length >= 10 ? asof.slice(5, 7) + '/' + asof.slice(8, 10) : (asof || '12/24');
+  const v6 = list.filter(x => x && /^V6-R$/i.test(x.strategy || ''));
+  const v63 = list.filter(x => x && /^V6-R3$/i.test(x.strategy || ''));
+  const b4 = list.filter(x => x && /^B4$/i.test(x.strategy || ''));
+  const primary = v6.concat(v63);
+  const showAll = !!S.sigShowAll;
+  const b4shown = showAll ? b4 : b4.slice(0, 3);
+  const itemHtml = x => {
+    const mk = x.market === 'KR' ? 'KR' : 'US';
+    const tagCls = /^V6-R3$/i.test(x.strategy || '') ? 'v6r3' : (/^V6-R$/i.test(x.strategy || '') ? 'v6r' : 'b4');
+    const px = isNum(x.price) ? sigMoney(x.price, mk) : '—';
+    const nums = [];
+    if (isNum(x.entry)) nums.push('1차 매수가 ' + sigMoney(x.entry, mk));
+    if (isNum(x.target)) nums.push('목표 ' + sigMoney(x.target, mk) + ' (+0.75ATR)');
+    if (isNum(x.stop)) nums.push('손절 ' + sigMoney(x.stop, mk) + ' (−2.5ATR)');
+    return `<div class="sigitem">
+      <button type="button" class="sig-main" data-act="sigPick" data-sym="${esc(x.symbol)}">
+        <span class="sig-l1"><span class="stag ${tagCls}">${esc(x.strategy)}</span><b class="nm">${esc(x.name || x.symbol)}</b><span class="tk">${esc(x.symbol)}</span><span class="px num">${esc(px)}</span></span>
+        <span class="sig-l2 num">${esc(nums.join(' · '))}</span>
+        ${x.note ? `<span class="sig-l3">${esc(x.note)}</span>` : ''}
+      </button>
+      <button type="button" class="sig-chart" data-act="sigChart" data-sym="${esc(x.symbol)}" aria-label="${esc(x.name || x.symbol)} 차트 보기">차트 ›</button>
+    </div>`;
+  };
+  let html = `<div class="card sigcard" id="signalsCard">
+    <div class="sec-title">🔥 오늘 신호 뜬 종목 <span class="sp"></span><span class="src">${esc(mmdd)} 종가 기준</span></div>
+    <div class="sig-counts">
+      <span class="sigc"><i>V6-R</i><b class="num">${counts.v6r != null ? counts.v6r : v6.length}</b></span>
+      <span class="sigc"><i>V6-R3</i><b class="num">${counts.v6r3 != null ? counts.v6r3 : v63.length}</b></span>
+      <span class="sigc"><i>B4</i><b class="num">${counts.b4 != null ? counts.b4 : b4.length}</b></span>
+    </div>`;
+  if (!primary.length && !b4shown.length) {
+    html += `<div class="sub" style="padding:8px 0">오늘 뜬 신호가 없어요 — 현금 대기 구간이에요.</div>`;
+  } else {
+    html += `<div class="siglist">`;
+    primary.forEach(x => { html += itemHtml(x); });
+    b4shown.forEach(x => { html += itemHtml(x); });
+    html += `</div>`;
+    if (b4.length > 3) {
+      html += `<button type="button" class="btn sm block sigtoggle" data-act="sigToggle">${showAll ? '접기 ▴' : ('B4 ' + b4.length + '건 모두 보기 ▾')}</button>`;
+    }
+  }
+  html += `<div class="note" style="margin-top:8px">탭하면 해당 종목으로 바로 전환 · 신호는 당일 종가 진입 전제(목표 +0.75ATR · 손절 −2.5ATR 또는 −10% 캡).${counts.v6r === 0 ? ' V6-R은 VIX 20~30 게이트가 꺼져 0건.' : ''} 투자 권유가 아닙니다.</div>
+  </div>`;
+  return html;
+}
+/* 신호 카드 탭 → 해당 종목으로 즉시 전환(상세) / 차트 버튼 → 전환 후 차트 탭 */
+function sigPick(sym) { if (!sym) return; selectSymbol(sym); try { window.scrollTo(0, 0); } catch (e) { } }
+function sigChartGo(sym) { if (!sym) return; selectSymbol(sym); goTab('chart'); }
+function loadSignalsLive(force) {
+  if (S.signalsBusy) return Promise.resolve();
+  S.signalsBusy = true;
+  return apiGet('api/signals' + (force ? '?fresh=1' : '')).then(r => {
+    S.signalsBusy = false;
+    if (r && r.ok && r.json && r.json.ok && r.json.signals && Array.isArray(r.json.signals.signals)) {
+      S.signals = r.json.signals; S.signalsAt = Date.now(); S.signalsErr = '';
+      try { lset('stp_signals_v71', JSON.stringify(S.signals)); } catch (e) { }
+      markDirty('home');
+      if (S.tab === 'home') renderTab('home');
+    } else {
+      S.signalsErr = (r && r.json && r.json.error) ? r.json.error : 'signals_failed';
+    }
+  }, e => { S.signalsBusy = false; S.signalsErr = String((e && e.message) || e); });
 }
 
 /* ---------------- state ---------------- */
@@ -191,10 +351,12 @@ const S = {
   /* v7.0.2 perf state */
   dirty: { home: true, chart: true, real: true, paper: true, verify: true }, rendered: {}, booted: false,
   marketAt: 0, fgAt: 0, marketBusy: false, fgBusy: false, idleTimer: 0, renderRaf: 0, chartRaf: 0, symSeq: 0,
-  /* v7.0.3 boot/error state */
-  loadSeq: 0, loadFailed: false, fatal: '', loadingSince: 0,
-  /* v7.0.4 boot progress + bundled snapshot fallback */
-  snapshot: false, snapshotAt: '', snapshotReason: '', snapTimer: 0, progTimer: 0, progElapsed: 0, progressText: ''
+  /* v7.0.3 error state */
+  fatal: '', loadingSince: 0,
+  /* v7.1.0 offline-first: 백그라운드 실시간 상태 + 매크로 스위칭 + 표시 중인 시세 출처 */
+  liveState: 'loading', liveErr: '', liveSeq: 0, macro: null, macroAt: 0, macroBusy: false, source: 'none',
+  /* v7.1.0: 오늘 신호 뜬 종목 (공개 피드 · 12/24 번들) */
+  signals: null, signalsAt: 0, signalsBusy: false, signalsErr: '', sigShowAll: false
 };
 const lossPct = 1;   // 1회 허용 손실률 기본 1%
 const BT_TTL = 30 * 60 * 1000;   // 백테스트 결과 캠시 30분
@@ -303,7 +465,7 @@ function analyze() {
   const v = {
     price: q ? q.quote.price : null, sma20: m.ma20, sma60: m.ma60, sma200: m.ma200, sma100: m.ma100,
     pctB: m.pctB, pctK: m.stochK, cci: m.cci, rsi: m.rsi, atrPct: m.atrPct,
-    vix: mac.vix && mac.vix.value != null ? mac.vix.value : null,
+    vix: (mac.vix && mac.vix.value != null) ? mac.vix.value : (function () { const mm = macroState(); return mm ? mm.vix : null; })(),
     dxy: mac.dxy && mac.dxy.value != null ? mac.dxy.value : null,
     us10y: mac.us10y && mac.us10y.value != null ? mac.us10y.value : null
   };
@@ -422,49 +584,63 @@ function analyze() {
 /* ---------------- data loading ---------------- */
 function setQuote(q) {
   if (!q || !q.symbol) return;
+  q.fromCache = false; q.snapshot = false;
   S.quote = q; S.sym = q.symbol; S.quotes[q.symbol] = q;
-  if (q.market && typeof q.market === 'object') S.market = q.market;
+  if (q.market && typeof q.market === 'object') { S.market = q.market; S.marketAt = Date.now(); }
   S.updatedAt = Date.now(); S.error = '';
-  S.snapshot = false; S.snapshotAt = ''; S.snapshotReason = '';
+  S.source = 'live'; S.liveState = 'live'; S.liveErr = '';
+}
+/* v7.1.0: 실시간 시세를 백그라운드에서 조용히 갱신.
+   성공 → 보던 화면을 자연스럽게 덮어쓰기(● 실시간), 실패 → 표시 중인 캐시/스냅샷 유지 + 칩 '캐시 기준 [재시도]' */
+function liveRefreshQuote(opts) {
+  const fresh = !opts || opts.fresh !== false;
+  const sym = S.sym;
+  if (!sym) return Promise.resolve(false);
+  const seq = ++S.liveSeq;
+  S.liveState = 'loading'; S.liveErr = '';
+  renderAppbar();
+  return apiGet('api/quote?symbol=' + encodeURIComponent(sym) + (fresh ? '&fresh=1' : '')).then(r => {
+    if (seq !== S.liveSeq) return false;
+    if (r && r.ok && r.json && r.json.ok !== false && r.json.quote) {
+      setQuote(r.json);
+      lset('lastSymV7', r.json.symbol);
+      saveQuoteCache(r.json);
+      pushRecent(r.json.symbol, r.json.name);
+      markDirty();
+      render();                 // 라이브 데이터로 자연스럽게 덮어쓰기
+      ensureVerifyData();
+      return true;
+    }
+    S.liveState = 'error';
+    S.liveErr = (r && r.json && r.json.error) ? r.json.error : ('quote 실패' + (r && r.status ? ' (status ' + r.status + ')' : ''));
+    renderAppbar();
+    markDirty('home');
+    if (S.tab === 'home') renderTab('home');   // 캐시 화면은 그대로 유지
+    return false;
+  }, e => {
+    if (seq !== S.liveSeq) return false;
+    S.liveState = 'error'; S.liveErr = String((e && e.message) || e);
+    renderAppbar();
+    return false;
+  });
 }
 function selectSymbol(sym) {
   if (!sym) return;
   closeSheet();
-  const mySeq = ++S.symSeq;
-  S.sym = sym; S.error = ''; S.bt = null; S.btSym = null; S.btError = ''; S.btLoading = false; S.chart.zoom = 1; S.chart.pan = 0;
-  S.quote = S.quotes[sym] || null;   // cached full quote if any, else skeleton until fetched
-  S.snapshot = !!(S.quote && S.quote.snapshot);
-  S.snapshotAt = S.snapshot ? (snapshotAsOf() || S.quote.asof || '') : '';
+  S.sym = sym; S.error = ''; S.fatal = '';
+  S.bt = null; S.btSym = null; S.btError = ''; S.btLoading = false; S.chart.zoom = 1; S.chart.pan = 0;
+  /* 0.00초 즉시 표시: 세션 캐시 → localStorage 최근 캐시 → 번들 스냅샷(5종목) */
+  let q = S.quotes[sym] || null;
+  let src = q ? (q.fromCache ? 'cache' : (q.snapshot ? 'snapshot' : 'live')) : null;
+  if (!q) { q = loadQuoteCache(sym); if (q) { S.quotes[sym] = q; src = 'cache'; } }
+  if (!q) { q = snapshotQuote(sym); if (q) { S.quotes[sym] = q; src = 'snapshot'; } }
+  S.quote = q; S.source = src || 'none';
   markDirty();
   render();
-  S.loading = true; renderAppbar();
-  clearSnapTimer();
-  if (!S.quote) {
-    S.loadingSince = Date.now();
-    startProgress();
-    /* v7.0.4: 종목 전환도 3초 안에 응답이 없으면 번들 스냅샷(5종목)으로 먼저 연다 */
-    S.snapTimer = setTimeout(function () {
-      S.snapTimer = 0;
-      if (mySeq !== S.symSeq || S.quote) return;
-      applySnapshot(snapshotLoadJson(sym), 'symbol-delay');
-    }, SNAPSHOT_DELAY_MS);
-  }
-  apiGet('api/quote?symbol=' + encodeURIComponent(sym)).then(r => {
-    if (mySeq !== S.symSeq) return;
-    clearSnapTimer();
-    stopProgress();
-    S.loading = false;
-    if (r.ok && r.json && r.json.ok !== false) { setQuote(r.json); pushRecent(r.json.symbol, r.json.name); }
-    else {
-      const snap = snapshotLoadJson(sym);
-      if (snap) { applySnapshot(snap, 'symbol-fail'); S.error = (r.json && r.json.error) ? r.json.error : '조회 실패'; S.snapshot = true; S.snapshotAt = snapshotAsOf() || snap.json.quote.asof || ''; }
-      else S.error = (r.json && r.json.error) ? r.json.error : '조회 실패';
-    }
-    markDirty();
-    render();
-    ensureHoldingQuotes();
-    ensureVerifyData();
-  });
+  if (S.tab === 'verify') ensureVerifyData();
+  ensureHoldingQuotes();
+  /* 뒤에서 실시간 갱신 — 화면은 이미 완성된 캐시/스냅샷을 보여주고 있다 */
+  liveRefreshQuote({ fresh: true });
 }
 /* v7.0.2: backtest is computed/fetched only when the 검증 tab is opened (or requested), and its
    result is cached for 30 min in memory + localStorage so re-entering shows it instantly. */
@@ -503,27 +679,38 @@ function ensureVerifyData() {
   }
 }
 function refreshAll() {
-  if (S.loading) return;
-  if (!S.booted) return;   // v7.0.3: boot 중 visibilitychange가 끼어들어 22개 요청을 한꺼번에 쏘지 않게
-  S.loading = true; renderAppbar();
+  if (!S.booted) return;
+  const seq = ++S.liveSeq;
   const sym = S.sym;
-  if (S.snapshot) { markDirty('home'); if (S.tab === 'home') renderTab('home'); }   // 배지 → "실시간 시세 갱신 중…"
-  Promise.all([apiGet('api/quote?symbol=' + encodeURIComponent(sym) + '&fresh=1'), apiGet('api/market?fresh=1'), apiGet('api/feargreed?fresh=1')]).then(arr => {
-    const r = arr[0];
-    if (r.ok && r.json && r.json.ok !== false) { setQuote(r.json); }
-    else S.error = (r.json && r.json.error) ? r.json.error : '조회 실패';
-    if (arr[1].ok && arr[1].json && arr[1].json.market) { S.market = arr[1].json.market; S.marketAt = Date.now(); }
-    if (arr[2].ok && arr[2].json && arr[2].json.feargreed) { S.fg = arr[2].json.feargreed; S.fgAt = Date.now(); }
+  S.loading = true; S.loadingSince = Date.now(); renderAppbar();
+  const pQ = apiGet('api/quote?symbol=' + encodeURIComponent(sym) + '&fresh=1').then(r => {
+    if (seq !== S.liveSeq) return;
+    if (r && r.ok && r.json && r.json.ok !== false && r.json.quote) {
+      setQuote(r.json);
+      lset('lastSymV7', r.json.symbol);
+      saveQuoteCache(r.json);
+      pushRecent(r.json.symbol, r.json.name);
+    } else {
+      S.liveState = 'error';
+      S.liveErr = (r && r.json && r.json.error) ? r.json.error : '조회 실패';
+      toast('갱신 실패 · ' + friendlyError(S.liveErr));
+    }
+  });
+  const pM = apiGet('api/market?fresh=1').then(r => { if (r.ok && r.json && r.json.market) { S.market = r.json.market; S.marketAt = Date.now(); saveMarketCache(); } });
+  const pF = apiGet('api/feargreed?fresh=1').then(r => { if (r.ok && r.json && r.json.feargreed) { S.fg = r.json.feargreed; S.fgAt = Date.now(); saveFgCache(); } });
+  const pX = loadMacroLive(true);
+  const pS = loadSignalsLive(true);
+  Promise.all([pQ, pM, pF, pX, pS]).then(() => {
     S.loading = false; S.updatedAt = Date.now();
     dropBtCache(sym);
-    markDirty();
-    render();
+    markDirty(); render();
     ensureVerifyData();
     ensureHoldingQuotes(true);
   }).catch(e => {
     S.loading = false;
-    S.error = String((e && e.message) || e || 'refresh_failed');
-    markDirty(); render();
+    S.liveState = 'error'; S.liveErr = String((e && e.message) || e || 'refresh_failed');
+    toast('갱신 실패 · ' + friendlyError(S.liveErr));
+    renderAppbar(); render();
   });
 }
 function ensureQuote(sym) {
@@ -547,6 +734,21 @@ function ensureHoldingQuotes(force) {
     });
   });
 }
+/* v7.1.0: 매크로 스위칭 신호등 (VIX + SPY 200일선 — ^VIX·SPY 2개 차트만 조회) */
+function loadMacroLive(force) {
+  if (S.macroBusy) return Promise.resolve();
+  if (!force && S.macro && S.macroAt && (Date.now() - S.macroAt) < 10 * 60 * 1000) return Promise.resolve();
+  S.macroBusy = true;
+  return apiGet('api/macro' + (force ? '?fresh=1' : '')).then(r => {
+    S.macroBusy = false;
+    if (r.ok && r.json && r.json.ok && r.json.macro && r.json.macro.vix && r.json.macro.spy) {
+      S.macro = r.json.macro; S.macroAt = Date.now();
+      try { lset('stp_macro_v71', JSON.stringify(S.macro)); } catch (e) { }
+      markDirty(['home', 'verify']);
+      scheduleRender();
+    }
+  }, () => { S.macroBusy = false; });
+}
 /* v7.0.2: market snapshot (13 charts) + 6-axis fear&greed run after the first screen is up. */
 function loadMarketLazy(force) {
   if (S.marketBusy) return;
@@ -556,6 +758,7 @@ function loadMarketLazy(force) {
     S.marketBusy = false;
     if (mr.ok && mr.json && mr.json.market) {
       S.market = mr.json.market; S.marketAt = Date.now();
+      saveMarketCache();
       markDirty(['home', 'verify', 'real']);
       scheduleRender();
     }
@@ -569,6 +772,7 @@ function loadFearLazy(force) {
     S.fgBusy = false;
     if (fr.ok && fr.json && fr.json.feargreed) {
       S.fg = fr.json.feargreed; S.fgAt = Date.now();
+      saveFgCache();
       markDirty(['home', 'verify']);
       scheduleRender();
     }
@@ -674,8 +878,12 @@ function onSearchInput(e) {
    TAB: HOME
    ===================================================================== */
 function renderAppbar() {
-  const b = $('#btnRefresh'); if (!b) return;
-  b.classList.toggle('spin', !!S.loading);
+  const b = $('#btnRefresh'); if (b) b.classList.toggle('spin', !!S.loading);
+  const chip = $('#liveChip'); if (!chip) return;
+  const st = liveChipState();
+  chip.className = 'livechip ' + st.cls;
+  chip.textContent = st.text;
+  try { chip.setAttribute('title', st.tip || st.text); } catch (e) { }
 }
 function watchChipsHtml(active) {
   const chips = S.watch.map(sym => {
@@ -687,6 +895,7 @@ function watchChipsHtml(active) {
 function catalogName(sym) {
   const hit = (S.catalog || []).find(c => c.symbol === sym);
   if (hit) return hit.name.length > 12 ? hit.name.slice(0, 12) + '…' : hit.name;
+  const sgn = signalNameOf(sym); if (sgn) return sgn;
   if (S.quote && S.quote.symbol === sym && S.quote.name) return S.quote.name;
   if (DEFAULT_WATCH_NAMES[sym]) return DEFAULT_WATCH_NAMES[sym];
   if (sym === 'BTC-USD') return '비트코인';
@@ -723,33 +932,22 @@ function renderHome() {
   let html = '';
 
   if (lget('onboardV7') !== '1') {
-    html += `<div class="banner" id="onboard"><div><b>처음이신가요?</b> 이 앱은 172종목 검증 기반 <b>보조 지표 도구</b>이며 투자 권유가 아닙니다. 홈에서 결론을, 실전투자에서 내 종목의 매도 타이밍을 확인하세요.</div><button type="button" class="x" data-act="dismissOnboard" aria-label="안내 닫기">×</button></div>`;
+    html += `<div class="banner" id="onboard"><div><b>처음이신가요?</b> 이 앱은 764종목·멀티축 검증 기반 <b>보조 지표 도구</b>이며 투자 권유가 아닙니다. 홈에서 결론을, 실전투자에서 내 종목의 매도 타이밍을 확인하세요.</div><button type="button" class="x" data-act="dismissOnboard" aria-label="안내 닫기">×</button></div>`;
   }
   html += `<button type="button" class="searchtap" data-act="openSearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>종목 검색 — 종목명 · 티커 · 6자리 코드</button>`;
   html += watchChipsHtml(S.sym);
 
   if (!q) {
-    if (S.error) {
-      html += `<div class="card errcard"><div class="h2">불러오지 못했어요</div>
-        <div class="sub" style="margin:6px 0 12px">${esc(friendlyError(S.error))}</div>
+    const cause = S.fatal ? ('app_error: ' + S.fatal) : (S.liveErr || S.error || '');
+    if (cause) {
+      html += `<div class="card errcard"><div class="h2">${esc(catalogName(S.sym))} 시세를 불러오지 못했어요</div>
+        <div class="sub" style="margin:6px 0 12px">${esc(friendlyError(cause))}</div>
         <div class="row"><button type="button" class="btn primary" style="flex:1" data-act="retryLoad">다시 시도</button><button type="button" class="btn" style="flex:1" data-act="openDefault">기본 종목 다시 열기</button></div></div>`;
-    } else if (S.fatal) {
-      html += `<div class="card errcard"><div class="h2">앱 오류가 발생했어요</div>
-        <div class="sub" style="margin:6px 0 12px">${esc(friendlyError('app_error: ' + S.fatal))}</div>
-        <div class="row"><button type="button" class="btn primary" style="flex:1" data-act="retryLoad">다시 시도</button></div></div>`;
     } else {
-      /* v7.0.4: 200ms마다 경과 초 + 현재 단계 1줄 갱신 ("0.3s · Yahoo 요청 중…") */
-      html += `<div class="card"><div class="sk sk-line" style="width:40%"></div><div class="sk sk-lg" style="margin:12px 0"></div><div class="sk sk-line" style="width:70%"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:60%"></div><div class="sub" style="margin-top:12px;font-size:12px;opacity:.65">시세를 불러오는 중… (최대 8초 후 결과를 보여드려요)</div><div class="bootprog" id="bootProg">${esc(S.progressText || bootProgressText())}</div></div>`;
+      /* v7.1.0: 회색 스켈레톤 금지 — 처음 보는 종목만 짧은 안내 1줄 */
+      html += `<div class="card"><div class="h2">${esc(catalogName(S.sym))} 시세 불러오는 중…</div><div class="sub" style="margin-top:6px">백그라운드에서 실시간 시세를 조회하고 있어요. 잠시만 기다려 주세요.</div></div>`;
     }
     host.innerHTML = html; return;
-  }
-  /* v7.0.4: 번들 스냅샷으로 먼저 연 상태 — 상단 1줄 배지(원인 + 다시 시도) */
-  if (S.snapshot) {
-    const cause = S.error ? friendlyError(S.error) : (S.loading ? '실시간 시세 갱신 중…' : '실시간 갱신 중…');
-    html += `<div class="livebadge ${S.error ? 'err' : 'warn'}" id="liveBadge"><span class="dot"></span><div class="t">${S.error ? esc(cause) : '오프라인/캐시 기준 · 실시간 갱신 중…'}<span class="s"> · 스냅샷 ${esc(S.snapshotAt || snapshotAsOf() || '12/24')} 종가</span></div><button type="button" class="btn sm no-grow" data-act="retryLoad">다시 시도</button></div>`;
-  }
-  if (S.loading && S.quote && S.quote.lite && !S.snapshot) {
-    html += `<div class="card"><div class="sk sk-line" style="width:40%"></div><div class="sk sk-lg" style="margin:12px 0"></div><div class="sk sk-line" style="width:70%"></div></div>`;
   }
 
   /* --- hero --- */
@@ -771,6 +969,12 @@ function renderHome() {
   /* --- conclusion --- */
   const dec = A.concl;
   html += `<div class="concl ${dec.cls}"><span class="dot"></span><div><div class="t">${esc(dec.t)}</div><div class="d">${esc(dec.d)}</div></div></div>`;
+
+  /* --- 매크로 스위칭 신호등 (1줄 배지) --- */
+  html += macroLampHtml();
+
+  /* --- 🔥 오늘 신호 뜬 종목 (매크로 신호등 바로 아래) --- */
+  html += signalCardHtml();
 
   /* --- 내 실제 보유 알림 (3초 확인) --- */
   if (S.real && S.real.length) {
@@ -832,7 +1036,7 @@ function renderHome() {
       <div class="stat"><div class="k">거래량 (20일 대비)</div><div class="v num">${A.m.volRatio == null ? '—' : fx(A.m.volRatio, 2) + '배'}</div><div class="s">${esc(A.m.volGradeLabel || '미확인')} · 1.5~3배가 적정</div></div>
       <div class="stat"><div class="k">하루 변동폭 ATR ${gb('atr')}</div><div class="v num">${A.v.atrPct == null ? '—' : fx(A.v.atrPct, 1) + '%'}</div><div class="s">권장 비중 ${A.atrW == null ? '—' : fx(A.atrW, 1) + '%'} (손실 ${lossPct}% 기준)</div></div>
     </div>
-    <div class="note" style="margin-top:10px">매수 조건 ${A.buyMet}/4 · 위험 신호 ${A.escCount}/4 · ${esc(A.regime ? A.regime.label : '')} 국면 · 기준일 ${esc(q.asof)} · ${q.stale ? '지연 값' : 'Yahoo Finance'}</div>
+    <div class="note" style="margin-top:10px">매수 조건 ${A.buyMet}/4 · 위험 신호 ${A.escCount}/4 · ${esc(A.regime ? A.regime.label : '')} 국면 · 기준일 ${esc(q.asof)} · ${q.fromCache ? '기기 캐시' : (q.snapshot ? '번들 스냅샷' : 'Yahoo Finance')}</div>
   </div>`;
 
   /* --- recent --- */
@@ -1146,7 +1350,7 @@ function renderReal() {
       const q = S.quotes[h.sym];
       const head = `<div class="top"><div><div class="nm">${esc(h.name || catalogName(h.sym))}</div><div class="tk">${esc(h.sym)} · 평단 ${money(h.avg, q ? q.currency : (h.cur || 'KRW'))} × ${Number(h.qty).toLocaleString('ko-KR')}주</div></div>`;
       if (!q) {
-        html += `<div class="hold">${head}<div style="margin-left:auto" class="sub">시세 불러오는 중…</div></div><div class="sk sk-line" style="margin:-4px 0 12px"></div></div>`;
+        html += `<div class="hold">${head}<div style="margin-left:auto" class="sub">시세 불러오는 중…</div></div></div>`;
         return;
       }
       const e = evalHolding(h, q);
@@ -1460,9 +1664,62 @@ function btName(key) {
   return names[key] || key || '—';
 }
 function btPfTxt(s) { if (!s) return '—'; return s.pfInf ? '∞' : (s.pf == null ? '—' : fx(s.pf, 2)); }
+function finalFormulaHtml() {
+  const m = macroState();
+  const lampTxt = m ? (m.riskOn ? '🟢 주식 위험선호' : '🟡 방어 1/3') : '';
+  const rows = [
+    ['V6-R', '89.5%', '1.83', '1.63%', '조건부 적합 · 0.75ATR 변형 추천', 'ok'],
+    ['V6-M (ML 만장일치)', '96.3%', '4.05', '2.25%', '조건부 적합 · Sharpe 2.03', 'ok'],
+    ['B4 (5전략 올라운더)', '60.8%', '1.59', '4.59%', '조건부 적합 · MDD −10.1%', 'ok'],
+    ['V6-R3', '89.0%', '1.57', '2.64%', '조건부 적합', ''],
+    ['V6-D (브레드스 극단)', '90.4%', '1.79', '1.94%', '조건부 적합', ''],
+    ['W5 (3전략 분할매수)', '74.2%', '1.73', '3.74%', '실전 비추천 · 0.5% 비용 시 0.12%', 'bad'],
+    ['돈치안 20/20', '41.8%', '1.94', '7.82%', '단독 비추천 · MDD −37.7%', 'bad'],
+    ['켈트너 2.0', '38.2%', '1.57', '15.46%', '단독 비추천 · MDD −41.3%', 'bad']
+  ];
+  let html = `<div class="card final-card" id="finalFormula">
+    <div class="sec-title">최종 확정 실전 공식 <span class="sp"></span><span class="tag-mini">764종목 + 멀티축 검증</span></div>
+    <div class="fh-top"><span class="fh-tag">저위험 추천</span><b>P_eq3</b><span class="src">동일가중 1/3 · 1/3 · 1/3</span></div>
+    <div class="sleeves">
+      <span class="slv"><i>1</i>매크로 스위칭 1/3</span>
+      <span class="slv"><i>2</i>미국 PEAD 1/3</span>
+      <span class="slv"><i>3</i>V6-R(0.75ATR)+현금파킹 1/3</span>
+    </div>
+    <div class="grid2 fh-stats">
+      <div class="stat"><div class="k">CAGR (연)</div><div class="v num up">6.94%</div><div class="s">2015~2026 · 11.96년 실측</div></div>
+      <div class="stat"><div class="k">최대 낙폭 MDD</div><div class="v num">−9.73%</div><div class="s">SPY −33.72%</div></div>
+      <div class="stat"><div class="k">Sharpe</div><div class="v num">1.21</div><div class="s">SPY 0.79 · 60/40 0.84</div></div>
+      <div class="stat"><div class="k">2022 하락장</div><div class="v num">−4.51%</div><div class="s">SPY −18.18%</div></div>
+    </div>
+    <div class="note" style="margin-top:10px">변동성 5.66% · Calmar 0.71 · 2020 폭락 −5.68% · 12년 누적 +123.05% · 전 구간 플러스(P1 7.26% / P2 6.62%). 절대수익은 SPY(13.17%)보다 낮지만 위험조정(Sharpe·MDD)이 가장 좋은 저위험 통합안.${lampTxt ? ' · 현재 신호: ' + esc(lampTxt) : ''}</div>
+    <div class="note" style="margin-top:4px">비교(2015~2026): SPY 13.17% / −33.72% / 0.79 · 60/40 8.64% / −21.02% / 0.84 · KODEX200 13.10% / −50.53% / 0.61</div>
+  </div>
+  <div class="card" id="formula764">
+    <div class="sec-title">764종목 확장 검증 결과표 <span class="sp"></span><span class="src">최근 3년 OOS · 유동성 core · 10슬롯</span></div>
+    <div class="vtable">
+      <div class="vrow vhead"><span>전략</span><span>승률</span><span>PF</span><span>CAGR</span><span>판정</span></div>
+      ${rows.map(r => `<div class="vrow ${r[5] === 'bad' ? 'bad' : (r[5] === 'ok' ? 'ok' : '')}"><span class="nm">${esc(r[0])}</span><span class="num">${esc(r[1])}</span><span class="num">${esc(r[2])}</span><span class="num">${esc(r[3])}</span><span class="vd">${esc(r[4])}</span></div>`).join('')}
+    </div>
+    <div class="decide"><span class="dec ok">채택</span><span>V6-R 익절 <b>0.75ATR</b> — 승률 86.7% · CAGR 1.63→1.96% · Calmar 0.66→0.76</span></div>
+    <div class="decide"><span class="dec bad">기각</span><span><b>분할익절</b>(PF 1.66 &lt; 1.71) · <b>트레일링</b>(1.0ATR PF 1.00) · <b>VIX 레짐 스위칭</b>(5.74% &lt; always-on 13.39%)</span></div>
+    <div class="note" style="margin-top:8px">비용 손익분기 0.60~0.91% — 왕복 0.5%를 넘기면 기대값이 사라져요. 다음날 시가 체결로 바꾸면 B4 4.59→1.14% · 돈치안 7.82→1.26%로 급락. V6-M은 승률 96.3%지만 노출 2%·재학습 파이프라인 필요.</div>
+  </div>
+  <div class="card" id="cashParking">
+    <div class="sec-title">현금 파킹 3~3.5% ${gb('cashpark')}<span class="sp"></span><span class="src">가장 확실한 공짜 알파</span></div>
+    <div class="kvlist">
+      <div class="kv"><span>V6-R 유휴현금 (자본가중 평균 노출 0.14%)</span><b>현금 0% → CAGR 0.15%</b></div>
+      <div class="kv"><span>단기채 파킹 · SHV (미국 T-bill)</span><b>CAGR 2.10% · MDD −0.31% · Sharpe 7.06</b></div>
+      <div class="kv"><span>국내 3.0~3.5% 가정</span><b>CAGR 3.20~3.71% · MDD −0.24%</b></div>
+      <div class="kv"><span>KODEX 단기채권(153130) 실측</span><b>CAGR 1.94% · MDD −0.47%</b></div>
+    </div>
+    <div class="note" style="margin-top:8px">돈의 99.86%가 항상 현금이라, 대기 자금을 파킹통장·단기채 ETF(3~3.5%)에 굴리면 전략을 놀리는 시간에도 이자가 붙어요. SHV는 원/달러 환율이 붙으니 국내 단기채·파킹통장이 편합니다. (SHV 연도별 2023 5.08% → 2026 3.98%)</div>
+  </div>`;
+  return html;
+}
 function renderVerify() {
   const host = $('#pg-verify'); if (!host) return;
-  let html = `<div class="seg" role="tablist">
+  let html = finalFormulaHtml();
+  html += `<div class="seg" role="tablist">
     <button type="button" class="${S.vseg === 'bt' ? 'on' : ''}" data-act="vseg" data-v="bt">백테스트</button>
     <button type="button" class="${S.vseg === 'market' ? 'on' : ''}" data-act="vseg" data-v="market">시장심리</button>
     <button type="button" class="${S.vseg === 'guide' ? 'on' : ''}" data-act="vseg" data-v="guide">쉬운 가이드</button>
@@ -1510,7 +1767,7 @@ function verifyBacktestHtml() {
   html += `<div class="card"><div class="sec-title">이 종목 5년 실측 성적표 <span class="sp"></span><span class="src">${q ? esc(q.name) : ''}</span></div>`;
   if (!bt) {
     if (S.btError) html += `<div class="sub">${esc(S.btError)}</div>`;
-    else html += `<div class="sk sk-line" style="width:50%"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:70%"></div>`;
+    else html += `<div class="sub" style="padding:6px 0">이 종목 5년 백테스트를 계산하는 중…</div>`;
   } else {
     const rt = (bt.ensembles || []).filter(e => e.id === 'V6R' || e.id === 'V6R3' || e.id === 'W5');
     if (rt.length) rt.forEach(e => {
@@ -1562,7 +1819,7 @@ function verifyMarketHtml() {
   const tabs = [['KOSPI', '코스피'], ['KOSDAQ', '코스닥'], ['NASDAQ', '나스닥'], ['DOW', '다우'], ['CRYPTO', '암호화폐']];
   const m = (fg.markets || {})[S.fgTab];
   let html = '';
-  if (!m) html += '<div class="card"><div class="sk sk-line"></div><div class="sk sk-line" style="width:60%"></div></div>';
+  if (!m) html += '<div class="card"><div class="sub">시장 심리를 계산하는 중…</div></div>';
   else {
     const col = fgColor(m.value);
     html += `<div class="card"><div class="tabs" style="margin-bottom:8px">${tabs.map(t => `<button type="button" class="tab ${S.fgTab === t[0] ? 'on' : ''}" data-act="fgTab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>
@@ -1599,7 +1856,7 @@ function verifyMarketHtml() {
   return html;
 }
 function verifyGuideHtml() {
-  const keys = ['score', 'scalein', 'atr', 'atr20', 'vix', 'vixgate', 'fg', 'rsi2', 'ibs', 'crsi', 'adx', 'keltner', 'donchian', 'bb', 'stoch', 'cci', 'rsi14', 'weekly', 'sma200', 'rr', 'pf', 'mdd', 'sharpe', 'random', 'hold', 'h1', 'halflkelly', 'fee'];
+  const keys = ['macro', 'score', 'scalein', 'atr', 'atr20', 'vix', 'vixgate', 'fg', 'rsi2', 'ibs', 'crsi', 'adx', 'keltner', 'donchian', 'bb', 'stoch', 'cci', 'rsi14', 'weekly', 'sma200', 'rr', 'pf', 'mdd', 'sharpe', 'random', 'hold', 'h1', 'halflkelly', 'pead', 'cashpark', 'fee'];
   let html = `<div class="card"><div class="sec-title">3초 사용법</div>
     <div class="kvlist"><div class="kv"><span>① 홈</span><b>결론 한 줄 + 3단 분할매수 플랜</b></div><div class="kv"><span>② 차트</span><b>타점 기준선과 매수 조건 4개</b></div><div class="kv"><span>③ 실전투자</span><b>내 보유의 익절·추매·손절 타이밍</b></div><div class="kv"><span>④ 가상투자</span><b>1,000만 원으로 연습 매매</b></div><div class="kv"><span>⑤ 검증·가이드</span><b>왜 이 신호인지 근거 확인</b></div></div>
     <div class="note" style="margin-top:10px">모르는 단어 옆 <b>?</b>를 누르면 바로 설명이 열려요.</div></div>`;
@@ -1654,6 +1911,11 @@ function wire() {
     if (!t) return;
     const act = t.dataset.act;
     if (act === 'gloss') { glossSheet(t.dataset.v); return; }
+    if (act === 'liveChip') { liveChipTap(); return; }
+    if (act === 'macroSheet') { macroSheet(); return; }
+    if (act === 'sigPick') { sigPick(t.dataset.sym); return; }
+    if (act === 'sigChart') { sigChartGo(t.dataset.sym); return; }
+    if (act === 'sigToggle') { S.sigShowAll = !S.sigShowAll; markDirty('home'); render(); return; }
     if (act === 'goTab') { goTab(t.dataset.v); return; }
     if (act === 'closeSheet' && !t) return;
     if (act === 'closeSheet') { closeSheet(); return; }
@@ -1743,20 +2005,21 @@ function wire() {
 }
 
 /* =====================================================================
-   BOOT
-   ===================================================================== */
-/* v7.0.4: 어떤 예외·미응답도 스켈레톤을 영구히 남기지 않는다.
-   - 스켈레톤 안에 200ms마다 경과 초 + 현재 단계 1줄 (0.3s · Yahoo 요청 중… / 1.2s · 응답 수신, 계산 중… / 8.0s · 시간 초과)
-   - 3초 안에 실시간 응답이 없으면 번들 스냅샷(12/24 종목)으로 대시보드를 먼저 열고, 상단 배지로 상태를 표시
-   - 실패(8초 타임아웃·HTTP 429·JS 오류)해도 스켈레톤이 아니라 대시보드 + 상단 1줄 실제 원인 배지 + 다시 시도
+   BOOT — v7.1.0 Offline-First (0.00초 즉시 오픈)
+   - 첫 프레임에 localStorage 최근 캐시 → 번들 스냅샷(12/24 실측)으로 홈·차트·결론을 즉시 완전히 렌더 (회색 스켈레톤 없음)
+   - 실시간 Yahoo 갱신은 100% 백그라운드에서 조용히 실행, 상단 우측 상태 칩만 갱신
+     (● 12/24 기준 · 갱신 중… → ● 실시간 / ● 캐시 기준 [재시도])
    - window.onerror 는 index.html 최상단 인라인 스크립트에서 boot() 전부터 잡는다 */
 function reportFatal(msg, src, line) {
   const text = String(msg || 'unknown error') + (line ? ' (line ' + line + ')' : '');
   S.fatal = text;
-  stopProgress();
   try {
-    if (!S.quote) { const snap = snapshotLoadJson(S.sym || DEFAULT_SYM); if (snap) applyLoad(snap, true); }
-    if (!S.quote || S.snapshot) { S.error = 'app_error: ' + text; S.loading = false; markDirty(); render(); }
+    if (!S.quote) {
+      const snap = snapshotQuote(S.sym || DEFAULT_SYM) || snapshotQuote(DEFAULT_SYM);
+      if (snap) { S.quote = snap; S.sym = snap.symbol; S.quotes[snap.symbol] = snap; S.source = 'snapshot'; }
+    }
+    S.liveState = 'error'; S.liveErr = S.liveErr || ('app_error: ' + text);
+    markDirty(); render();
   } catch (e) { }
 }
 window.__reportFatal = reportFatal;
@@ -1769,7 +2032,7 @@ window.addEventListener('unhandledrejection', function (ev) {
   const r = ev && ev.reason;
   reportFatal('promise: ' + String((r && r.message) || r || 'unhandled rejection'));
 });
-/* v7.0.4: index.html 최상단 인라인 스크립트가 boot() 전에 잡아 둔 오류(__earlyErrors)를 재생 */
+/* index.html 최상단 인라인 스크립트가 boot() 전에 잡아 둔 오류(__earlyErrors)를 재생 */
 if (window.__earlyErrors && window.__earlyErrors.length) {
   const ee = window.__earlyErrors.splice(0, window.__earlyErrors.length);
   ee.forEach(function (e) {
@@ -1777,109 +2040,69 @@ if (window.__earlyErrors && window.__earlyErrors.length) {
   });
 }
 
-function handleLoadFail(rawErr) {
-  S.loading = false;
-  S.loadFailed = true;
-  S.booted = true;
-  S.error = String(rawErr || 'unknown_error');
-  stopProgress();
-  /* v7.0.4: 실패해도 회색 스켈레톤/오류 카드 대신 번들 스냅샷 대시보드 + 상단 1줄 원인 배지 + 다시 시도 */
-  if (!S.quote) {
-    const snap = snapshotLoadJson(S.sym || DEFAULT_SYM);
-    if (snap) {
-      try { applyLoad(snap, true); } catch (e) { }
-      S.error = String(rawErr || 'unknown_error'); S.loadFailed = true; S.loading = false;
-    }
-  }
-  markDirty();
-  render();
-}
-function applyLoad(r, fromSnapshot) {
-  const d = (r && r.ok && r.json) ? r.json : null;
-  if (!d) {
-    handleLoadFail((r && r.json && r.json.error) ? r.json.error : ('load_failed status=' + ((r && r.status) || 0)));
-    return;
-  }
-  S.catalog = (d.catalog || []).map(c => Array.isArray(c) ? { symbol: c[0], name: c[1], market: c[2] } : c);
+/* 첫 프레임 데이터: localStorage 최근 캐시 → 없으면 번들 스냅샷. 네트워크는 전혀 기다리지 않는다. */
+function preloadFirstFrame() {
+  try {
+    if ((!S.catalog || !S.catalog.length) && window.StockEngine && window.StockEngine.catalog) S.catalog = window.StockEngine.catalog.slice();
+  } catch (e) { }
   const stored = lget('watchV7');
-  if (stored == null) { S.watch = (d.watchlist || DEFAULT_WATCH).slice(); lset('watchV7', JSON.stringify(S.watch)); }
-  else { try { const w = JSON.parse(stored || '[]'); S.watch = Array.isArray(w) && w.length ? w : (d.watchlist || DEFAULT_WATCH).slice(); } catch (e) { S.watch = (d.watchlist || DEFAULT_WATCH).slice(); } }
-  if (!S.watch.length) S.watch = DEFAULT_WATCH.slice();
-  if (d.feargreed && d.feargreed.markets && Object.keys(d.feargreed.markets).length) { S.fg = d.feargreed; S.fgAt = Date.now(); }
-  if (d.quote) {
-    S.quote = d.quote; S.quotes[d.quote.symbol] = d.quote; S.sym = d.quote.symbol; S.error = ''; S.fatal = ''; S.loadFailed = false;
-    if (d.quote.market && typeof d.quote.market === 'object') { S.market = d.quote.market; S.marketAt = Date.now(); }
-  } else {
-    handleLoadFail(d.error || 'quote_unavailable');
-    return;
+  if (stored != null) { try { const w = JSON.parse(stored || '[]'); S.watch = Array.isArray(w) && w.length ? w : DEFAULT_WATCH.slice(); } catch (e) { S.watch = DEFAULT_WATCH.slice(); } }
+  if (!S.watch || !S.watch.length) S.watch = DEFAULT_WATCH.slice();
+  let last = null; try { last = lget('lastSymV7'); } catch (e) { last = null; }
+  const sym = (last && String(last).length <= 24) ? String(last) : (S.sym || DEFAULT_SYM);
+  S.sym = sym;
+  /* ① localStorage 최근 캐시 → ② 번들 스냅샷(12/24 · 5종목) */
+  let q = loadQuoteCache(sym);
+  if (q) { S.source = 'cache'; }
+  else {
+    q = snapshotQuote(sym) || snapshotQuote(DEFAULT_SYM);
+    if (q) { S.sym = q.symbol; S.source = 'snapshot'; }
   }
-  S.snapshot = !!fromSnapshot;
-  S.snapshotAt = fromSnapshot ? (d.snapshotAsOf || d.quote.asof || '') : '';
-  stopProgress();
-  S.loading = false;
-  S.booted = true;
-  S.updatedAt = Date.now();
-  /* ① 현재가 + 한 줄 결론을 최우선으로 먼저 그림 */
-  markDirty();
-  render();
-  if (fromSnapshot) return;   // 스냅샷 선오픈 — 실시간 api/load 는 startLoad()가 계속 기다린다
-  /* ② 첫 화면이 뜬 뒤에 시장 스냅샷(13종목) + 공포탐욕 6축을 지연 로딩 */
-  scheduleIdleData();
-  if (S.tab === 'verify') ensureVerifyData();
-  const sym = S.sym || DEFAULT_SYM;
-  /* ③ full quote (lite → full): the 5-year chart is already cached by api/load */
-  apiGet('api/quote?symbol=' + encodeURIComponent(sym)).then(qr => {
-    try {
-      if (qr && qr.ok && qr.json && qr.json.ok !== false) { setQuote(qr.json); markDirty(); scheduleRender(); }
-      ensureVerifyData();
-    } catch (e) { reportFatal(e && e.message || e); }
-  }, e => reportFatal(e && e.message || e));
+  if (q) { S.quote = q; S.quotes[q.symbol] = q; }
+  /* 시장 요약(지수·VIX·200일선): 어제 캐시 → 번들 12/24 시장 스냅샷 */
+  let mk = null; try { mk = JSON.parse(lget('stp_market_v71') || 'null'); } catch (e) { mk = null; }
+  if (!mk || !mk.refIndices) { try { mk = (window.STP_FALLBACK && window.STP_FALLBACK.market) || null; } catch (e) { mk = null; } }
+  if (mk && mk.refIndices) { S.market = mk; S.marketAt = 0; }
+  /* 공포탐욕 최근 캐시 */
+  try { const fg = JSON.parse(lget('stp_fg_v71') || 'null'); if (fg && fg.markets) { S.fg = fg; S.fgAt = 0; } } catch (e) { }
+  /* 매크로 스위칭 신호등: 어제 캐시 → 번들 12/24 */
+  try { const mc = JSON.parse(lget('stp_macro_v71') || 'null'); if (mc && mc.vix && mc.spy) { S.macro = mc; S.macroAt = 0; } } catch (e) { }
+  if (!S.macro) { try { S.macro = (window.STP_FALLBACK && window.STP_FALLBACK.macro) || null; } catch (e) { } }
+  /* 오늘 신호 뜬 종목: 어제 캐시 → 번들 signals(12/24) — 0.00초 즉시 표시 */
+  try { const sg = JSON.parse(lget('stp_signals_v71') || 'null'); if (sg && Array.isArray(sg.signals)) S.signals = sg; } catch (e) { }
+  if (!S.signals) { try { S.signals = (window.STP_FALLBACK && window.STP_FALLBACK.signals) || null; } catch (e) { } }
+  S.liveState = 'loading';
+  S.liveErr = '';
+}
+
+/* 실시간 갱신은 전부 백그라운드: ① 현재 종목 시세 ② 매크로 신호등 ③ 카탈로그(미니앱만) → 그 뒤 시장·공포탐욕 지연 */
+function startBackgroundRefresh() {
+  const pQ = liveRefreshQuote({ fresh: true });
+  const pX = loadMacroLive(true);
+  loadSignalsLive(true);          // 🔥 오늘 신호 뜬 종목 최신화 (조용히)
+  ensureCatalog();
+  const after = function () { scheduleIdleData(400); };
+  Promise.all([pQ, pX]).then(after, after);
   ensureHoldingQuotes();
 }
-function applyLiveLoad(r) {
-  const d = (r && r.ok && r.json) ? r.json : null;
-  if (d && d.quote) { applyLoad(r); return; }
-  /* 실패 응답: 그 사이 다른 경로로 실시간 데이터가 이미 들어왔으면 무시 */
-  if (S.quote && !S.snapshot) { S.loading = false; stopProgress(); return; }
-  handleLoadFail((r && r.json && r.json.error) ? r.json.error : ('load_failed status=' + ((r && r.status) || 0)));
-}
-function startLoad() {
-  const mySeq = ++S.loadSeq;
-  S.loading = true; S.loadingSince = Date.now();
-  renderAppbar();
-  startProgress();
-  clearSnapTimer();
-  /* v7.0.4: 3초 안에 실시간 응답이 없으면 번들 스냅샷으로 먼저 화면을 연다 */
-  S.snapTimer = setTimeout(function () {
-    S.snapTimer = 0;
-    if (mySeq !== S.loadSeq || S.quote || S.booted) return;
-    applySnapshot(snapshotLoadJson(S.sym || DEFAULT_SYM), 'delay');
-  }, SNAPSHOT_DELAY_MS);
-  return apiGet('api/load?fg=0').then(r => {
-    if (mySeq !== S.loadSeq) return;
-    clearSnapTimer();
-    try { applyLiveLoad(r); } catch (e) { handleLoadFail('app_error: ' + String((e && e.message) || e)); }
-  }).catch(e => {
-    if (mySeq !== S.loadSeq) return;
-    clearSnapTimer();
-    handleLoadFail('app_error: ' + String((e && e.message) || e));
-  });
+function ensureCatalog() {
+  if (S.catalog && S.catalog.length) return;
+  if (window.StockEngine && window.StockEngine.catalog) { S.catalog = window.StockEngine.catalog.slice(); return; }
+  apiGet('api/load?fg=0').then(r => {
+    if (r.ok && r.json && r.json.catalog) {
+      S.catalog = r.json.catalog.map(c => Array.isArray(c) ? { symbol: c[0], name: c[1], market: c[2] } : c);
+      markDirty(); scheduleRender();
+    }
+  }, () => { });
 }
 function retryLoad() {
   S.error = ''; S.fatal = '';
   if (S.quote) { refreshAll(); return; }
-  if (S.sym && S.sym !== DEFAULT_SYM) { selectSymbol(S.sym); return; }
-  S.loading = true; S.loadingSince = Date.now();
-  markDirty();
-  render();
-  startLoad();
+  selectSymbol(S.sym || DEFAULT_SYM);
 }
 function openDefaultSymbol() {
-  S.error = ''; S.fatal = ''; S.sym = DEFAULT_SYM; S.quote = null; S.loading = true; S.loadingSince = Date.now();
-  S.snapshot = false; S.snapshotAt = '';
-  markDirty();
-  render();
-  startLoad();
+  S.error = ''; S.fatal = '';
+  selectSymbol(DEFAULT_SYM);
 }
 function boot() {
   window.__stpBooted = true;
@@ -1887,15 +2110,15 @@ function boot() {
     loadPrefs();
     wire();
     if (window.StockEngine && window.StockEngine.warmup) { try { window.StockEngine.warmup(); } catch (e) { } }
-    /* v7.0.3: 기본 관심종목 칩은 네트워크 응답 전에 즉시 그린다 */
-    if (!S.watch || !S.watch.length) S.watch = DEFAULT_WATCH.slice();
-    if (!S.sym) S.sym = DEFAULT_SYM;
+    preloadFirstFrame();
+    S.booted = true;
+    S.updatedAt = Date.now();
     markDirty();
-    render();
-    /* v7.0.2: fg=0 → api/load only fetches the quote chart (no 6-axis fear&greed scan at boot) */
-    startLoad();
+    render();                      // ← 0.00초: 홈·차트·결론까지 완성된 대시보드
+    if (S.tab === 'verify') ensureVerifyData();
+    startBackgroundRefresh();      // ← 100% 백그라운드 실시간 갱신
   } catch (e) {
-    handleLoadFail('app_error: ' + String((e && e.message) || e));
+    reportFatal('app_error: ' + String((e && e.message) || e));
   }
 }
 window.__handleBack = function () {

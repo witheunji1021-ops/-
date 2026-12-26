@@ -7,7 +7,7 @@
 <title>종목 타점 대시보드 PRO</title>
 <link rel="stylesheet" href="style.css">
 <script>
-/* v7.0.4: boot() 전(스크립트 로드·파싱 포함) 발생한 오류를 잡는다. app.js가 로드되면 window.__reportFatal 로 연결되고 __earlyErrors를 재생한다. */
+/* v7.1.0: boot() 전(스크립트 로드·파싱 포함) 발생한 오류를 잡는다. app.js가 로드되면 window.__reportFatal 로 연결되고 __earlyErrors를 재생한다. */
 (function () {
   window.__earlyErrors = window.__earlyErrors || [];
   window.onerror = function (msg, src, line, col, err) {
@@ -40,6 +40,7 @@
   <div class="appbar-in">
     <div class="brand">종목 타점<small>PRO</small></div>
     <div class="grow"></div>
+    <button type="button" class="livechip load" id="liveChip" data-act="liveChip" aria-label="실시간 시세 상태">● 12/24 기준 · 갱신 중…</button>
     <button type="button" class="iconbtn" id="btnSearch" data-act="openSearch" aria-label="종목 검색">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     </button>

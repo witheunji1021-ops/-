@@ -8,7 +8,7 @@ const ED = {"CATALOG":[{"symbol":"005930.KS","name":"삼성전자","market":"KR"
    computed locally. No personal data, no server.
    ===================================================================== */
 
-const Engine = { version: '7.0.4', available: true };
+const Engine = { version: '7.1.0', available: true };
 
 const CATALOG = ED.CATALOG;
 const KR_NAME = ED.KR_NAME, US_NAME = ED.US_NAME, CR_NAME = ED.CR_NAME, IDX_NAME = ED.IDX_NAME;
@@ -74,9 +74,9 @@ function httpText(url) {
    - if the native callback (evaluateJavascript → __nativeFetchDone) is lost, a 250ms poll of
      takeFetchResult(id) still picks up the finished body
    - NativeBridge missing / bridge call throws → JSON error envelope */
-const FETCH_TIMEOUT_MS = 8000;
+const FETCH_TIMEOUT_MS = 10000;   // v7.1.0: Java attempt 4s/5s + failover 2.5s/3s fits inside this budget
 const FETCH_POLL_MS = 250;
-const HANDLE_TIMEOUT_MS = 12000;
+const HANDLE_TIMEOUT_MS = 14000;
 function netErrJson(code, extra) {
   const o = { status: 0, error: String(code || 'error') };
   if (extra) { o.detail = String(extra).slice(0, 160); }
@@ -1797,6 +1797,51 @@ function apiMarket(params) {
   try { const m = buildMarket(params.fresh === '1'); _marketCache = m; return { status: 200, json: { ok: true, market: m } }; }
   catch (e) { return { status: 502, json: { ok: false, error: '시장 데이터 조회 실패 — 미확인' } }; }
 }
+/* v7.1.0 — 매크로 스위칭 신호등: VIX(^VIX) + SPY 200일선. 2개 차트만 조회하는 경량 엔드포인트. */
+function apiMacro(params) {
+  const fresh = params && params.fresh === '1';
+  let vix = null, spy = null, err = '';
+  try {
+    const dv = yahooChart('^VIX', '2y', '1d', 600, fresh);
+    if (dv && dv.bars && dv.bars.length) {
+      const b = dv.bars, last = b[b.length - 1], prev = b.length > 1 ? b[b.length - 2] : null;
+      vix = { value: round(last[4], 2), prev: prev ? round(prev[4], 2) : null,
+        changePct: prev && prev[4] ? round((last[4] / prev[4] - 1) * 100, 2) : null, asof: last[0] };
+    }
+  } catch (e) { err = String((e && e.message) || e); }
+  try {
+    const ds = yahooChart('SPY', '5y', '1d', 600, fresh);
+    if (ds && ds.bars && ds.bars.length >= 60) {
+      const b = ds.bars, n = b.length, last = b[n - 1];
+      let sma200 = null;
+      if (n >= 200) { let s = 0; for (let i = n - 200; i < n; i++) s += b[i][4]; sma200 = s / 200; }
+      spy = { value: round(last[4], 2), sma200: sma200 != null ? round(sma200, 2) : null,
+        above200: sma200 != null ? last[4] >= sma200 : null,
+        gapPct: sma200 ? round((last[4] / sma200 - 1) * 100, 2) : null, asof: last[0] };
+    }
+  } catch (e) { if (!err) err = String((e && e.message) || e); }
+  if (!vix && !spy) {
+    return { status: 502, json: { ok: false, error: err || _lastNetErr || 'macro_unavailable' } };
+  }
+  const riskOn = (vix && spy && spy.above200 != null) ? (vix.value < 25 && spy.above200 === true) : null;
+  return { status: 200, json: { ok: true, macro: {
+    asof: (spy && spy.asof) || (vix && vix.asof) || null, vix: vix, spy: spy, riskOn: riskOn,
+    rule: 'VIX < 25 & SPY > 200일선', defense: '금·달러·단기채 1/3', source: 'Yahoo Finance' } } };
+}
+/* v7.1.0 — "오늘 신호 뜬 종목" 공개 신호 피드 (GitHub raw JSON, 1~5KB, 개인정보 0) */
+const SIGNALS_URL = 'https://raw.githubusercontent.com/witheunji1021-ops/-/main/signals/latest.json';
+function apiSignals(params) {
+  let txt = null;
+  try { txt = httpText(SIGNALS_URL); } catch (e) { txt = null; }
+  if (txt) {
+    try {
+      const js = JSON.parse(txt);
+      if (js && js.signals && js.signals.length !== undefined) return { status: 200, json: { ok: true, signals: js, source: SIGNALS_URL } };
+      if (js && js.__nativeHttpError) return { status: 502, json: { ok: false, error: netErrText(js.__nativeHttpError) } };
+    } catch (e) { }
+  }
+  return { status: 502, json: { ok: false, error: _lastNetErr || 'signals_unavailable' } };
+}
 function apiFeargreed(params) {
   const only = params.market ? String(params.market).toUpperCase() : null;
   if (only && !FG_MARKETS[only]) return { status: 400, json: { ok: false, error: '지원하지 않는 시장: ' + only } };
@@ -1858,6 +1903,8 @@ function planUrls(ep, params) {
   if (ep === 'quote') return quoteUrls(params.symbol || DEFAULT_SYMBOL);
   if (ep === 'backtest') return backtestUrls(params.symbol || DEFAULT_SYMBOL);
   if (ep === 'market') return marketUrls();
+  if (ep === 'macro') return [chartUrl('^VIX', '2y', '1d', false), chartUrl('SPY', '5y', '1d', false)];
+  if (ep === 'signals') return [SIGNALS_URL];
   if (ep === 'feargreed') return fgUrls(params.market || null);
   if (ep === 'search') return params.q ? searchUrls(params.q) : [];
   return [];
@@ -1957,6 +2004,8 @@ Engine.handle = function (path) {
     if (ep === 'search') return apiSearch(params);
     if (ep === 'backtest') return apiBacktest(params.symbol || DEFAULT_SYMBOL, params);
     if (ep === 'market') return apiMarket(params);
+    if (ep === 'macro') return apiMacro(params);
+    if (ep === 'signals') return apiSignals(params);
     if (ep === 'feargreed') return apiFeargreed(params);
     return { status: 404, json: { ok: false, error: 'unknown endpoint: ' + ep } };
   } catch (e) {
@@ -1966,6 +2015,10 @@ Engine.handle = function (path) {
 Engine.core = { computeInd: computeInd, computeSignals: computeSignals, runBacktest: runBacktest, buildQuoteFrom: buildQuoteFrom,
   buildMarket: buildMarket, buildFeargreed: buildFeargreed, searchAll: searchAll, candidates: candidates, yahooChart: yahooChart,
   resample: resample, parseChart: parseChart, fgForMarket: fgForMarket, fgAxesAt: fgAxesAt, FG_MARKETS: FG_MARKETS, chartUrl: chartUrl };
+/* v7.1.0: app.js reads the built-in catalog synchronously so search/catalogName work at 0.00s without api/load. */
+Engine.catalog = CATALOG;
+Engine.apiMacro = apiMacro;
+Engine.SIGNALS_URL = SIGNALS_URL;
 Engine.setHttp = setHttp;
 Engine.setAsyncHttp = setAsyncHttp;
 Engine.getLastNetError = function () { return _lastNetErr; };
