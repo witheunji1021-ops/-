@@ -2,7 +2,7 @@
 
 A free, no-sign-up calculator that shows what a digital seller actually keeps from one sale — after platform fees, payment processing, payout/FX costs, Offsite Ads and fee VAT.
 
-**Live calculator:** https://witheunji1021-ops.github.io/true-takehome-check/
+**Live calculator:** https://witheunji1021-ops.github.io/-/
 
 ## What it covers
 
