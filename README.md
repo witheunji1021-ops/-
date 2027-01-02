@@ -4,6 +4,8 @@ A free, no-sign-up calculator that shows what a digital seller actually keeps fr
 
 **Live calculator:** https://witheunji1021-ops.github.io/-/
 
+**Full workbook:** Digital Seller Profit OS 2027 — 8-sheet Excel tracker + 8-page PDF guide. **$9.99 (launch $7.99 with code `PROFITOS`)** → https://sheetproof.gumroad.com/l/profit-os-2027/PROFITOS
+
 ## What it covers
 
 - **Etsy** — transaction fee, payment processing (US and non-US seller), listing renewal, Offsite Ads 15% / 12% with the $100 cap, Payoneer withdrawal + FX spread, and fee VAT as an input (Etsy lists Korea among fee-VAT countries but does not publish a rate)
