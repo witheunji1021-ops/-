@@ -30,13 +30,14 @@ This calculator is a free tool, not tax, legal or accounting advice. © SheetPro
 
 The whole app is a single `index.html` file with no build step, no backend and no tracking. Open it in any browser, or host it on GitHub Pages.
 
-## More free calculators — the 3-tool hub
+## More free calculators — the 4-tool hub
 
 | Calculator | Live URL | What it does | Full workbook |
 |---|---|---|---|
 | **Seller Fee Check** | https://witheunji1021-ops.github.io/-/ | What you actually keep from one digital sale after Etsy, Gumroad, Payhip, Polar and Ko-fi fees, payout FX and fee VAT (rates verified 2027-01-02) | Seller Profit OS 2027 — **Pro $19 (launch $14.99 with code `SELLERPRO`)** → https://sheetproof.gumroad.com/l/profit-os-2027/SELLERPRO · **Free Starter $0+** → https://sheetproof.gumroad.com/l/seller-fee-starter-2027 |
 | **Debt Payoff Check** | https://witheunji1021-ops.github.io/-/debt-payoff/ | Minimum Only vs Snowball vs Avalanche on the same monthly budget: months to debt-free, total interest, extra-payment impact, payoff order, 120-month balance chart | 2027 Personal Budget & Debt Payoff OS — **$2.99** → https://sheetproof.gumroad.com/l/budget-payoff-os-2027 |
 | **Airbnb ROI Check** | https://witheunji1021-ops.github.io/-/airbnb-roi/ | Airbnb (STR) vs long-term rental monthly cash flow, TRUE Net Profit after owner hours, DSCR signal, break-even occupancy & nightly rate, cap rate and cash-on-cash | 2027 Airbnb & Rental Property ROI Calculator — **$3.99** → https://sheetproof.gumroad.com/l/airbnb-rental-roi-2027<br>**Upsell — Landlord Money OS 2027** (12-tab Landlord OS + Schedule E & 10-Yr Plan): Core $24 · Launch $14.99 with code `HOSTOS` → https://sheetproof.gumroad.com/l/landlord-money-os-2027/HOSTOS · Free Starter $0+ → https://sheetproof.gumroad.com/l/landlord-starter-2027 |
+| **Startup Runway & Rule of 40 Check** | https://witheunji1021-ops.github.io/-/runway-check/ | SaaS net burn rate, cash runway and the month cash runs out (DEFAULT ALIVE test), LTV:CAC, CAC payback, Rule of 40 and a 12-month cash balance chart — same KPI definitions as the Spreadsheet CFO 2027 workbook | Spreadsheet CFO 2027 — **Core $39 · Launch $29 with code `CFOPRO`** → https://sheetproof.gumroad.com/l/spreadsheet-cfo-2027/CFOPRO<br>**Free Runway Starter $0+** → https://sheetproof.gumroad.com/l/spreadsheet-cfo-starter-2027 |
 
 ## SheetProof Studio — full lineup
 

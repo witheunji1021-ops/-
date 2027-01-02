@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Startup Runway &amp; Rule of 40 Check — Free SaaS burn, runway &amp; LTV:CAC calculator (2027)</title>
+<meta name="description" content="Free 10-second calculator: net burn rate, cash runway and the month cash runs out, LTV:CAC, CAC payback, Rule of 40 and a 12-month cash chart — same KPI definitions as the Spreadsheet CFO 2027 workbook. No sign-up.">
+<meta name="keywords" content="startup runway calculator, burn rate calculator, Rule of 40 calculator, LTV CAC calculator, CAC payback, SaaS metrics calculator, cash runway, default alive, MRR growth, startup finance 2027">
+<meta name="robots" content="index, follow">
+<meta name="author" content="SheetProof Studio">
+<meta name="theme-color" content="#0B1220">
+<link rel="canonical" href="https://witheunji1021-ops.github.io/-/runway-check/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SheetProof Studio">
+<meta property="og:title" content="Startup Runway &amp; Rule of 40 Check — how many months of cash do you have left?">
+<meta property="og:description" content="Free 10-second SaaS check: net burn rate, cash runway &amp; depletion month, LTV:CAC, CAC payback, Rule of 40 and a 12-month cash chart.">
+<meta property="og:url" content="https://witheunji1021-ops.github.io/-/runway-check/">
+<meta property="og:image" content="https://witheunji1021-ops.github.io/-/og-image-runway.png">
+<meta property="og:image:width" content="600">
+<meta property="og:image:height" content="600">
+<meta property="og:image:alt" content="Spreadsheet CFO 2027 — SheetProof Studio">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Startup Runway &amp; Rule of 40 Check — free SaaS burn &amp; runway calculator">
+<meta name="twitter:description" content="Net burn, cash runway, LTV:CAC, CAC payback and Rule of 40 — free, no sign-up, instant.">
+<meta name="twitter:image" content="https://witheunji1021-ops.github.io/-/og-image-runway.png">
+<meta name="twitter:image:alt" content="Spreadsheet CFO 2027 — SheetProof Studio">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Startup Runway & Rule of 40 Check",
+  "url": "https://witheunji1021-ops.github.io/-/runway-check/",
+  "description": "Free browser calculator for SaaS founders: net burn rate, cash runway and the month cash runs out (DEFAULT ALIVE test), LTV:CAC, CAC payback, Rule of 40 and a 12-month cash balance chart, using the same KPI definitions as the Spreadsheet CFO 2027 workbook.",
+  "applicationCategory": "FinanceApplication",
+  "applicationSubCategory": "Financial calculator",
+  "operatingSystem": "Any (web browser)",
+  "browserRequirements": "Requires JavaScript",
+  "isAccessibleForFree": true,
+  "inLanguage": "en",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "SheetProof Studio",
+    "url": "https://sheetproof.gumroad.com/"
+  },
+  "isRelatedTo": {
+    "@type": "Product",
+    "name": "Spreadsheet CFO 2027 — Formula-Checked 5-Year Financial Model",
+    "url": "https://sheetproof.gumroad.com/l/spreadsheet-cfo-2027/CFOPRO",
+    "offers": {
+      "@type": "Offer",
+      "price": "29",
+      "priceCurrency": "USD",
+      "url": "https://sheetproof.gumroad.com/l/spreadsheet-cfo-2027/CFOPRO"
+    }
+  }
+}
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F766E'/%3E%3Ctext x='32' y='43' font-family='Arial' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3ESP%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0B1220; --bg2:#0E1628; --panel:#111B2E; --panel2:#0F1829; --line:#1E2A44; --line2:#2A3A5C;
+  --text:#E6EDF7; --muted:#94A3B8; --faint:#64748B;
+  --accent:#2DD4BF; --accent-ink:#042F2E; --accent2:#38BDF8;
+  --good:#34D399; --warn:#FBBF24; --bad:#F87171;
+  --chip:#16233B; --track:#1B2942;
+  --shadow:0 18px 50px rgba(0,0,0,.35);
+  --grad:linear-gradient(135deg,#0F766E 0%,#0B4F6C 55%,#0F2A44 100%);
+  --input-bg:#0C1526;
+  --gold:#FDE68A; --gold-ink:#422006;
+  color-scheme:dark;
+}
+html[data-theme="light"]{
+  --bg:#F4F7FB; --bg2:#EEF3F9; --panel:#FFFFFF; --panel2:#F8FAFC; --line:#E2E8F0; --line2:#CBD5E1;
+  --text:#0F172A; --muted:#64748B; --faint:#94A3B8;
+  --accent:#0F766E; --accent-ink:#FFFFFF; --accent2:#0369A1;
+  --good:#059669; --warn:#B45309; --bad:#DC2626;
+  --chip:#F1F5F9; --track:#E2E8F0;
+  --shadow:0 18px 45px rgba(15,23,42,.10);
+  --grad:linear-gradient(135deg,#0F766E 0%,#0E5A6B 55%,#123A5A 100%);
+  --input-bg:#FFFFFF;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Liberation Sans",sans-serif;
+  background:radial-gradient(1200px 600px at 80% -10%,rgba(45,212,191,.10),transparent 60%),var(--bg);
+  color:var(--text);line-height:1.45;-webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 6px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.mark{width:34px;height:34px;border-radius:10px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;letter-spacing:.02em;flex:none}
+.brand b{font-size:14px;letter-spacing:.01em;white-space:nowrap}
+.brand span.sep{color:var(--line2)}
+.brand span.tool{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;height:36px;padding:0 12px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;flex:none}
+.iconbtn:hover{border-color:var(--line2)}
+.toolnav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 0}
+.toolnav a{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted);text-decoration:none;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:6px 12px}
+.toolnav a:hover{border-color:var(--line2);color:var(--text)}
+.toolnav a[aria-current=page]{border-color:var(--accent);color:var(--accent);background:rgba(45,212,191,.10)}
+html[data-theme="light"] .toolnav a[aria-current=page]{background:rgba(15,118,110,.10);border-color:rgba(15,118,110,.45)}
+.toolnav.bottom{margin:24px 0 0}
+.hero{padding:22px 0 8px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--accent);border:1px solid rgba(45,212,191,.35);background:rgba(45,212,191,.08);border-radius:999px;padding:4px 12px;letter-spacing:.02em}
+html[data-theme="light"] .eyebrow{background:rgba(15,118,110,.08);border-color:rgba(15,118,110,.3)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}
+h1{font-size:clamp(28px,5vw,46px);line-height:1.08;letter-spacing:-.02em;margin:14px 0 8px;font-weight:800}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{color:var(--muted);font-size:clamp(14px,1.6vw,16px);max-width:800px;margin:0 0 18px}
+.lede b{color:var(--text);font-weight:600}
+.app{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow);min-width:0}
+.panel h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:700}
+label.lbl{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px;font-weight:600}
+.sublbl{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px;font-weight:600}
+.row{display:flex;gap:10px;align-items:center}
+.pricefield{display:flex;align-items:center;background:var(--input-bg);border:1px solid var(--line2);border-radius:14px;padding:0 14px;height:56px;flex:1 1 auto;min-width:0}
+.pricefield span{font-size:22px;color:var(--muted);margin-right:6px}
+.pricefield input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font-size:30px;font-weight:800;letter-spacing:-.01em;width:100%}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+input[type=range]{width:100%;accent-color:var(--accent);margin:12px 0 2px;height:24px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.chip{border:1px solid var(--line);background:var(--chip);color:var(--muted);border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer}
+.chip:hover,.chip.active{border-color:var(--accent);color:var(--accent)}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 4px}
+.presets .chip{padding:7px 13px;font-weight:600}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+.num{display:flex;align-items:center;background:var(--input-bg);border:1px solid var(--line2);border-radius:10px;padding:0 10px;height:40px;min-width:0}
+.num.wide{width:100%;height:44px}
+.num.wide.block{height:48px}
+.num input{flex:1 1 auto;min-width:0;width:100%;background:transparent;border:0;outline:0;color:var(--text);font-size:16px;font-weight:700;text-align:right}
+.num.wide.block input{font-size:21px;font-weight:800}
+.num .pre{color:var(--muted);font-size:13px;margin-right:5px;flex:none}
+.num i{font-style:normal;color:var(--muted);font-size:12px;margin-left:4px;flex:none;white-space:nowrap}
+.hintline{font-size:11.5px;color:var(--faint);margin:12px 0 0;line-height:1.55}
+/* results */
+.winner{display:flex;gap:12px;align-items:flex-start;border:1px solid rgba(45,212,191,.45);background:linear-gradient(135deg,rgba(13,148,136,.22),rgba(11,79,108,.16));border-radius:16px;padding:14px 16px;margin-bottom:16px;min-width:0}
+.winner.alive{border-color:rgba(52,211,153,.55);background:linear-gradient(135deg,rgba(16,185,129,.22),rgba(11,79,108,.14))}
+.winner.warn{border-color:rgba(251,191,36,.55);background:linear-gradient(135deg,rgba(245,158,11,.20),rgba(11,79,108,.12))}
+.winner.bad{border-color:rgba(248,113,113,.6);background:linear-gradient(135deg,rgba(239,68,68,.24),rgba(11,79,108,.12))}
+.winner .wtag{flex:none;font-size:9.5px;letter-spacing:.1em;font-weight:800;background:var(--gold);color:var(--gold-ink);border-radius:999px;padding:3px 8px;margin-top:2px;white-space:nowrap}
+.winner.alive .wtag{background:#34D399;color:#04261B}
+.winner.warn .wtag{background:#FBBF24;color:#3B2500}
+.winner.bad .wtag{background:#F87171;color:#3B0A0A}
+.winner .wbody{min-width:0;flex:1}
+.winner b.wt{display:block;font-size:clamp(16px,2.1vw,20px);letter-spacing:-.01em;line-height:1.22;overflow-wrap:anywhere}
+.winner p{margin:4px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.winner p b{color:var(--text);font-weight:700}
+.res-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.big{min-width:0;flex:1 1 46%}
+.big small{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;display:block;margin-bottom:3px;text-transform:uppercase}
+.big span{font-size:clamp(23px,4.2vw,36px);font-weight:800;letter-spacing:-.03em;line-height:1.05;display:block;overflow-wrap:anywhere}
+.big span.pos{color:var(--good)} .big span.neg{color:var(--bad)} .big span.warnc{color:var(--warn)}
+.big.right{text-align:right}
+.big .note{display:block;font-size:11.5px;color:var(--muted);margin-top:4px;font-weight:600;line-height:1.4}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.kpis.k2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 11px;min-width:0}
+.kpi b{display:block;font-size:18px;font-weight:800;letter-spacing:-.01em;overflow-wrap:anywhere}
+.kpi span{display:block;font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.kpi small{display:block;font-size:10.5px;color:var(--faint);margin-top:3px;line-height:1.4}
+.kpi.good b{color:var(--good)} .kpi.warn b{color:var(--warn)} .kpi.bad b{color:var(--bad)}
+.sig{display:inline-block;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.05em;border-radius:999px;padding:2px 7px;margin-top:5px;white-space:nowrap}
+.sig.pass{background:rgba(52,211,153,.16);color:var(--good)}
+.sig.tight{background:rgba(251,191,36,.16);color:var(--warn)}
+.sig.fail{background:rgba(248,113,113,.16);color:var(--bad)}
+.sig.na{background:var(--chip);color:var(--muted)}
+html[data-theme="light"] .sig.pass{background:rgba(5,150,105,.12)}
+html[data-theme="light"] .sig.tight{background:rgba(180,83,9,.12)}
+html[data-theme="light"] .sig.fail{background:rgba(220,38,38,.10)}
+.cmp-note{font-size:11.5px;color:var(--faint);margin-top:12px;line-height:1.55}
+/* chart */
+.chartsec{margin-top:18px}
+.charthead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.charthead h2{margin:0}
+.chartleg{font-size:12px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.chartleg b{color:var(--text)}
+.chartleg .sw{display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--accent);vertical-align:middle;margin-right:5px}
+#chartWrap{margin-top:4px}
+#chartWrap svg{display:block;max-width:100%;height:auto}
+#chartWrap .grid{stroke:var(--line);stroke-width:1}
+#chartWrap .gridx{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4;opacity:.5}
+#chartWrap .axis{stroke:var(--line2);stroke-width:1.2}
+#chartWrap .zero{stroke:var(--bad);stroke-width:1.3;stroke-dasharray:5 4;opacity:.8}
+#chartWrap .ax{fill:var(--faint);font-size:11px;font-family:inherit}
+#chartWrap .area{fill:var(--accent);opacity:.13}
+#chartWrap .area.bad{fill:var(--bad);opacity:.12}
+#chartWrap .area.warn{fill:var(--warn);opacity:.13}
+#chartWrap .line{fill:none;stroke:var(--accent);stroke-width:2.8;stroke-linejoin:round;stroke-linecap:round}
+#chartWrap .line.warn{stroke:var(--warn)}
+#chartWrap .line.bad{stroke:var(--bad)}
+#chartWrap .dot{fill:var(--accent);stroke:var(--panel);stroke-width:1.6}
+#chartWrap .dot.warn{fill:var(--warn)}
+#chartWrap .dot.bad{fill:var(--bad)}
+#chartWrap .bedot{fill:var(--panel);stroke:var(--good);stroke-width:2.4}
+#chartWrap .depdot{fill:var(--bad);stroke:var(--panel);stroke-width:1.8}
+#chartWrap .mk{font-size:11px;font-weight:700;font-family:inherit;fill:var(--good);stroke:none}
+#chartWrap .mk.dep{fill:var(--bad)}
+/* CTA */
+.cta{margin:26px 0 10px;border-radius:22px;background:var(--grad);color:#fff;padding:26px 24px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.9fr);gap:22px;align-items:center;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.cta:before{content:"";position:absolute;right:-90px;top:-90px;width:280px;height:280px;border-radius:50%;background:rgba(255,255,255,.06)}
+.cta .kicker{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:#99F6E4;font-weight:700}
+.cta h2{font-size:clamp(20px,2.8vw,27px);line-height:1.18;margin:8px 0 8px;letter-spacing:-.01em;font-weight:800}
+.cta p{margin:0;color:#CBD5E1;font-size:13.5px;line-height:1.55}
+.cta ul{margin:10px 0 0;padding:0 0 0 16px;color:#D7E3EE;font-size:12.5px;line-height:1.6}
+.cta ul li::marker{color:#5EEAD4}
+.buybox{position:relative;min-width:0}
+.buybox .price{display:flex;align-items:baseline;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.buybox .now{font-size:36px;font-weight:800;letter-spacing:-.02em}
+.buybox .was{font-size:16px;color:#94A3B8;text-decoration:line-through}
+.buybox .save{font-size:11px;font-weight:800;background:#FDE68A;color:#78350F;border-radius:999px;padding:3px 9px;letter-spacing:.04em}
+.btnbuy{display:block;text-align:center;background:#FDE68A;color:#422006;font-weight:800;font-size:15.5px;line-height:1.3;padding:15px 16px;border-radius:14px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.25);overflow-wrap:anywhere}
+.btnbuy:hover{background:#FEF08A}
+.btng{display:block;text-align:center;margin-top:8px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#E6EDF7;font-weight:700;font-size:13px;line-height:1.3;padding:11px 14px;border-radius:12px;text-decoration:none}
+.btng:hover{background:rgba(255,255,255,.14)}
+.buybox small{display:block;margin-top:9px;color:#CBD5E1;font-size:11.5px;text-align:center;line-height:1.5}
+footer{margin-top:26px;padding:18px 0 34px;border-top:1px solid var(--line);color:var(--faint);font-size:11.5px;line-height:1.65}
+footer a{color:var(--muted)}
+footer .src{margin-top:6px}
+footer b{color:var(--muted)}
+@media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .cta{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:520px){
+  .wrap{padding:0 14px}
+  .panel{padding:16px;border-radius:16px}
+  .kpis{gap:6px}
+  .kpi{padding:8px}
+  .kpi b{font-size:15px}
+  .kpi span{font-size:9px;letter-spacing:.03em}
+  .kpi small{font-size:9.5px}
+  .cta{padding:20px 16px}
+  .brand span.tool{display:none}
+  .brand span.sep{display:none}
+  .pricefield input{font-size:26px}
+  .num.wide.block input{font-size:19px}
+}
+@media (max-width:380px){
+  .grid2{gap:0 8px}
+  .num{padding:0 8px}
+  .num input{font-size:15px}
+  .presets .chip{font-size:12px;padding:6px 10px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">SP</div>
+      <b>SheetProof Studio</b><span class="sep">·</span><span class="tool">Startup Runway &amp; Rule of 40 Check</span>
+    </div>
+    <button class="iconbtn" id="themeBtn" type="button" aria-label="Switch colour theme">◐ <span id="themeLabel">Light</span></button>
+  </header>
+
+  <nav class="toolnav" aria-label="SheetProof Studio free calculators">
+    <a href="../">Seller Fee Check ($19)</a>
+    <a href="../debt-payoff/">Debt Payoff ($2.99)</a>
+    <a href="../airbnb-roi/">Airbnb ROI Check ($3.99)</a>
+    <a href="./" aria-current="page">Runway Check ($39)</a>
+  </nav>
+
+  <section class="hero">
+    <span class="eyebrow"><span class="dot"></span> Free 10-second check · SaaS 2027 edition</span>
+    <h1>How many months of cash do you have left? <em>And do you pass Rule of 40?</em></h1>
+    <p class="lede">Type your bank balance, MRR and monthly spend. You get your <b>net burn rate</b>, <b>cash runway and the month it runs out</b> (or <b>DEFAULT ALIVE</b>), <b>LTV:CAC</b>, <b>CAC payback</b>, <b>Rule of 40</b> and a <b>12-month cash chart</b> — the same KPI definitions as the Spreadsheet CFO 2027 workbook.</p>
+  </section>
+
+  <main class="app">
+
+    <!-- INPUTS -->
+    <section class="panel" aria-label="Your numbers">
+      <h2>Your numbers</h2>
+
+      <div class="presets" id="presetChips" role="group" aria-label="Preset scenarios">
+        <button class="chip active" type="button" data-preset="ledgerloop">Example SaaS · LedgerLoop</button>
+        <button class="chip" type="button" data-preset="seed">Seed Stage Burn</button>
+        <button class="chip" type="button" data-preset="bootstrap">Profitable Bootstrapped</button>
+      </div>
+
+      <label class="lbl" for="cash">Cash balance today (USD)</label>
+      <div class="row">
+        <div class="pricefield"><span>$</span><input id="cash" type="number" inputmode="decimal" min="0" max="100000000" step="1000" value="1650000" aria-label="Current cash balance in US dollars"></div>
+      </div>
+      <input id="cashRange" type="range" min="0" max="5000000" step="10000" value="1650000" aria-label="Cash balance slider">
+
+      <label class="lbl" for="mrr">Monthly revenue (MRR)</label>
+      <div class="num wide block"><span class="pre">$</span><input id="mrr" type="number" inputmode="decimal" min="0" max="100000000" step="500" value="39926" aria-label="Monthly recurring revenue in US dollars"><i>/mo</i></div>
+
+      <div class="grid2">
+        <div>
+          <label class="lbl" for="growth">Monthly revenue growth</label>
+          <div class="num wide"><input id="growth" type="number" inputmode="decimal" min="-90" max="100" step="0.1" value="3.8" aria-label="Monthly revenue growth percent"><i>% /mo</i></div>
+        </div>
+        <div>
+          <label class="lbl" for="burn">Monthly total expenses (burn)</label>
+          <div class="num wide"><span class="pre">$</span><input id="burn" type="number" inputmode="decimal" min="0" max="100000000" step="1000" value="77192" aria-label="Monthly total expenses in US dollars"><i>/mo</i></div>
+        </div>
+        <div>
+          <label class="lbl" for="gm">Gross margin</label>
+          <div class="num wide"><input id="gm" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="86.5" aria-label="Gross margin percent"><i>%</i></div>
+        </div>
+        <div>
+          <label class="lbl" for="churn">Monthly churn</label>
+          <div class="num wide"><input id="churn" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="1.25" aria-label="Monthly churn percent"><i>% /mo</i></div>
+        </div>
+        <div>
+          <label class="lbl" for="cac">CAC (cost to acquire a customer)</label>
+          <div class="num wide"><span class="pre">$</span><input id="cac" type="number" inputmode="decimal" min="0" max="10000000" step="100" value="2409" aria-label="Customer acquisition cost in US dollars"></div>
+        </div>
+        <div>
+          <label class="lbl" for="arpu">Monthly ARPU</label>
+          <div class="num wide"><span class="pre">$</span><input id="arpu" type="number" inputmode="decimal" min="0" max="1000000" step="5" value="325" aria-label="Monthly average revenue per user in US dollars"><i>/mo</i></div>
+        </div>
+      </div>
+      <p class="hintline">Burn is your all-in monthly spend (COGS + OpEx). Growth is your net MRR growth per month and compounds. Gross margin and churn feed LTV and CAC payback.</p>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="panel" aria-label="Your results" aria-live="polite">
+      <h2>Your verdict</h2>
+
+      <div class="winner alive" id="verdictBanner">
+        <span class="wtag" id="vTag">DEFAULT ALIVE</span>
+        <div class="wbody">
+          <b class="wt" id="vTitle">Default alive</b>
+          <p id="vSub"></p>
+        </div>
+      </div>
+
+      <div class="res-head">
+        <div class="big">
+          <small id="burnLbl">Net burn rate</small>
+          <span id="netBurn">$37,266/mo</span>
+          <span class="note" id="burnNote"></span>
+        </div>
+        <div class="big right">
+          <small>Cash runway</small>
+          <span id="runwayVal">∞</span>
+          <span class="note" id="runwayNote"></span>
+        </div>
+      </div>
+
+      <div class="kpis k2">
+        <div class="kpi" id="ltvTile">
+          <span>LTV : CAC</span>
+          <b id="ltvCac">9.3x</b>
+          <em class="sig pass" id="ltvSig">PASS · ≥ 3x</em>
+          <small id="ltvNote"></small>
+        </div>
+        <div class="kpi">
+          <span>CAC payback</span>
+          <b id="payback">8.6 mo</b>
+          <small id="paybackNote"></small>
+        </div>
+        <div class="kpi" id="r40Tile">
+          <span>Rule of 40</span>
+          <b id="rule40">-36.9%</b>
+          <em class="sig fail" id="r40Sig">FAIL · &lt; 20%</em>
+          <small id="r40Note"></small>
+        </div>
+        <div class="kpi">
+          <span>Cash at Month 12</span>
+          <b id="cash12">$1,316,780</b>
+          <small id="cash12Note"></small>
+        </div>
+      </div>
+
+      <p class="cmp-note" id="detailNote"></p>
+    </section>
+  </main>
+
+  <section class="panel chartsec" aria-label="12-month cash balance projection">
+    <div class="charthead">
+      <h2>12-month cash balance</h2>
+      <div class="chartleg" id="chartLegend"></div>
+    </div>
+    <div id="chartWrap"></div>
+  </section>
+
+  <section class="cta" aria-label="Spreadsheet CFO 2027 — 11-tab 5-year financial model">
+    <div>
+      <div class="kicker">One month is a check. Five years is a model.</div>
+      <h2>Spreadsheet CFO 2027 — a 3-statement model AI can't break</h2>
+      <p>This free check runs one simplified month. The 11-tab Excel &amp; Google Sheets workbook builds the whole company: a 5-year P&amp;L, Balance Sheet and Cash Flow tied together, 35 live health checks at 0.00, DCF and two 5×5 sensitivity grids — plus 7 Claude/ChatGPT skills in the Bundle.</p>
+      <ul>
+        <li><b>11 tabs</b> — Revenue drivers → COGS &amp; OpEx → Debt &amp; CapEx → P&amp;L → Balance Sheet → Cash Flow → KPI &amp; Valuation → Dashboard</li>
+        <li><b>35 live health checks</b> — Assets = Liabilities + Equity reads 0.00 every year; 22/22 fault injections caught</li>
+        <li><b>SaaS / E-Commerce / Digital presets</b> · Year-1 monthly build · LTV:CAC, payback, Rule of 40, burn and runway on live formulas</li>
+        <li><b>Worked example</b> (LedgerLoop Software, ~$0.6M → ~$2.4M) + 10-page Quick Start Guide</li>
+        <li>130 oracle cases · 24,700 values · 0 mismatches · no macros · Excel 2016+ &amp; Google Sheets</li>
+      </ul>
+    </div>
+    <div class="buybox">
+      <div class="price"><span class="now">$29</span><span class="was">$39</span><span class="save">LAUNCH · CFOPRO</span></div>
+      <a class="btnbuy" id="buyBtn" href="https://sheetproof.gumroad.com/l/spreadsheet-cfo-2027/CFOPRO" target="_blank" rel="noopener">Get Spreadsheet CFO 2027 — Core $39 · Launch $29 w/ CFOPRO →</a>
+      <small>11-tab model + worked example + 10-page guide · Instant download · Bundle with the 7-skill Claude/ChatGPT pack +$20 at checkout</small>
+      <a class="btng" id="starterBtn" href="https://sheetproof.gumroad.com/l/spreadsheet-cfo-starter-2027" target="_blank" rel="noopener">Try Free $0+ Runway Starter →</a>
+    </div>
+  </section>
+
+  <nav class="toolnav bottom" aria-label="SheetProof Studio free calculators">
+    <a href="../">Seller Fee Check ($19)</a>
+    <a href="../debt-payoff/">Debt Payoff ($2.99)</a>
+    <a href="../airbnb-roi/">Airbnb ROI Check ($3.99)</a>
+    <a href="./">Runway Check ($39)</a>
+  </nav>
+
+  <footer>
+    <div><b>How this is calculated.</b> Same KPI definitions as the Spreadsheet CFO 2027 workbook (KPI_Valuation tab). <b>Net burn rate</b> = monthly total expenses − MRR (the workbook's monthly burn is −FCF ÷ 12; this free check uses the simplified pre-tax, no-working-capital month). <b>Cash runway</b> projects month-end cash with MRR compounding at your monthly growth rate and expenses held flat — the Default Alive test: if profit arrives before cash reaches $0 the badge reads DEFAULT ALIVE; otherwise runway = months until cash hits $0 (PASS ≥ 12 months · WARN 6–12 · FAIL &lt; 6, the workbook's runway_status bands). <b>LTV</b> = ARPU × gross margin ÷ monthly churn · <b>CAC payback</b> = CAC ÷ (ARPU × gross margin) months · <b>LTV:CAC</b> = LTV ÷ CAC (PASS ≥ 3x · WARN 1–3x · FAIL &lt; 1x) · <b>Rule of 40</b> = annualised growth ((1 + monthly growth)^12 − 1) + EBITDA margin ((MRR − expenses) ÷ MRR) (PASS ≥ 40% · WARN 20–40% · FAIL &lt; 20%).</div>
+    <div class="src">Simplified pre-tax monthly check — not accounting, tax or investment advice. · © SheetProof Studio · <a href="https://sheetproof.gumroad.com/l/spreadsheet-cfo-2027/CFOPRO" target="_blank" rel="noopener">Full workbook on Gumroad</a></div>
+  </footer>
+</div>
+
+<noscript><div style="padding:20px;text-align:center">This free calculator needs JavaScript. The full workbook (Spreadsheet CFO 2027) works in Excel without macros.</div></noscript>
+
+<script id="runway-engine">
+/* ------------------------------------------------------------------
+   ENGINE — monthly SaaS runway model.
+   Definitions mirror Spreadsheet CFO 2027 build/model.py (KPI_Valuation):
+     monthly burn  = -FCF/12 when FCF < 0            -> max(0, burn - MRR)
+     runway        = cash / monthly burn             -> months until projected cash < $0 ("Profitable" when profit >= 0)
+     runway status = <6 FAIL, <12 WARN, else PASS    -> same bands
+     LTV           = price * gm / churn              -> ARPU * gm / monthly churn
+     CAC payback   = cac / (price * gm / 12)          -> CAC / (ARPU * gm)  [months]
+     LTV:CAC       = LTV / CAC
+     Rule of 40    = revenue growth YoY + EBITDA margin
+   Exposes: window.RunwayCheck = { PRESETS, compute, rule40Status, ltvCacStatus, DEFAULTS }
+   ------------------------------------------------------------------ */
+(function(){
+  "use strict";
+  var MAX_MONTHS = 1200;
+  var PROJECTION_MONTHS = 12;
+
+  var PRESETS = {
+    ledgerloop: { key: "ledgerloop", name: "Example SaaS · LedgerLoop",
+      cash: 1650000, mrr: 39926, growth: 3.8, burn: 77192, gm: 86.5, churn: 1.25, cac: 2409, arpu: 325 },
+    seed: { key: "seed", name: "Seed Stage Burn",
+      cash: 425000, mrr: 34000, growth: 6.0, burn: 118000, gm: 77, churn: 2.4, cac: 4600, arpu: 350 },
+    bootstrap: { key: "bootstrap", name: "Profitable Bootstrapped",
+      cash: 420000, mrr: 98000, growth: 3.0, burn: 86000, gm: 89, churn: 1.1, cac: 1900, arpu: 410 }
+  };
+  var DEFAULTS = (function(){
+    var d = {};
+    ["cash","mrr","growth","burn","gm","churn","cac","arpu"].forEach(function(k){ d[k] = PRESETS.ledgerloop[k]; });
+    return d;
+  })();
+
+  function rule40Status(score){
+    if (score === null || score === undefined || !isFinite(score)) return "n/a";
+    if (score >= 0.40) return "PASS";
+    if (score >= 0.20) return "WARN";
+    return "FAIL";
+  }
+  function ltvCacStatus(multiple){
+    if (multiple === null || multiple === undefined || !isFinite(multiple)) return "n/a";
+    if (multiple >= 3.0) return "PASS";
+    if (multiple >= 1.0) return "WARN";
+    return "FAIL";
+  }
+
+  function compute(raw){
+    var cash = Number(raw.cash) || 0;
+    var mrr = Number(raw.mrr) || 0;
+    var growthPct = Number(raw.growth) || 0;
+    var burn = Number(raw.burn) || 0;
+    var gmPct = Number(raw.gm) || 0;
+    var churnPct = Number(raw.churn) || 0;
+    var cac = Number(raw.cac) || 0;
+    var arpu = Number(raw.arpu) || 0;
+
+    var g = growthPct / 100;
+    var gm = gmPct / 100;
+    var churn = churnPct / 100;
+    var base = 1 + g;
+
+    var out = {};
+    out.gross_profit = mrr * gm;
+    out.ebitda = mrr - burn;
+    out.ebitda_margin = mrr > 0 ? (mrr - burn) / mrr : null;
+    out.net_burn = burn - mrr;
+    out.monthly_burn = (burn - mrr) > 0 ? (burn - mrr) : 0;
+    out.profitable = (mrr - burn) >= 0;
+
+    /* ---- unit economics ---- */
+    var ltv = churn > 0 ? (arpu * gm / churn) : null;
+    out.ltv = ltv;
+    out.cac = cac;
+    out.ltv_cac = (ltv !== null && cac > 0) ? (ltv / cac) : null;
+    out.ltv_cac_status = ltvCacStatus(out.ltv_cac);
+    out.cac_payback = (arpu * gm) > 0 ? (cac / (arpu * gm)) : null;
+
+    /* ---- Rule of 40 ---- */
+    out.yoy_growth = base > 0 ? (Math.pow(base, 12) - 1) : null;
+    var r40 = null;
+    if (out.yoy_growth !== null && out.ebitda_margin !== null) r40 = out.yoy_growth + out.ebitda_margin;
+    out.rule40 = r40;
+    out.rule40_status = rule40Status(r40);
+
+    /* ---- 12-month cash projection (Month 1 = the month you just entered) ---- */
+    out.cash_0 = cash;
+    var c = cash;
+    for (var m = 1; m <= PROJECTION_MONTHS; m++){
+      var rev = (base > 0 && mrr > 0) ? (mrr * Math.pow(base, m - 1)) : 0;
+      var profit = rev - burn;
+      c = c + profit;
+      if (m === 1){ out.rev_m1 = rev; out.profit_m1 = profit; }
+      if (m === PROJECTION_MONTHS) out.rev_m12 = rev;
+      out["cash_m" + m] = c;
+    }
+    out.cash_m12 = out["cash_m" + PROJECTION_MONTHS];
+
+    /* ---- cash runway / Default Alive ---- */
+    var state = null, runwayMonths = null, depletionMonth = null, breakevenMonth = null;
+    if (out.ebitda >= 0){
+      state = "profitable";
+      breakevenMonth = 1;
+    } else if (g === 0 || mrr <= 0){
+      /* flat revenue -> runway is closed-form: cash / (burn - MRR) */
+      var outFlat = burn - mrr;
+      runwayMonths = outFlat > 0 ? cash / outFlat : 0;
+      depletionMonth = Math.max(1, Math.ceil(runwayMonths));
+      state = "out_of_cash";
+    } else {
+      var cc = cash;
+      for (var k = 1; k <= MAX_MONTHS; k++){
+        var revK = (base > 0 && mrr > 0) ? (mrr * Math.pow(base, k - 1)) : 0;
+        var profitK = revK - burn;
+        if (profitK >= 0){ state = "default_alive"; breakevenMonth = k; break; }
+        if (cc + profitK <= 0){
+          var outMonth = burn - revK;
+          runwayMonths = (k - 1) + (outMonth > 0 ? cc / outMonth : 0);
+          depletionMonth = k;
+          state = "out_of_cash";
+          break;
+        }
+        cc += profitK;
+      }
+      if (state === null){
+        if (base > 1){
+          /* survived 100 years while growing -> profit arrives at the analytic break-even month */
+          state = "default_alive";
+          if (mrr > 0 && burn > mrr){
+            breakevenMonth = Math.ceil(Math.log(burn / mrr) / Math.log(base)) + 1;
+          }
+        } else {
+          var lastRev = (base > 0 && mrr > 0) ? (mrr * Math.pow(base, MAX_MONTHS - 1)) : 0;
+          var outTail = burn - lastRev;
+          runwayMonths = MAX_MONTHS + (outTail > 0 ? cc / outTail : 0);
+          depletionMonth = Math.max(1, Math.ceil(runwayMonths));
+          state = "out_of_cash";
+        }
+      }
+    }
+    out.runway_state = state;
+    out.runway_months = runwayMonths;
+    out.depletion_month = depletionMonth;
+    out.breakeven_month = breakevenMonth;
+    var status;
+    if (state === "out_of_cash"){
+      status = runwayMonths < 6 ? "FAIL" : (runwayMonths < 12 ? "WARN" : "PASS");
+    } else {
+      status = "PASS";
+    }
+    out.runway_status = status;
+    out.runway_badge = (state === "profitable" || state === "default_alive") ? "ALIVE" : status;
+    return out;
+  }
+
+  window.RunwayCheck = {
+    MAX_MONTHS: MAX_MONTHS,
+    PROJECTION_MONTHS: PROJECTION_MONTHS,
+    PRESETS: PRESETS,
+    DEFAULTS: DEFAULTS,
+    rule40Status: rule40Status,
+    ltvCacStatus: ltvCacStatus,
+    compute: compute
+  };
+})();
+</script>
+
+<script>
+/* ------------------------------------------------------------------
+   UI
+   ------------------------------------------------------------------ */
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  function qsa(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function nv(id, def){ var el = $(id); var n = el ? Number(el.value) : NaN; return isFinite(n) ? n : def; }
+  function clampNum(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+  var INPUT_IDS = ["cash","cashRange","mrr","growth","burn","gm","churn","cac","arpu"];
+
+  function readUI(){
+    return {
+      cash: Math.max(0, nv("cash", 1650000)),
+      mrr: Math.max(0, nv("mrr", 39926)),
+      growth: clampNum(nv("growth", 3.8), -90, 100),
+      burn: Math.max(0, nv("burn", 77192)),
+      gm: clampNum(nv("gm", 86.5), 0, 100),
+      churn: clampNum(nv("churn", 1.25), 0, 100),
+      cac: Math.max(0, nv("cac", 2409)),
+      arpu: Math.max(0, nv("arpu", 325))
+    };
+  }
+
+  function money(x, dec){
+    if (x === null || x === undefined || !isFinite(x)) return "—";
+    var d = dec || 0;
+    var v = x;
+    if (d === 0 && Math.abs(v) < 0.5) v = 0;
+    var neg = v < 0;
+    var a = Math.abs(v).toLocaleString("en-US", {minimumFractionDigits:d, maximumFractionDigits:d});
+    return (neg ? "-$" : "$") + a;
+  }
+  function pct(x, d){
+    if (x === null || x === undefined || !isFinite(x)) return "—";
+    var v = x * 100;
+    if (Math.abs(v) < 0.05) v = 0;
+    return v.toFixed(d === undefined ? 1 : d) + "%";
+  }
+  function mult1(x){ return (x === null || x === undefined || !isFinite(x)) ? "—" : x.toFixed(1) + "x"; }
+  function months1(x){ return (x === null || x === undefined || !isFinite(x)) ? "—" : x.toFixed(1) + " mo"; }
+
+  function axisMoney(v){
+    var a = Math.abs(v);
+    var neg = v < -0.5;
+    var s;
+    if (a >= 1e6) s = "$" + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + "M";
+    else if (a >= 1e3) s = "$" + Math.round(a / 1e3) + "k";
+    else s = "$" + Math.round(a);
+    if (s === "$0k" || s === "$0.0M") s = "$0";
+    return (neg ? "-" : "") + s;
+  }
+
+  var lastResult = null;
+
+  function drawChart(){
+    var res = lastResult;
+    if (!res) return;
+    var wrap = $("chartWrap");
+    var W = Math.max(280, Math.floor(wrap.clientWidth || 320));
+    var small = W < 480;
+    var H = small ? 220 : 290;
+    var padL = small ? 48 : 62, padR = 14, padT = 16, padB = 34;
+    var f2 = function(v){ return v.toFixed(2); };
+
+    var vals = [res.cash_0];
+    for (var i = 1; i <= 12; i++) vals.push(res["cash_m" + i]);
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (hi === lo) hi = lo + 1000;
+    var span = hi - lo;
+    var plo = lo - span * 0.06, phi = hi + span * 0.06;
+    if (lo >= 0 && plo < 0) plo = 0;
+    /* nice round y ticks */
+    var rawStep = (phi - plo) / 4;
+    var mag = Math.pow(10, Math.floor(Math.log(rawStep) / Math.LN10));
+    var norm = rawStep / mag;
+    var step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+    var yMin = Math.floor(plo / step) * step;
+    var yMax = Math.ceil(phi / step) * step;
+    if (yMax <= yMin) yMax = yMin + step;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    function X(m){ return padL + (m / 12) * plotW; }
+    function Y(v){ return padT + (1 - (v - yMin) / (yMax - yMin)) * plotH; }
+
+    var tone = "";
+    if (res.runway_state === "out_of_cash"){
+      tone = res.runway_status === "FAIL" ? " bad" : (res.runway_status === "WARN" ? " warn" : "");
+    }
+
+    var out = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Projected month-end cash balance for the next 12 months">';
+    /* horizontal grid + y labels */
+    for (var gv = yMin; gv <= yMax + step * 0.5; gv += step){
+      var gy = Y(gv);
+      if (gy < padT - 1 || gy > H - padB + 1) continue;
+      out += '<line class="grid" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + f2(gy) + '" y2="' + f2(gy) + '"/>';
+      out += '<text class="ax" x="' + (padL - 6) + '" y="' + f2(gy + 3.5) + '" text-anchor="end">' + axisMoney(gv) + '</text>';
+    }
+    /* vertical grid + x labels */
+    for (var t = 0; t <= 12; t += 2){
+      var tx = X(t);
+      out += '<line class="gridx" x1="' + f2(tx) + '" x2="' + f2(tx) + '" y1="' + padT + '" y2="' + (H - padB) + '"/>';
+      var anchor = t === 0 ? "start" : (t === 12 ? "end" : "middle");
+      out += '<text class="ax" x="' + f2(tx) + '" y="' + (H - padB + 16) + '" text-anchor="' + anchor + '">' + (t === 0 ? "Now" : "M" + t) + '</text>';
+    }
+    /* zero line when the curve crosses it */
+    if (yMin < 0 && yMax > 0){
+      out += '<line class="zero" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + f2(Y(0)) + '" y2="' + f2(Y(0)) + '"/>';
+    }
+    /* area + line */
+    var baseV = yMin < 0 ? 0 : yMin;
+    var dLine = "M " + f2(X(0)) + " " + f2(Y(vals[0]));
+    for (var m = 1; m <= 12; m++) dLine += " L " + f2(X(m)) + " " + f2(Y(vals[m]));
+    var dArea = dLine + " L " + f2(X(12)) + " " + f2(Y(baseV)) +
+                " L " + f2(X(0)) + " " + f2(Y(baseV)) + " Z";
+    out += '<path class="area' + tone + '" d="' + dArea + '"/>';
+    out += '<path class="line' + tone + '" d="' + dLine + '"/>';
+    for (var d = 0; d <= 12; d++){
+      out += '<circle class="dot' + tone + '" cx="' + f2(X(d)) + '" cy="' + f2(Y(vals[d])) + '" r="' + (d === 0 || d === 12 ? 4.2 : 2.6) + '"/>';
+    }
+    /* markers: depletion (out of cash) or break-even (default alive) inside 12 months */
+    if (res.runway_state === "out_of_cash" && res.runway_months <= 12){
+      var cx = X(res.runway_months), cy = Y(0);
+      out += '<circle class="depdot" cx="' + f2(cx) + '" cy="' + f2(cy) + '" r="5"/>';
+      var lbl = "Cash $0 · Month " + res.depletion_month;
+      var anch = cx > W * 0.62 ? "end" : "start";
+      var lx = cx + (anch === "end" ? -8 : 8);
+      out += '<text class="mk dep" x="' + f2(lx) + '" y="' + f2(Math.max(padT + 11, cy - 9)) + '" text-anchor="' + anch + '">' + lbl + '</text>';
+    } else if (res.runway_state === "default_alive" && res.breakeven_month !== null && res.breakeven_month <= 12){
+      var bx = X(res.breakeven_month), by = Y(res["cash_m" + res.breakeven_month]);
+      out += '<circle class="bedot" cx="' + f2(bx) + '" cy="' + f2(by) + '" r="4.6"/>';
+      var bAnch = bx > W * 0.66 ? "end" : "middle";
+      out += '<text class="mk" x="' + f2(bx) + '" y="' + f2(Math.max(padT + 11, by - 10)) + '" text-anchor="' + bAnch + '">Break-even M' + res.breakeven_month + '</text>';
+    }
+    out += '</svg>';
+    wrap.innerHTML = out;
+  }
+
+  function setSig(el, status){
+    el.className = "sig " + (status === "PASS" ? "pass" : status === "WARN" ? "tight" : status === "FAIL" ? "fail" : "na");
+  }
+  function tileCls(status){ return "kpi" + (status === "PASS" ? " good" : status === "WARN" ? " warn" : status === "FAIL" ? " bad" : ""); }
+
+  function render(){
+    var inp = readUI();
+    var res = window.RunwayCheck.compute(inp);
+    lastResult = res;
+    var alive = (res.runway_state === "profitable" || res.runway_state === "default_alive");
+    var gm = inp.gm / 100, g = inp.growth / 100;
+
+    /* ---- verdict banner ---- */
+    var banner = $("verdictBanner");
+    banner.className = "winner" + (alive ? " alive" : (res.runway_status === "FAIL" ? " bad" : res.runway_status === "WARN" ? " warn" : ""));
+    if (res.runway_state === "profitable"){
+      $("vTag").textContent = "DEFAULT ALIVE";
+      $("vTitle").textContent = "Profitable today — you add " + money(res.ebitda) + " to cash every month";
+      $("vSub").innerHTML = "Revenue covers your burn in Month 1. At <b>" + pct(g, 1) + "/mo</b> growth, cash reaches <b>" +
+        money(res.cash_m12) + "</b> by Month 12.";
+    } else if (res.runway_state === "default_alive"){
+      $("vTag").textContent = "DEFAULT ALIVE";
+      if (res.breakeven_month !== null){
+        $("vTitle").textContent = "Default alive — profitable by Month " + res.breakeven_month + ", before cash runs out";
+        $("vSub").innerHTML = "Net burn is <b>" + money(res.net_burn) + "/mo</b> today. With expenses held flat at " + money(inp.burn) +
+          " and MRR growing <b>" + pct(g, 1) + "/mo</b>, revenue covers burn at Month " + res.breakeven_month +
+          " while cash stays above $0 (Month 12: <b>" + money(res.cash_m12) + "</b>).";
+      } else {
+        $("vTitle").textContent = "Default alive — cash never runs out at this growth rate";
+        $("vSub").innerHTML = "Net burn is <b>" + money(res.net_burn) + "/mo</b>, but MRR growing " + pct(g, 1) +
+          "/mo reaches break-even long before your cash does.";
+      }
+    } else {
+      $("vTag").textContent = "RUNWAY " + res.runway_status;
+      $("vTitle").textContent = "Cash runs out in Month " + res.depletion_month + " — " + res.runway_months.toFixed(1) + " months of runway";
+      $("vSub").innerHTML = "Net burn is <b>" + money(res.net_burn) + "/mo</b> (" + money(inp.burn) + " burn − " + money(inp.mrr) +
+        " MRR). Break-even needs MRR of <b>" + money(inp.burn) + "</b> or a <b>" + money(res.net_burn) +
+        "/mo</b> burn cut — otherwise cash hits $0 in Month " + res.depletion_month + ".";
+    }
+
+    /* ---- net burn / profit headline ---- */
+    var nb = $("netBurn");
+    if (res.profitable){
+      $("burnLbl").textContent = "Monthly profit (EBITDA)";
+      nb.textContent = "+" + money(res.ebitda) + "/mo";
+      nb.className = "pos";
+      $("burnNote").textContent = money(inp.mrr) + " MRR − " + money(inp.burn) + " expenses";
+    } else {
+      $("burnLbl").textContent = "Net burn rate";
+      nb.textContent = money(res.net_burn) + "/mo";
+      nb.className = "neg";
+      $("burnNote").textContent = money(inp.burn) + " expenses − " + money(inp.mrr) + " MRR";
+    }
+
+    /* ---- cash runway headline ---- */
+    var rv = $("runwayVal");
+    if (alive){
+      rv.textContent = "∞";
+      rv.className = "pos";
+      $("runwayNote").textContent = res.runway_state === "profitable"
+        ? "Profitable today · no depletion"
+        : "Break-even at Month " + res.breakeven_month + " · cash never hits $0";
+    } else {
+      rv.textContent = res.runway_months.toFixed(1) + " mo";
+      rv.className = res.runway_status === "FAIL" ? "neg" : (res.runway_status === "WARN" ? "warnc" : "pos");
+      $("runwayNote").textContent = "Cash hits $0 in Month " + res.depletion_month +
+        (res.runway_status === "FAIL" ? " · under 6 months — act now" : (res.runway_status === "WARN" ? " · under 12 months — start planning" : " · 12+ months of runway"));
+    }
+
+    /* ---- LTV:CAC ---- */
+    $("ltvTile").className = tileCls(res.ltv_cac_status);
+    $("ltvCac").textContent = mult1(res.ltv_cac);
+    var ls = $("ltvSig"); setSig(ls, res.ltv_cac_status);
+    ls.textContent = res.ltv_cac_status === "PASS" ? "PASS · ≥ 3x"
+      : res.ltv_cac_status === "WARN" ? "WARN · 1–3x"
+      : res.ltv_cac_status === "FAIL" ? "FAIL · < 1x" : "n/a · churn 0%";
+    $("ltvNote").textContent = res.ltv === null
+      ? "Enter a monthly churn above 0 to value a customer"
+      : "LTV " + money(res.ltv) + " = " + money(inp.arpu) + " × " + pct(gm, 1) + " ÷ " + pct(inp.churn / 100, 2) + " · CAC " + money(res.cac);
+
+    /* ---- CAC payback ---- */
+    $("payback").textContent = months1(res.cac_payback);
+    $("paybackNote").textContent = res.cac_payback === null
+      ? "Needs ARPU and gross margin above 0"
+      : "Gross profit " + money(inp.arpu * gm, 0) + " / customer / mo → CAC " + money(res.cac) + " back in " + res.cac_payback.toFixed(1) + " months";
+
+    /* ---- Rule of 40 ---- */
+    $("r40Tile").className = tileCls(res.rule40_status);
+    $("rule40").textContent = res.rule40 === null ? "—" : pct(res.rule40, 1);
+    var rs = $("r40Sig"); setSig(rs, res.rule40_status);
+    rs.textContent = res.rule40_status === "PASS" ? "PASS · ≥ 40%"
+      : res.rule40_status === "WARN" ? "WARN · 20–40%"
+      : res.rule40_status === "FAIL" ? "FAIL · < 20%" : "n/a";
+    $("r40Note").textContent = (res.yoy_growth === null || res.ebitda_margin === null)
+      ? "Needs MRR above $0"
+      : "Growth " + pct(res.yoy_growth, 1) + " + margin " + pct(res.ebitda_margin, 1);
+
+    /* ---- Cash at Month 12 ---- */
+    var c12 = $("cash12");
+    c12.textContent = money(res.cash_m12);
+    c12.className = res.cash_m12 < 0 ? "neg" : "";
+    $("cash12Note").textContent = "from " + money(inp.cash) + " today · Month 12 MRR " + money(res.rev_m12);
+
+    $("detailNote").textContent = "Month 1 = now. MRR " + money(inp.mrr) + " compounds " + pct(g, 1) + "/mo → Month 12 MRR " +
+      money(res.rev_m12) + ". Expenses are held flat at " + money(inp.burn) + "/mo for the Default Alive test.";
+
+    /* ---- chart legend + chart ---- */
+    $("chartLegend").innerHTML = '<span><i class="sw"></i>Month-end cash</span>' +
+      '<span>Month 12 <b>' + money(res.cash_m12) + '</b></span>';
+    drawChart();
+  }
+
+  /* preset chips */
+  qsa("#presetChips .chip").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var p = window.RunwayCheck.PRESETS[btn.getAttribute("data-preset")];
+      if (!p) return;
+      $("cash").value = p.cash;
+      $("cashRange").value = Math.min(Number($("cashRange").max), p.cash);
+      $("mrr").value = p.mrr;
+      $("growth").value = p.growth;
+      $("burn").value = p.burn;
+      $("gm").value = p.gm;
+      $("churn").value = p.churn;
+      $("cac").value = p.cac;
+      $("arpu").value = p.arpu;
+      qsa("#presetChips .chip").forEach(function(c){ c.classList.toggle("active", c === btn); });
+      render();
+    });
+  });
+
+  /* cash field + slider sync */
+  $("cash").addEventListener("input", function(){
+    var v = Math.max(0, Number($("cash").value) || 0);
+    $("cashRange").value = Math.min(Number($("cashRange").max), v);
+  });
+  $("cashRange").addEventListener("input", function(){
+    $("cash").value = Number($("cashRange").value);
+  });
+
+  INPUT_IDS.forEach(function(id){
+    var el = $(id);
+    if (!el) return;
+    el.addEventListener("input", function(){
+      if (id !== "cash" && id !== "cashRange"){
+        qsa("#presetChips .chip").forEach(function(c){ c.classList.remove("active"); });
+      }
+      render();
+    });
+    el.addEventListener("change", render);
+  });
+
+  window.addEventListener("resize", function(){ drawChart(); });
+
+  /* theme */
+  function applyTheme(t){
+    document.documentElement.setAttribute("data-theme", t);
+    $("themeLabel").textContent = t === "dark" ? "Light" : "Dark";
+    try { localStorage.setItem("runway-theme", t); } catch (e) {}
+  }
+  (function initTheme(){
+    var t = null;
+    try { t = new URLSearchParams(location.search).get("theme"); } catch (e) {}
+    if (t !== "dark" && t !== "light") {
+      try { t = localStorage.getItem("runway-theme"); } catch (e) {}
+    }
+    if (t !== "dark" && t !== "light") {
+      t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark";
+    }
+    applyTheme(t);
+  })();
+  $("themeBtn").addEventListener("click", function(){
+    applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
