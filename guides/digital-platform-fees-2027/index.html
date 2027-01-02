@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2027 Digital Platform Fee Comparison: Etsy vs Gumroad vs Payhip vs Polar vs Ko-fi</title>
+<meta name="description" content="2027 digital platform fee comparison for non-US sellers: Etsy vs Gumroad vs Payhip vs Polar vs Ko-fi — real rates, FX and fee-VAT differences, a $24 worked example and a free 10-second calculator.">
+<meta name="keywords" content="digital platform fees 2027, Etsy vs Gumroad fees, Gumroad vs Payhip vs Polar vs Ko-fi, Etsy seller fees Korea, Etsy non-US payment processing, Gumroad Discover 30%, fee VAT, Polar Merchant of Record, digital product fees comparison">
+<meta name="robots" content="index, follow">
+<meta name="author" content="SheetProof Studio">
+<meta name="theme-color" content="#0B1220">
+<link rel="canonical" href="https://witheunji1021-ops.github.io/-/guides/digital-platform-fees-2027/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SheetProof Studio">
+<meta property="og:title" content="2027 Digital Platform Fee Comparison: Etsy vs Gumroad vs Payhip vs Polar vs Ko-fi">
+<meta property="og:description" content="Real 2027 rates for five digital-product platforms, the non-US FX and fee-VAT leaks, a $24 worked example and a free 10-second calculator.">
+<meta property="og:url" content="https://witheunji1021-ops.github.io/-/guides/digital-platform-fees-2027/">
+<meta property="og:image" content="https://witheunji1021-ops.github.io/-/guides/digital-platform-fees-2027/og.png">
+<meta property="og:image:width" content="600">
+<meta property="og:image:height" content="600">
+<meta property="og:image:alt" content="2027 Digital Platform Fee Comparison — Etsy vs Gumroad vs Payhip vs Polar vs Ko-fi">
+<meta property="article:published_time" content="2027-01-03">
+<meta property="article:modified_time" content="2027-01-03">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="2027 Digital Platform Fee Comparison: Etsy vs Gumroad vs Payhip vs Polar vs Ko-fi">
+<meta name="twitter:description" content="Real 2027 platform fees, non-US FX and fee-VAT differences, and what each platform pays on a $24 sale.">
+<meta name="twitter:image" content="https://witheunji1021-ops.github.io/-/guides/digital-platform-fees-2027/og.png">
+<meta name="twitter:image:alt" content="2027 Digital Platform Fee Comparison — SheetProof Studio">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "2027 Digital Platform Fee Comparison: Etsy vs Gumroad vs Payhip vs Polar vs Ko-fi",
+  "description": "A 2027 fee comparison for digital-product sellers: official platform rates, the payment-processing, payout-FX and fee-VAT differences that hit non-US sellers, and what each platform nets on a $24 sale.",
+  "datePublished": "2027-01-03",
+  "dateModified": "2027-01-03",
+  "inLanguage": "en",
+  "author": {"@type": "Organization", "name": "SheetProof Studio", "url": "https://sheetproof.gumroad.com/"},
+  "publisher": {"@type": "Organization", "name": "SheetProof Studio", "url": "https://sheetproof.gumroad.com/"},
+  "mainEntityOfPage": {"@type": "WebPage", "@id": "https://witheunji1021-ops.github.io/-/guides/digital-platform-fees-2027/"},
+  "image": "https://witheunji1021-ops.github.io/-/guides/digital-platform-fees-2027/og.png",
+  "about": [
+    {"@type": "Thing", "name": "Etsy seller fees"},
+    {"@type": "Thing", "name": "Gumroad fees"},
+    {"@type": "Thing", "name": "Payhip fees"},
+    {"@type": "Thing", "name": "Polar fees"},
+    {"@type": "Thing", "name": "Ko-fi fees"},
+    {"@type": "Thing", "name": "Digital product platform fee comparison"}
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Which platform has the lowest fees for a $24 digital product in 2027?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Under our default non-US assumptions at $24, the net before income tax is: Polar $21.86, Payhip Free $20.80, Ko-fi Shop $20.80, Gumroad Direct $20.10, Etsy (Korea) $19.92, and Gumroad Discover $16.80. Polar has the lowest modeled fees, but Etsy brings its own buyer traffic, while Gumroad, Payhip, Polar and Ko-fi need your own audience."}
+    },
+    {
+      "@type": "Question",
+      "name": "Why are Etsy fees higher for sellers outside the US?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Etsy's payment processing for Korea is 6.5% + $0.30 per order, versus 3% + $0.25 for US sellers. Korean sellers also receive Etsy payouts through Payoneer ($1.50 per withdrawal plus a 1.2–4% conversion spread) and may see fee VAT, which Etsy lists Korea as subject to without publishing a rate."}
+    },
+    {
+      "@type": "Question",
+      "name": "How much does Gumroad Discover take?",
+      "acceptedAnswer": {"@type": "Answer", "text": "30% flat, with card processing included. A sale through your own Gumroad link is 10% + $0.50 plus card processing of 2.9% + $0.30 (about 12.9% + $0.80), and above $20,000 per month or $100,000 per year the direct rate drops to 5% + $0.50."}
+    },
+    {
+      "@type": "Question",
+      "name": "Can sellers in South Korea use Payhip and Ko-fi?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Yes, through PayPal. Stripe payments does not support Korea, so Payhip and Ko-fi payouts run on PayPal; Payhip lists Korea among the countries that need a PayPal Business account. PayPal's non-US receiving fee (4.4% + $0.30) and 3% conversion spread apply — those PayPal rates are a third-party summary, so check your PayPal statement."}
+    },
+    {
+      "@type": "Question",
+      "name": "Does Polar charge sales tax or VAT?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Polar is a Merchant of Record: it calculates and remits sales tax and VAT on your sales. Its Starter fee is 5% + $0.50, plus 1.5% for cards issued outside the US, plus payout costs (0.25% + $0.25 per withdrawal and 0–1.25% cross-border)."}
+    },
+    {
+      "@type": "Question",
+      "name": "How do I calculate fees for my own price?",
+      "acceptedAnswer": {"@type": "Answer", "text": "Use the free Seller Fee Check at witheunji1021-ops.github.io/-/. Enter your price, pick a platform and region, and it shows every fee, three hidden fee leaks and a five-platform comparison at the same price. Rates were checked January 2, 2027."}
+    }
+  ]
+}
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F766E'/%3E%3Ctext x='32' y='43' font-family='Arial' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3ESP%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0B1220; --bg2:#0E1628; --panel:#111B2E; --panel2:#0F1829; --line:#1E2A44; --line2:#2A3A5C;
+  --text:#E6EDF7; --muted:#94A3B8; --faint:#64748B;
+  --accent:#2DD4BF; --accent-ink:#042F2E; --accent2:#38BDF8;
+  --good:#34D399; --warn:#FBBF24; --bad:#F87171;
+  --chip:#16233B; --track:#1B2942;
+  --shadow:0 18px 50px rgba(0,0,0,.35);
+  --grad:linear-gradient(135deg,#0F766E 0%,#0B4F6C 55%,#0F2A44 100%);
+  --input-bg:#0C1526; --gold:#FDE68A; --gold-ink:#422006;
+  color-scheme:dark;
+}
+html[data-theme="light"]{
+  --bg:#F4F7FB; --bg2:#EEF3F9; --panel:#FFFFFF; --panel2:#F8FAFC; --line:#E2E8F0; --line2:#CBD5E1;
+  --text:#0F172A; --muted:#64748B; --faint:#94A3B8;
+  --accent:#0F766E; --accent-ink:#FFFFFF; --accent2:#0369A1;
+  --good:#059669; --warn:#B45309; --bad:#DC2626;
+  --chip:#F1F5F9; --track:#E2E8F0;
+  --shadow:0 18px 45px rgba(15,23,42,.10);
+  --grad:linear-gradient(135deg,#0F766E 0%,#0E5A6B 55%,#123A5A 100%);
+  --input-bg:#FFFFFF; --gold:#FDE68A; --gold-ink:#422006;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Liberation Sans",sans-serif;background:radial-gradient(1000px 520px at 82% -8%,rgba(45,212,191,.10),transparent 62%),var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased;}
+html[data-theme="light"] body{background:radial-gradient(1000px 520px at 82% -8%,rgba(15,118,110,.08),transparent 62%),var(--bg)}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 6px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.mark{width:34px;height:34px;border-radius:10px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;letter-spacing:.02em;flex:none}
+.brand b{font-size:14px;letter-spacing:.01em;white-space:nowrap}
+.brand span.sep{color:var(--line2)}
+.brand span.tool{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;height:36px;padding:0 12px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;flex:none}
+.iconbtn:hover{border-color:var(--line2)}
+.toolnav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 0}
+.toolnav a{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted);text-decoration:none;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:6px 12px}
+.toolnav a:hover{border-color:var(--line2);color:var(--text);text-decoration:none}
+.toolnav a[aria-current=page]{border-color:var(--accent);color:var(--accent);background:rgba(45,212,191,.10)}
+html[data-theme="light"] .toolnav a[aria-current=page]{background:rgba(15,118,110,.10);border-color:rgba(15,118,110,.45)}
+.toolnav.bottom{margin:26px 0 0}
+.hero{padding:24px 0 6px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--accent);border:1px solid rgba(45,212,191,.35);background:rgba(45,212,191,.08);border-radius:999px;padding:4px 12px;letter-spacing:.02em}
+html[data-theme="light"] .eyebrow{background:rgba(15,118,110,.08);border-color:rgba(15,118,110,.3)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;flex:none}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.08;letter-spacing:-.02em;margin:14px 0 10px;font-weight:800;overflow-wrap:anywhere}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{color:var(--muted);font-size:clamp(14.5px,1.6vw,17px);max-width:880px;margin:0 0 14px}
+.lede b{color:var(--text);font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.meta span{font-size:11.5px;color:var(--muted);border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:4px 11px;font-weight:600}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.toc a{font-size:12px;font-weight:600;color:var(--muted);border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 10px;text-decoration:none}
+.toc a:hover{color:var(--accent);border-color:var(--accent)}
+main{display:block}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px 26px;margin:18px 0;box-shadow:var(--shadow);min-width:0}
+section.card h2{font-size:clamp(22px,2.8vw,30px);line-height:1.2;letter-spacing:-.015em;margin:0 0 12px;font-weight:800}
+section.card h3{font-size:17px;line-height:1.35;margin:20px 0 8px;font-weight:800;letter-spacing:-.01em}
+section.card h3:first-child{margin-top:0}
+p{margin:0 0 12px}
+ul,ol{margin:0 0 12px;padding-left:20px}
+li{margin:5px 0}
+li b{color:var(--text)}
+.kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:800}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.92em;background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:1px 5px;overflow-wrap:anywhere}
+.note{font-size:12px;color:var(--muted);line-height:1.6;margin:10px 0 0}
+.note b{color:var(--text)}
+.small{font-size:12px;color:var(--muted)}
+.answergrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0 0}
+.ans{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.ans .t{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:700;margin-bottom:4px}
+.ans b.big{display:block;font-size:20px;font-weight:800;letter-spacing:-.01em;color:var(--text);overflow-wrap:anywhere}
+.ans p{font-size:12.5px;color:var(--muted);margin:5px 0 0;line-height:1.5}
+.formula{background:var(--input-bg);border:1px solid var(--line2);border-left:3px solid var(--accent);border-radius:12px;padding:13px 15px;margin:0 0 10px;min-width:0}
+.formula .name{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:800;margin-bottom:4px}
+.formula .eq{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:13.5px;line-height:1.55;color:var(--text);overflow-wrap:anywhere;white-space:normal}
+.formula .why{display:block;font-size:12px;color:var(--muted);margin-top:5px;line-height:1.5}
+.tablewrap{width:100%;max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+table.rtable{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.5}
+table.rtable th{background:var(--chip);color:var(--text);text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:10px 11px;border-bottom:1px solid var(--line);vertical-align:bottom}
+table.rtable td{padding:10px 11px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+table.rtable tr:last-child td{border-bottom:0}
+table.rtable td:first-child{font-weight:700;color:var(--text)}
+table.rtable .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.rtable tr.hl td{background:rgba(45,212,191,.07)}
+html[data-theme="light"] table.rtable tr.hl td{background:rgba(15,118,110,.06)}
+.badge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.04em;border-radius:999px;padding:2px 7px;margin-left:4px;vertical-align:1px;white-space:nowrap}
+.badge.est{background:rgba(251,191,36,.16);color:var(--warn)}
+.badge.off{background:rgba(52,211,153,.16);color:var(--good)}
+.badge.mor{background:rgba(56,189,248,.16);color:var(--accent2)}
+.checklist{list-style:none;padding:0;margin:8px 0 0}
+.checklist li{position:relative;padding:9px 0 9px 34px;margin:0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.55}
+.checklist li:last-child{border-bottom:0}
+.checklist li:before{content:"";position:absolute;left:0;top:11px;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--accent);background:rgba(45,212,191,.10)}
+.checklist li:after{content:"";position:absolute;left:6px;top:15px;width:5px;height:9px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.mistake{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--line);background:var(--panel2);border-radius:14px;padding:15px 16px;margin:0 0 12px}
+.mistake .n{flex:none;width:30px;height:30px;border-radius:9px;background:rgba(248,113,113,.15);color:var(--bad);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center}
+.mistake .body{min-width:0}
+.mistake h3{margin:0 0 5px;font-size:16px}
+.mistake p{margin:0;font-size:13px;color:var(--muted)}
+.mistake p b{color:var(--text)}
+.cta{margin:18px 0 0;border-radius:22px;background:var(--grad);color:#fff;padding:26px 24px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr);gap:22px;align-items:center;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.cta:before{content:"";position:absolute;right:-90px;top:-90px;width:280px;height:280px;border-radius:50%;background:rgba(255,255,255,.06)}
+.cta .kicker{color:#99F6E4}
+.cta h2{font-size:clamp(20px,2.8vw,27px);line-height:1.18;margin:8px 0;letter-spacing:-.01em;font-weight:800;color:#fff}
+.cta p{margin:0;color:#CBD5E1;font-size:13.5px;line-height:1.55}
+.cta ul{margin:10px 0 0;padding:0 0 0 16px;color:#D7E3EE;font-size:12.5px;line-height:1.6}
+.cta ul li::marker{color:#5EEAD4}
+.buybox{position:relative;min-width:0}
+.buybox .price{display:flex;align-items:baseline;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.buybox .now{font-size:36px;font-weight:800;letter-spacing:-.02em}
+.buybox .was{font-size:16px;color:#94A3B8;text-decoration:line-through}
+.buybox .save{font-size:11px;font-weight:800;background:#FDE68A;color:#78350F;border-radius:999px;padding:3px 9px;letter-spacing:.04em}
+.btnbuy{display:block;text-align:center;background:#FDE68A;color:#422006;font-weight:800;font-size:15.5px;line-height:1.3;padding:15px 16px;border-radius:14px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.25);overflow-wrap:anywhere}
+.btnbuy:hover{background:#FEF08A;text-decoration:none}
+.btng{display:block;text-align:center;margin-top:8px;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;font-weight:800;font-size:13.5px;line-height:1.3;padding:11px 14px;border-radius:12px;text-decoration:none;overflow-wrap:anywhere}
+.btng:hover{background:rgba(255,255,255,.2);text-decoration:none}
+.buybox small{display:block;margin-top:9px;color:#CBD5E1;font-size:11.5px;text-align:center;line-height:1.5}
+.buybox small b{color:#FDE68A}
+.toolcta{margin:18px 0 0;border:1px solid rgba(45,212,191,.45);background:linear-gradient(135deg,rgba(13,148,136,.16),rgba(11,79,108,.10));border-radius:20px;padding:22px 24px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr);gap:18px;align-items:center}
+html[data-theme="light"] .toolcta{background:linear-gradient(135deg,rgba(15,118,110,.09),rgba(3,105,161,.06))}
+.toolcta h2{font-size:clamp(20px,2.6vw,26px);line-height:1.2;margin:6px 0 6px;font-weight:800;letter-spacing:-.01em}
+.toolcta p{margin:0;font-size:13px;color:var(--muted);line-height:1.55}
+.btnfree{display:block;text-align:center;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:15px;line-height:1.3;padding:15px 16px;border-radius:14px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow-wrap:anywhere}
+.btnfree:hover{filter:brightness(1.07);text-decoration:none}
+.faq details{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:0 16px;margin:0 0 8px}
+.faq summary{cursor:pointer;font-weight:800;font-size:14.5px;padding:13px 0;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:after{content:"+";color:var(--accent);font-weight:800;font-size:18px;line-height:1;flex:none;margin-top:2px}
+.faq details[open] summary:after{content:"–"}
+.faq details p{font-size:13.5px;color:var(--muted);margin:0 0 13px;padding-top:0}
+.faq details p b{color:var(--text)}
+.src{font-size:11.5px;color:var(--muted);line-height:1.65}
+.src a{color:var(--muted);text-decoration:underline}
+footer{margin-top:26px;padding:18px 0 34px;border-top:1px solid var(--line);color:var(--faint);font-size:11.5px;line-height:1.65}
+footer a{color:var(--muted)}
+footer b{color:var(--muted)}
+@media (max-width:860px){
+  .answergrid{grid-template-columns:minmax(0,1fr)}
+  .cta,.toolcta{grid-template-columns:minmax(0,1fr);padding:20px 16px}
+  section.card{padding:18px 16px;border-radius:16px}
+}
+@media (max-width:820px){
+  .tablewrap{border:0;background:transparent;overflow:visible}
+  table.rtable, table.rtable tbody, table.rtable tr, table.rtable td{display:block;width:100%}
+  table.rtable thead{display:none}
+  table.rtable tr{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 12px}
+  table.rtable td{display:block;border:0;padding:7px 0;text-align:left}
+  table.rtable td:before{content:attr(data-label);display:block;color:var(--faint);font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;line-height:1.5;margin-bottom:1px}
+  table.rtable td:first-child{font-size:16px;padding:0 0 8px;margin-bottom:2px;border-bottom:1px solid var(--line)}
+  table.rtable td:first-child:before{display:none}
+  table.rtable .num{text-align:left;white-space:normal}
+  table.rtable tr.hl td{background:transparent}
+}
+@media (max-width:520px){
+  .wrap{padding:0 14px}
+  .brand span.tool,.brand span.sep{display:none}
+  .meta span{font-size:11px}
+  .cta{padding:20px 16px}
+  .buybox .now{font-size:32px}
+  .checklist li{font-size:13px}
+}
+@media (max-width:380px){
+  .toolnav a{font-size:11.5px;padding:5px 9px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">SP</div>
+      <b>SheetProof Studio</b><span class="sep">·</span><span class="tool">Guides · Platform fees 2027</span>
+    </div>
+    <button class="iconbtn" id="themeBtn" type="button" aria-label="Switch colour theme">◐ <span id="themeLabel">Light</span></button>
+  </header>
+
+  <nav class="toolnav" aria-label="SheetProof Studio calculators and guides">
+    <a href="../../">Seller Fee Check ($19)</a>
+    <a href="../../debt-payoff/">Debt Payoff ($2.99)</a>
+    <a href="../../airbnb-roi/">Airbnb ROI Check ($3.99)</a>
+    <a href="../../runway-check/">Runway Check ($39)</a>
+    <a href="../" aria-current="page">Guides</a>
+  </nav>
+
+  <section class="hero">
+    <span class="eyebrow"><span class="dot"></span> Platform fee guide · 2027 edition · Rates checked Jan 2, 2027</span>
+    <h1>2027 Digital Platform Fee Comparison: <em>Etsy vs Gumroad vs Payhip vs Polar vs Ko-fi</em></h1>
+    <p class="lede">Every rate below was checked against the platforms' own help pages on <b>January 2, 2027</b>. The comparison separates the headline fee from the charges that actually differ for sellers outside the US — <b>payment processing, payout FX and fee VAT</b> — then shows what each platform really pays on a <b>$24 digital product</b>.</p>
+    <div class="meta">
+      <span>10 min read</span>
+      <span>Non-US seller lens</span>
+      <span>Official rates + labelled estimates</span>
+      <span>Updated Jan 3, 2027</span>
+    </div>
+    <nav class="toc" aria-label="In this guide">
+      <a href="#quick-answer">Quick answer</a>
+      <a href="#comparison-table">Comparison table</a>
+      <a href="#non-us-leaks">Non-US leaks</a>
+      <a href="#dollar-24-example">$24 worked example</a>
+      <a href="#price-sensitivity">Price sensitivity</a>
+      <a href="#plan-break-even">Plan break-even</a>
+      <a href="#checklist">Checklist</a>
+      <a href="#calculator">Free calculator</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </section>
+
+  <main>
+
+    <section class="card" id="quick-answer">
+      <span class="kicker">Quick answer</span>
+      <h2>What the 2027 numbers say in one screen</h2>
+      <div class="answergrid">
+        <div class="ans">
+          <span class="t">Lowest modeled net at $24</span>
+          <b class="big">Polar · $21.86</b>
+          <p>Starter 5% + $0.50, plus the 1.5% fee on cards issued outside the US, before income tax.</p>
+        </div>
+        <div class="ans">
+          <span class="t">Marketplace with its own buyers</span>
+          <b class="big">Etsy · $19.92</b>
+          <p>Korea seller, no Offsite Ads, fee VAT off. Payment processing alone is 6.5% + $0.30.</p>
+        </div>
+        <div class="ans">
+          <span class="t">Gumroad pricing split</span>
+          <b class="big">Direct ~12.9% + $0.80</b>
+          <p>10% + $0.50 plus 2.9% + $0.30 card processing. Discover sales are 30% flat.</p>
+        </div>
+        <div class="ans">
+          <span class="t">Payhip and Ko-fi in Korea</span>
+          <b class="big">PayPal only</b>
+          <p>Platform fee is 5% on Payhip Free and Ko-fi Shop; PayPal's non-US receiving and conversion fees stack on top.</p>
+        </div>
+      </div>
+      <ul style="margin-top:14px">
+        <li><b>Headline percentage is not the whole fee.</b> Etsy's 6.5% transaction fee sits on top of 6.5% + $0.30 payment processing for Korea, $0.20 listing renewal, optional Offsite Ads, Payoneer payout costs and possibly fee VAT.</li>
+        <li><b>Gumroad is the simplest flat structure.</b> Direct sales are 10% + $0.50 plus 2.9% + $0.30; Discover is 30% flat with processing included; direct volume pricing drops to 5% + $0.50 above $20,000/month or $100,000/year.</li>
+        <li><b>Polar is a Merchant of Record.</b> It calculates and remits sales tax/VAT, charges 5% + $0.50 on Starter, +1.5% for non-US cards, and payout fees through Stripe Connect Express.</li>
+        <li><b>Payhip and Ko-fi are cheap on paper and PayPal-dependent in Korea.</b> Stripe payments does not support Korea, so both run on PayPal — 4.4% + $0.30 receiving plus a 3% conversion spread (third-party estimate).</li>
+        <li><b>Highest net at one price is not the whole answer.</b> Etsy brings buyer traffic; Gumroad, Payhip, Polar and Ko-fi generally need your own audience.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="comparison-table">
+      <span class="kicker">The 2027 table</span>
+      <h2>Etsy vs Gumroad vs Payhip vs Polar vs Ko-fi</h2>
+      <div class="tablewrap">
+        <table class="rtable">
+          <thead>
+            <tr>
+              <th>Platform</th>
+              <th>Headline fee (2027)</th>
+              <th>Card / checkout</th>
+              <th>Payout &amp; FX (non-US)</th>
+              <th>Tax / fee VAT</th>
+              <th>Best when</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="Platform">Etsy</td>
+              <td data-label="Headline fee">$0.20 listing renewal per sale + 6.5% transaction fee + Offsite Ads 15% under $10k/yr (optional) or 12% over $10k/yr (mandatory), capped at $100/order</td>
+              <td data-label="Card / checkout">Korea: 6.5% + $0.30<br>US: 3% + $0.25</td>
+              <td data-label="Payout &amp; FX">USD to Payoneer, then Korea bank: $1.50 per withdrawal + 1.2–4% conversion spread</td>
+              <td data-label="Tax / fee VAT">Fee VAT applies (Korea listed); Etsy publishes no rate. VAT ID removes it.</td>
+              <td data-label="Best when">You want built-in marketplace buyer traffic</td>
+            </tr>
+            <tr>
+              <td data-label="Platform">Gumroad</td>
+              <td data-label="Headline fee">Direct 10% + $0.50 · Discover 30% flat · Volume 5% + $0.50 above $20k/mo or $100k/yr</td>
+              <td data-label="Card / checkout">2.9% + $0.30 (included in Discover's 30%)</td>
+              <td data-label="Payout &amp; FX">KRW direct to Korea bank via Stripe: min ₩130,000 (~$98 at ₩1,330/$), weekly Wednesday, 7-day hold; no FX fee modeled</td>
+              <td data-label="Tax / fee VAT">No fee VAT modeled; seller chooses tax-inclusive pricing</td>
+              <td data-label="Best when">You bring your own audience and want one simple rate</td>
+            </tr>
+            <tr>
+              <td data-label="Platform">Payhip</td>
+              <td data-label="Headline fee">Free 5% · Plus $29/mo 2% · Pro $99/mo 0%</td>
+              <td data-label="Card / checkout">PayPal (Korea: PayPal only; PayPal Business required) or Stripe where supported</td>
+              <td data-label="Payout &amp; FX">Immediately to PayPal. PayPal non-US receiving 4.4% + $0.30 + 3% conversion <span class="badge est">estimate</span></td>
+              <td data-label="Tax / fee VAT">No fee VAT; seller handles sales tax</td>
+              <td data-label="Best when">A lightweight storefront on PayPal rails</td>
+            </tr>
+            <tr>
+              <td data-label="Platform">Polar</td>
+              <td data-label="Headline fee">Starter 5% + $0.50 · Pro $20/mo 3.8% + $0.40 · Growth $100/mo 3.6% + $0.35 · Scale $400/mo 3.4% + $0.30</td>
+              <td data-label="Card / checkout">+1.5% for cards issued outside the US</td>
+              <td data-label="Payout &amp; FX">Stripe Connect Express (Korea supported): 0.25% + $0.25 per withdrawal + 0–1.25% cross-border; $2 after 30 days with no payout <span class="badge est">estimate</span></td>
+              <td data-label="Tax / fee VAT">Merchant of Record — Polar calculates and remits sales tax/VAT <span class="badge mor">MoR</span></td>
+              <td data-label="Best when">Low fee with sales tax handled across borders</td>
+            </tr>
+            <tr>
+              <td data-label="Platform">Ko-fi</td>
+              <td data-label="Headline fee">0% on one-off tips · 5% on Shop items, memberships and commissions (Free and Standard)</td>
+              <td data-label="Card / checkout">PayPal (Korea: PayPal only; Stripe not supported). 4.4% + $0.30 + 3% conversion <span class="badge est">estimate</span></td>
+              <td data-label="Payout &amp; FX">Directly to PayPal; no platform-held minimum or schedule</td>
+              <td data-label="Tax / fee VAT">No fee VAT; seller handles sales tax</td>
+              <td data-label="Best when">Tips and a small shop for an existing audience</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note"><b>How to read the table.</b> Rates come from Etsy, Gumroad, Payhip, Polar and Ko-fi help pages checked on <b>2027-01-02</b>. <span class="badge est">estimate</span> marks a third-party summary or editable range (PayPal's non-US receiving/conversion fees, Polar cross-border and inactivity fee) — confirm on your own statement. Etsy's fee-VAT rate is not published; treat any VAT % as an input, not an official rate. Fee VAT is a tax on seller fees, separate from sales tax charged to buyers.</p>
+    </section>
+
+    <section class="card" id="non-us-leaks">
+      <span class="kicker">Where the money leaks</span>
+      <h2>Three fee differences that hit non-US sellers hardest</h2>
+
+      <h3>1. Etsy payment processing doubles outside the US</h3>
+      <p>Etsy charges US sellers <b>3% + $0.25</b> to process a payment. For sellers in Korea, the rate is <b>6.5% + $0.30</b>. On a $24 order that is <b>$1.86</b> instead of <b>$0.97</b> — $0.89 more before any payout cost. Etsy Payments for Korea also requires a Payoneer account.</p>
+
+      <h3>2. Payout and FX: Payoneer, Stripe Express and PayPal each take a cut</h3>
+      <p>At a $24 price and 10 orders per withdrawal, the default model shows:</p>
+      <ul>
+        <li><b>Etsy via Payoneer: $0.46</b> — $0.15 from the $1.50 withdrawal fee plus $0.31 conversion spread (1.5% mid-range; Payoneer's range is 1.2–4%).</li>
+        <li><b>Polar via Stripe Connect Express: $0.08</b> — 0.25% + $0.25 per withdrawal spread across 10 orders, with cross-border set to 0% (range 0–1.25%).</li>
+        <li><b>Payhip / Ko-fi via PayPal: $0.64 conversion spread</b>, on top of the $1.36 receiving fee — $2.00 combined. PayPal's 4.4% + $0.30 and 3% conversion figures are a third-party summary, not PayPal's own page.</li>
+        <li><b>Gumroad direct: $0.00 modeled</b> — Korea payouts are KRW via Stripe; check your bank's rate. The payout minimum is ₩130,000 (about $98 at ₩1,330/$), paid weekly on Wednesdays after a 7-day hold.</li>
+      </ul>
+
+      <h3>3. Etsy fee VAT: Korea is listed, but the rate is not published</h3>
+      <p>Etsy's help page lists Korea among countries where <b>VAT is charged on seller fees</b>, and says a VAT ID removes the charge. Etsy does not publish the rate. If you model 10% on a $24 sale: fee subtotal $3.62 (listing $0.20 + transaction $1.56 + processing $1.86) → fee VAT <b>$0.36</b>, so the net before payout falls to <b>$20.02</b> instead of $20.38. That 10% is an illustration, not an official Etsy rate — enter the rate from your own invoice.</p>
+    </section>
+
+    <section class="card" id="dollar-24-example">
+      <span class="kicker">Worked example</span>
+      <h2>A $24 digital product: full fee stack on every platform</h2>
+      <div class="tablewrap">
+        <table class="rtable">
+          <thead>
+            <tr>
+              <th>Platform</th>
+              <th class="num">Platform fee</th>
+              <th class="num">Card / PayPal</th>
+              <th class="num">Payout &amp; FX</th>
+              <th class="num">Total fees</th>
+              <th class="num">Net before tax</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="Platform">Etsy (Korea)</td>
+              <td class="num" data-label="Platform fee">$1.76</td>
+              <td class="num" data-label="Card / PayPal">$1.86</td>
+              <td class="num" data-label="Payout &amp; FX">$0.46</td>
+              <td class="num" data-label="Total fees">$4.08 · 17.0%</td>
+              <td class="num" data-label="Net before tax">$19.92</td>
+            </tr>
+            <tr>
+              <td data-label="Platform">Gumroad Direct</td>
+              <td class="num" data-label="Platform fee">$2.90</td>
+              <td class="num" data-label="Card / PayPal">$1.00</td>
+              <td class="num" data-label="Payout &amp; FX">$0.00</td>
+              <td class="num" data-label="Total fees">$3.90 · 16.2%</td>
+              <td class="num" data-label="Net before tax">$20.10</td>
+            </tr>
+            <tr>
+              <td data-label="Platform">Gumroad Discover</td>
+              <td class="num" data-label="Platform fee">$7.20</td>
+              <td class="num" data-label="Card / PayPal">included</td>
+              <td class="num" data-label="Payout &amp; FX">$0.00</td>
+              <td class="num" data-label="Total fees">$7.20 · 30.0%</td>
+              <td class="num" data-label="Net before tax">$16.80</td>
+            </tr>
+            <tr>
+              <td data-label="Platform">Payhip Free</td>
+              <td class="num" data-label="Platform fee">$1.20</td>
+              <td class="num" data-label="Card / PayPal">$1.36</td>
+              <td class="num" data-label="Payout &amp; FX">$0.64</td>
+              <td class="num" data-label="Total fees">$3.20 · 13.3%</td>
+              <td class="num" data-label="Net before tax">$20.80</td>
+            </tr>
+            <tr class="hl">
+              <td data-label="Platform">Polar (Starter)</td>
+              <td class="num" data-label="Platform fee">$1.70</td>
+              <td class="num" data-label="Card / PayPal">$0.36</td>
+              <td class="num" data-label="Payout &amp; FX">$0.08</td>
+              <td class="num" data-label="Total fees">$2.14 · 8.9%</td>
+              <td class="num" data-label="Net before tax">$21.86</td>
+            </tr>
+            <tr>
+              <td data-label="Platform">Ko-fi Shop</td>
+              <td class="num" data-label="Platform fee">$1.20</td>
+              <td class="num" data-label="Card / PayPal">$1.36</td>
+              <td class="num" data-label="Payout &amp; FX">$0.64</td>
+              <td class="num" data-label="Total fees">$3.20 · 13.3%</td>
+              <td class="num" data-label="Net before tax">$20.80</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note"><b>Assumptions:</b> non-US seller, $24 price, fee VAT 0%, Etsy without Offsite Ads, 10 orders per withdrawal, FX spread 1.5% (mid-range of Payoneer's 1.2–4%), Polar international-card fee on and cross-border 0%, PayPal non-US 4.4% + $0.30 + 3% (third-party estimate). Net is before income tax. The numbers come from the same fee engine as the free <a href="https://witheunji1021-ops.github.io/-/">Seller Fee Check</a>; Etsy's platform-fee column includes the $0.20 listing renewal.</p>
+    </section>
+
+    <section class="card" id="price-sensitivity">
+      <span class="kicker">Price sensitivity</span>
+      <h2>Cheap products hurt more: $5 to $30 (net before payout)</h2>
+      <p>Fixed fees ($0.20–$0.80 per order) make low prices expensive. This table reproduces the verified Etsy, Gumroad and Polar Starter comparison from the 2027 fee model, before payout/FX and before tax:</p>
+      <div class="tablewrap">
+        <table class="rtable">
+          <thead>
+            <tr>
+              <th class="num">Price</th>
+              <th class="num">Etsy (Korea)</th>
+              <th class="num">Etsy + Offsite Ads 15%</th>
+              <th class="num">Gumroad Direct</th>
+              <th class="num">Gumroad Discover</th>
+              <th class="num">Polar Starter</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="num" data-label="Price">$5</td>
+              <td class="num" data-label="Etsy (Korea)">$3.85</td>
+              <td class="num" data-label="Etsy + Offsite Ads 15%">$3.10</td>
+              <td class="num" data-label="Gumroad Direct">$3.55</td>
+              <td class="num" data-label="Gumroad Discover">$3.50</td>
+              <td class="num" data-label="Polar Starter">$4.17</td>
+            </tr>
+            <tr>
+              <td class="num" data-label="Price">$10</td>
+              <td class="num" data-label="Etsy (Korea)">$8.20</td>
+              <td class="num" data-label="Etsy + Offsite Ads 15%">$6.70</td>
+              <td class="num" data-label="Gumroad Direct">$7.91</td>
+              <td class="num" data-label="Gumroad Discover">$7.00</td>
+              <td class="num" data-label="Polar Starter">$8.85</td>
+            </tr>
+            <tr>
+              <td class="num" data-label="Price">$15</td>
+              <td class="num" data-label="Etsy (Korea)">$12.55</td>
+              <td class="num" data-label="Etsy + Offsite Ads 15%">$10.30</td>
+              <td class="num" data-label="Gumroad Direct">$12.27</td>
+              <td class="num" data-label="Gumroad Discover">$10.50</td>
+              <td class="num" data-label="Polar Starter">$13.53</td>
+            </tr>
+            <tr>
+              <td class="num" data-label="Price">$20</td>
+              <td class="num" data-label="Etsy (Korea)">$16.90</td>
+              <td class="num" data-label="Etsy + Offsite Ads 15%">$13.90</td>
+              <td class="num" data-label="Gumroad Direct">$16.62</td>
+              <td class="num" data-label="Gumroad Discover">$14.00</td>
+              <td class="num" data-label="Polar Starter">$18.20</td>
+            </tr>
+            <tr>
+              <td class="num" data-label="Price">$30</td>
+              <td class="num" data-label="Etsy (Korea)">$25.60</td>
+              <td class="num" data-label="Etsy + Offsite Ads 15%">$21.10</td>
+              <td class="num" data-label="Gumroad Direct">$25.33</td>
+              <td class="num" data-label="Gumroad Discover">$21.00</td>
+              <td class="num" data-label="Polar Starter">$27.55</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Before payout/FX. Etsy = 6.5% transaction + 6.5% + $0.30 processing + $0.20 listing renewal. Gumroad Direct = 10% + $0.50 + 2.9% + $0.30. Gumroad Discover = 30% flat. Polar Starter = 5% + $0.50 + 1.5% non-US card fee. At $5 the fixed fees dominate; at $24–$30 the percentages settle into a steadier range.</p>
+    </section>
+
+    <section class="card" id="plan-break-even">
+      <span class="kicker">Paid plans</span>
+      <h2>When a paid plan pays for itself at $24</h2>
+      <div class="tablewrap">
+        <table class="rtable">
+          <thead>
+            <tr>
+              <th>Plan upgrade</th>
+              <th class="num">Monthly cost</th>
+              <th class="num">Saving per $24 order</th>
+              <th class="num">Orders / month to break even</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="Plan upgrade">Payhip Free → Plus</td>
+              <td class="num" data-label="Monthly cost">$29</td>
+              <td class="num" data-label="Saving per $24 order">$0.72 (5% → 2%)</td>
+              <td class="num" data-label="Orders / month to break even">41</td>
+            </tr>
+            <tr>
+              <td data-label="Plan upgrade">Polar Starter → Pro</td>
+              <td class="num" data-label="Monthly cost">$20</td>
+              <td class="num" data-label="Saving per $24 order">$0.39 ($0.288 + $0.10 fixed)</td>
+              <td class="num" data-label="Orders / month to break even">52</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Platform fee only; card processing and payout fees are unchanged. Below the break-even order count, the free or Starter plan keeps more of each sale.</p>
+    </section>
+
+    <section class="card" id="checklist">
+      <span class="kicker">Checklist</span>
+      <h2>Before you pick a platform: 8 checks</h2>
+      <ul class="checklist">
+        <li>I know whether I need <b>marketplace traffic</b> (Etsy) or bring my own (Gumroad, Payhip, Polar, Ko-fi).</li>
+        <li>I compared the <b>all-in rate at my actual price</b>, not the headline percentage.</li>
+        <li>I added <b>payment processing</b>: Etsy Korea 6.5% + $0.30 vs US 3% + $0.25; Gumroad 2.9% + $0.30; Polar +1.5% non-US cards; PayPal 4.4% + $0.30.</li>
+        <li>I checked <b>payout minimums and timing</b>: Gumroad ₩130,000 weekly; Polar about $40; Etsy via Payoneer $1.50; PayPal for Payhip and Ko-fi.</li>
+        <li>I counted the <b>FX conversion</b>: Payoneer 1.2–4%; PayPal 3% (estimate); Gumroad KRW payout has no FX fee in the model.</li>
+        <li>I read the <b>fee-VAT rule</b>: Etsy lists Korea, publishes no rate — submit a VAT ID to stop the charge.</li>
+        <li>I know <b>who handles sales tax/VAT</b>: Polar is Merchant of Record; on the others the seller handles it.</li>
+        <li>I ran the <b>fixed-cost break-even</b>: Payhip Plus pays off at 41 orders/month at $24; Polar Pro at 52.</li>
+      </ul>
+    </section>
+
+    <section class="toolcta" id="calculator" aria-label="Free Seller Fee Check calculator">
+      <div>
+        <span class="kicker">Free · no sign-up</span>
+        <h2>Calculate it with your own price in 10 seconds</h2>
+        <p>Enter your price, pick a platform and region. The Seller Fee Check shows every fee, the three hidden fee leaks, and the same price compared across all five platforms. Works for Etsy US/non-US, Gumroad Direct/Discover, Payhip, Polar and Ko-fi.</p>
+      </div>
+      <div><a class="btnfree" href="https://witheunji1021-ops.github.io/-/">Open the free Seller Fee Check →</a></div>
+    </section>
+
+    <section class="cta" aria-label="Seller Profit OS 2027">
+      <div>
+        <div class="kicker">One sale is a check. 200 sales is a ledger.</div>
+        <h2>Seller Profit OS 2027</h2>
+        <p>An 8-sheet Excel workbook that turns this one-off calculation into a full, audited ledger for Etsy, Gumroad, Polar, Payhip and Ko-fi — Non-US Seller Edition.</p>
+        <ul>
+          <li>Sales Ledger — 200 rows that calculate every fee automatically</li>
+          <li>Payout Reconciliation — expected vs. what hit your bank</li>
+          <li>Tax Set-Aside by quarter · Expenses &amp; Software · Platform Fee Compare</li>
+          <li>Dashboard, hidden-leak totals and the 2027-01-02 rate card with sources</li>
+        </ul>
+      </div>
+      <div class="buybox">
+        <div class="price"><span class="now">$14.99</span><span class="was">$19</span><span class="save">LAUNCH · SELLERPRO</span></div>
+        <a class="btnbuy" href="https://sheetproof.gumroad.com/l/profit-os-2027/SELLERPRO" target="_blank" rel="noopener">Get Seller Profit OS 2027 — $14.99 →</a>
+        <small>Pro $19 · Launch $14.99 with code <b>SELLERPRO</b> (applied automatically by this link) · Instant download on Gumroad</small>
+        <a class="btng" href="https://sheetproof.gumroad.com/l/seller-fee-starter-2027" target="_blank" rel="noopener">Get the Free $0+ Starter Workbook First →</a>
+      </div>
+    </section>
+
+    <section class="card faq" id="faq">
+      <span class="kicker">FAQ</span>
+      <h2>Platform fees in 2027 — frequently asked questions</h2>
+
+      <details open>
+        <summary>Which platform has the lowest fees for a $24 digital product in 2027?</summary>
+        <p>Under our default non-US assumptions at $24, the net before income tax is: Polar $21.86, Payhip Free $20.80, Ko-fi Shop $20.80, Gumroad Direct $20.10, Etsy (Korea) $19.92, and Gumroad Discover $16.80. Polar has the lowest modeled fees, but Etsy brings its own buyer traffic, while Gumroad, Payhip, Polar and Ko-fi need your own audience.</p>
+      </details>
+      <details>
+        <summary>Why are Etsy fees higher for sellers outside the US?</summary>
+        <p>Etsy's payment processing for Korea is 6.5% + $0.30 per order, versus 3% + $0.25 for US sellers. Korean sellers also receive Etsy payouts through Payoneer ($1.50 per withdrawal plus a 1.2–4% conversion spread) and may see fee VAT, which Etsy lists Korea as subject to without publishing a rate.</p>
+      </details>
+      <details>
+        <summary>How much does Gumroad Discover take?</summary>
+        <p>30% flat, with card processing included. A sale through your own Gumroad link is 10% + $0.50 plus card processing of 2.9% + $0.30 (about 12.9% + $0.80), and above $20,000 per month or $100,000 per year the direct rate drops to 5% + $0.50.</p>
+      </details>
+      <details>
+        <summary>Can sellers in South Korea use Payhip and Ko-fi?</summary>
+        <p>Yes, through PayPal. Stripe payments does not support Korea, so Payhip and Ko-fi payouts run on PayPal; Payhip lists Korea among the countries that need a PayPal Business account. PayPal's non-US receiving fee (4.4% + $0.30) and 3% conversion spread apply — those PayPal rates are a third-party summary, so check your PayPal statement.</p>
+      </details>
+      <details>
+        <summary>Does Polar charge sales tax or VAT?</summary>
+        <p>Polar is a Merchant of Record: it calculates and remits sales tax and VAT on your sales. Its Starter fee is 5% + $0.50, plus 1.5% for cards issued outside the US, plus payout costs (0.25% + $0.25 per withdrawal and 0–1.25% cross-border).</p>
+      </details>
+      <details>
+        <summary>How do I calculate fees for my own price?</summary>
+        <p>Use the free Seller Fee Check at witheunji1021-ops.github.io/-/. Enter your price, pick a platform and region, and it shows every fee, three hidden fee leaks and a five-platform comparison at the same price. Rates were checked January 2, 2027.</p>
+      </details>
+    </section>
+
+    <section class="card" id="sources">
+      <span class="kicker">Sources and limits</span>
+      <h2>How this comparison was built</h2>
+      <p class="small">Official rate sources checked on <b>2027-01-02</b>:</p>
+      <p class="src">
+        <a href="https://help.etsy.com/hc/en-us/articles/115014483627-What-are-the-Fees-and-Taxes-for-Selling-on-Etsy" rel="noopener nofollow">Etsy — Fees and Taxes</a> ·
+        <a href="https://gumroad.com/help/article/66-gumroads-fees" rel="noopener nofollow">Gumroad — Fees</a> ·
+        <a href="https://help.payhip.com/article/102-billing-and-upgrading" rel="noopener nofollow">Payhip — Billing and upgrading</a> ·
+        <a href="https://polar.sh/docs/merchant-of-record/fees" rel="noopener nofollow">Polar — Merchant of Record fees</a> ·
+        Ko-fi Help — Does Ko-fi take a fee? ·
+        Payoneer — Pricing (conversion range and $1.50 withdrawal)
+      </p>
+      <p class="note"><b>Limits:</b> FX spread, PayPal non-US receiving/conversion fees and Polar's cross-border and inactivity fees are estimates or third-party summaries and are editable in the calculator. Etsy's fee-VAT rate is not published by Etsy, so it is an input. This is a free information tool, not tax, legal or accounting advice — confirm your own rates on your platform dashboard and statements. Rates can change; the model reflects 2027-01-02.</p>
+    </section>
+
+  </main>
+
+  <nav class="toolnav bottom" aria-label="SheetProof Studio calculators and guides">
+    <a href="../../">Seller Fee Check ($19)</a>
+    <a href="../../debt-payoff/">Debt Payoff ($2.99)</a>
+    <a href="../../airbnb-roi/">Airbnb ROI Check ($3.99)</a>
+    <a href="../../runway-check/">Runway Check ($39)</a>
+    <a href="../" aria-current="page">Guides</a>
+  </nav>
+
+  <footer>
+    <div>© SheetProof Studio · Guide updated 2027-01-03 · Rates verified 2027-01-02 · <a href="../">All guides</a> · <a href="../../">Seller Fee Check</a></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "tth-theme";
+  var btn = document.getElementById("themeBtn");
+  var lbl = document.getElementById("themeLabel");
+  function apply(t){
+    document.documentElement.setAttribute("data-theme", t);
+    if (lbl) lbl.textContent = t === "dark" ? "Light" : "Dark";
+    try { localStorage.setItem(KEY, t); } catch (e) {}
+  }
+  var t = null;
+  try { t = new URLSearchParams(location.search).get("theme"); } catch (e) {}
+  if (t !== "dark" && t !== "light") { try { t = localStorage.getItem(KEY); } catch (e) {} }
+  if (t !== "dark" && t !== "light") { t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark"; }
+  apply(t);
+  if (btn) btn.addEventListener("click", function(){ apply(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); });
+})();
+</script>
+</body>
+</html>

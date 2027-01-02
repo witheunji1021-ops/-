@@ -39,6 +39,15 @@ The whole app is a single `index.html` file with no build step, no backend and n
 | **Airbnb ROI Check** | https://witheunji1021-ops.github.io/-/airbnb-roi/ | Airbnb (STR) vs long-term rental monthly cash flow, TRUE Net Profit after owner hours, DSCR signal, break-even occupancy & nightly rate, cap rate and cash-on-cash | 2027 Airbnb & Rental Property ROI Calculator — **$3.99** → https://sheetproof.gumroad.com/l/airbnb-rental-roi-2027<br>**Upsell — Landlord Money OS 2027** (12-tab Landlord OS + Schedule E & 10-Yr Plan): Core $24 · Launch $14.99 with code `HOSTOS` → https://sheetproof.gumroad.com/l/landlord-money-os-2027/HOSTOS · Free Starter $0+ → https://sheetproof.gumroad.com/l/landlord-starter-2027 |
 | **Startup Runway & Rule of 40 Check** | https://witheunji1021-ops.github.io/-/runway-check/ | SaaS net burn rate, cash runway and the month cash runs out (DEFAULT ALIVE test), LTV:CAC, CAC payback, Rule of 40 and a 12-month cash balance chart — same KPI definitions as the Spreadsheet CFO 2027 workbook | Spreadsheet CFO 2027 — **Core $39 · Launch $29 with code `CFOPRO`** → https://sheetproof.gumroad.com/l/spreadsheet-cfo-2027/CFOPRO<br>**Free Runway Starter $0+** → https://sheetproof.gumroad.com/l/spreadsheet-cfo-starter-2027 |
 
+## 2027 Guides
+
+| Guide | Live URL | What it covers |
+|---|---|---|
+| **2027 Digital Platform Fee Comparison: Etsy vs Gumroad vs Payhip vs Polar vs Ko-fi** | https://witheunji1021-ops.github.io/-/guides/digital-platform-fees-2027/ | Official 2027 rates, non-US payment-processing / payout-FX / fee-VAT differences, a $24 worked example, price sensitivity, plan break-even, checklist + free Seller Fee Check CTA (Seller Profit OS: Pro $19 · launch $14.99 with `SELLERPRO` · Free $0+ Starter) |
+| **Startup Runway, Net Burn & Rule of 40 Guide (2027)** | https://witheunji1021-ops.github.io/-/guides/saas-runway-rule-of-40-2027/ | Exact Spreadsheet CFO 2027 formulas, the LedgerLoop Software worked example (Year 1–5), three common mistakes, free-vs-workbook comparison + free Runway Check CTA (Spreadsheet CFO: Core $39 · launch $29 with `CFOPRO` · Free $0+ Starter) |
+
+Guides hub: https://witheunji1021-ops.github.io/-/guides/
+
 ## SheetProof Studio — full lineup
 
 **Seller Profit OS** · **Landlord Money OS** · **Spreadsheet CFO 2027** — all workbooks in the store → https://sheetproof.gumroad.com/

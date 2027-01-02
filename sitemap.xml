@@ -24,4 +24,16 @@
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
+  <url>
+    <loc>https://witheunji1021-ops.github.io/-/guides/digital-platform-fees-2027/</loc>
+    <lastmod>2027-01-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://witheunji1021-ops.github.io/-/guides/saas-runway-rule-of-40-2027/</loc>
+    <lastmod>2027-01-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>
