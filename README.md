@@ -4,7 +4,7 @@ A free, no-sign-up calculator that shows what a digital seller actually keeps fr
 
 **Live calculator:** https://witheunji1021-ops.github.io/-/
 
-**Full workbook:** Digital Seller Profit OS 2027 — 8-sheet Excel tracker + 8-page PDF guide. **$9.99 (launch $7.99 with code `PROFITOS`)** → https://sheetproof.gumroad.com/l/profit-os-2027/PROFITOS
+**Full workbook:** Digital Seller Profit OS 2027 — 8-sheet Excel tracker + 8-page PDF guide. **$4.99 (launch $2.99 with code `PROFITOS`)** → https://sheetproof.gumroad.com/l/profit-os-2027/PROFITOS
 
 ## What it covers
 
