@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>True Take-Home Check — Etsy · Gumroad · Payhip · Polar · Ko-fi fee calculator (2027)</title>
+<meta name="description" content="Free 10-second calculator: see what you actually keep from a digital sale after Etsy, Gumroad, Payhip, Polar and Ko-fi fees, Offsite Ads, payout FX and fee VAT. Rates verified Jan 2, 2027.">
+<meta name="theme-color" content="#0B1220">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F766E'/%3E%3Ctext x='32' y='43' font-family='Arial' font-size='30' font-weight='700' text-anchor='middle' fill='white'%3ESP%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0B1220; --bg2:#0E1628; --panel:#111B2E; --panel2:#0F1829; --line:#1E2A44; --line2:#2A3A5C;
+  --text:#E6EDF7; --muted:#94A3B8; --faint:#64748B;
+  --accent:#2DD4BF; --accent-ink:#042F2E; --accent2:#38BDF8;
+  --good:#34D399; --warn:#FBBF24; --bad:#F87171;
+  --chip:#16233B; --track:#1B2942;
+  --shadow:0 18px 50px rgba(0,0,0,.35);
+  --grad:linear-gradient(135deg,#0F766E 0%,#0B4F6C 55%,#0F2A44 100%);
+  --input-bg:#0C1526; --bar:#223454; --bar-hi:linear-gradient(90deg,#14B8A6,#38BDF8);
+  color-scheme:dark;
+}
+html[data-theme="light"]{
+  --bg:#F4F7FB; --bg2:#EEF3F9; --panel:#FFFFFF; --panel2:#F8FAFC; --line:#E2E8F0; --line2:#CBD5E1;
+  --text:#0F172A; --muted:#64748B; --faint:#94A3B8;
+  --accent:#0F766E; --accent-ink:#FFFFFF; --accent2:#0369A1;
+  --good:#059669; --warn:#B45309; --bad:#DC2626;
+  --chip:#F1F5F9; --track:#E2E8F0;
+  --shadow:0 18px 45px rgba(15,23,42,.10);
+  --grad:linear-gradient(135deg,#0F766E 0%,#0E5A6B 55%,#123A5A 100%);
+  --input-bg:#FFFFFF; --bar:#CBD5E1; --bar-hi:linear-gradient(90deg,#0F766E,#0EA5E9);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Liberation Sans",sans-serif;
+  background:radial-gradient(1200px 600px at 80% -10%,rgba(45,212,191,.10),transparent 60%),var(--bg);
+  color:var(--text);line-height:1.45;-webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 6px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.mark{width:34px;height:34px;border-radius:10px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;letter-spacing:.02em;flex:none}
+.brand b{font-size:14px;letter-spacing:.01em;white-space:nowrap}
+.brand span.sep{color:var(--line2)}
+.brand span.tool{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;height:36px;padding:0 12px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.iconbtn:hover{border-color:var(--line2)}
+.hero{padding:22px 0 8px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--accent);border:1px solid rgba(45,212,191,.35);background:rgba(45,212,191,.08);border-radius:999px;padding:4px 12px;letter-spacing:.02em}
+html[data-theme="light"] .eyebrow{background:rgba(15,118,110,.08);border-color:rgba(15,118,110,.3)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-.02em;margin:14px 0 8px;font-weight:800}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{color:var(--muted);font-size:clamp(14px,1.6vw,16px);max-width:760px;margin:0 0 18px}
+.lede b{color:var(--text);font-weight:600}
+.app{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+.panel h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:700}
+label.lbl{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px;font-weight:600}
+.row{display:flex;gap:10px;align-items:center}
+.pricefield{display:flex;align-items:center;background:var(--input-bg);border:1px solid var(--line2);border-radius:14px;padding:0 14px;height:56px;flex:1 1 auto;min-width:0}
+.pricefield span{font-size:22px;color:var(--muted);margin-right:6px}
+.pricefield input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font-size:30px;font-weight:800;letter-spacing:-.01em;width:100%}
+input[type=range]{width:100%;accent-color:var(--accent);margin:12px 0 2px;height:24px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.chip{border:1px solid var(--line);background:var(--chip);color:var(--muted);border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer}
+.chip:hover,.chip.active{border-color:var(--accent);color:var(--accent)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{flex:1 1 0;min-width:64px;border:1px solid var(--line);background:var(--chip);color:var(--text);border-radius:12px;padding:10px 8px;font-size:13.5px;font-weight:600;cursor:pointer;text-align:center;transition:border-color .15s,background .15s}
+.seg button small{display:block;font-size:10.5px;color:var(--faint);font-weight:500;margin-top:1px}
+.seg button[aria-pressed=true]{border-color:var(--accent);background:rgba(45,212,191,.12);color:var(--accent)}
+html[data-theme="light"] .seg button[aria-pressed=true]{background:rgba(15,118,110,.10);color:var(--accent)}
+.seg.two button{flex:1 1 0;padding:9px 8px}
+.mini{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.mini:first-of-type{border-top:0}
+.mini .t{font-size:13.5px}
+.mini .t small{display:block;color:var(--faint);font-size:11.5px;margin-top:1px;line-height:1.35}
+.num{display:flex;align-items:center;background:var(--input-bg);border:1px solid var(--line2);border-radius:10px;padding:0 9px;height:38px;flex:none}
+.num input{width:64px;background:transparent;border:0;outline:0;color:var(--text);font-size:14px;font-weight:600;text-align:right}
+.num i{font-style:normal;color:var(--muted);font-size:12px;margin-left:3px}
+select.inp{background:var(--input-bg);border:1px solid var(--line2);color:var(--text);border-radius:10px;height:38px;padding:0 8px;font-size:13px;max-width:150px}
+.switch{position:relative;width:44px;height:26px;flex:none}
+.switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:2}
+.switch i{position:absolute;inset:0;background:var(--track);border-radius:999px;transition:.18s;border:1px solid var(--line2)}
+.switch i:after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.switch input:checked + i{background:var(--accent);border-color:var(--accent)}
+.switch input:checked + i:after{transform:translateX(18px)}
+.hidden{display:none !important}
+details.adv{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+details.adv summary{cursor:pointer;font-size:13px;color:var(--muted);font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.adv summary::-webkit-details-marker{display:none}
+details.adv summary:after{content:"+";font-size:16px;color:var(--faint)}
+details.adv[open] summary:after{content:"–"}
+details.adv .body{padding-top:4px}
+/* results */
+.res-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big{font-size:clamp(40px,7vw,54px);font-weight:800;letter-spacing:-.03em;line-height:1.05;color:var(--text)}
+.big small{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:0;display:block;margin-bottom:4px;text-transform:uppercase}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 11px;min-width:0}
+.kpi b{display:block;font-size:17px;font-weight:800;letter-spacing:-.01em}
+.kpi span{display:block;font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.kpi.good b{color:var(--good)} .kpi.warn b{color:var(--warn)}
+.breakdown{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+.brow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:13.5px}
+.brow span:first-child{color:var(--muted)}
+.brow span:last-child{font-weight:600}
+.brow.neg span:last-child{color:var(--bad)}
+.brow.sub{font-weight:700}
+.brow.sub span:first-child{color:var(--text)}
+.brow.total{border-top:1px solid var(--line);margin-top:5px;padding-top:10px;font-size:15px}
+.brow.total span:first-child{color:var(--text);font-weight:700}
+.brow.total span:last-child{color:var(--good);font-size:18px;font-weight:800}
+.brow.soft span:last-child{color:var(--warn)}
+.monthly{margin-top:12px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:13px;color:var(--muted)}
+.monthly b{color:var(--text)}
+.leaks{margin-top:18px}
+.leaks h3,.compare h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:700}
+.leak{border:1px solid var(--line);border-left:3px solid var(--warn);background:var(--panel2);border-radius:12px;padding:11px 13px;margin-bottom:8px}
+.leak.applied{border-left-color:var(--bad)}
+.leak .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.leak .name{font-weight:700;font-size:14px}
+.leak .amt{font-weight:800;font-size:15px;white-space:nowrap;color:var(--warn)}
+.leak.applied .amt{color:var(--bad)}
+.leak .tag{display:inline-block;font-size:9.5px;letter-spacing:.08em;font-weight:700;padding:1px 6px;border-radius:5px;margin-left:6px;vertical-align:1px;background:rgba(251,191,36,.16);color:var(--warn)}
+.leak.applied .tag{background:rgba(248,113,113,.16);color:var(--bad)}
+.leak p{margin:5px 0 0;font-size:12.5px;color:var(--muted);line-height:1.45}
+section.compare{margin-top:22px}
+.bars{display:grid;gap:9px}
+.barrow{display:grid;grid-template-columns:78px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:13px}
+.barrow .pl{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barrow.sel .pl{color:var(--accent)}
+.barrow .track{height:12px;background:var(--track);border-radius:999px;overflow:hidden}
+.barrow .fill{height:100%;border-radius:999px;background:var(--bar);transition:width .25s ease}
+.barrow.sel .fill{background:var(--bar-hi)}
+.barrow .val{text-align:right;font-weight:700;white-space:nowrap}
+.barrow .val small{display:block;font-weight:500;color:var(--faint);font-size:11px}
+.compare .note{font-size:11.5px;color:var(--faint);margin-top:10px;line-height:1.5}
+.cta{margin:26px 0 10px;border-radius:22px;background:var(--grad);color:#fff;padding:26px 24px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.9fr);gap:22px;align-items:center;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.cta:before{content:"";position:absolute;right:-90px;top:-90px;width:280px;height:280px;border-radius:50%;background:rgba(255,255,255,.06)}
+.cta .kicker{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:#99F6E4;font-weight:700}
+.cta h2{font-size:clamp(21px,2.8vw,28px);line-height:1.18;margin:8px 0 8px;letter-spacing:-.01em;font-weight:800}
+.cta p{margin:0;color:#CBD5E1;font-size:13.5px;line-height:1.55}
+.cta ul{margin:10px 0 0;padding:0 0 0 16px;color:#D7E3EE;font-size:12.5px;line-height:1.6}
+.cta ul li::marker{color:#5EEAD4}
+.buybox{position:relative}
+.buybox .price{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.buybox .now{font-size:36px;font-weight:800;letter-spacing:-.02em}
+.buybox .was{font-size:15px;color:#CBD5E1;text-decoration:line-through}
+.buybox .save{font-size:11px;font-weight:800;background:#FDE68A;color:#78350F;border-radius:999px;padding:3px 9px;letter-spacing:.04em}
+.btnbuy{display:block;text-align:center;background:#FDE68A;color:#422006;font-weight:800;font-size:16px;padding:15px 18px;border-radius:14px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.btnbuy:hover{background:#FEF08A}
+.buybox small{display:block;margin-top:9px;color:#CBD5E1;font-size:11.5px;text-align:center}
+footer{margin-top:26px;padding:18px 0 34px;border-top:1px solid var(--line);color:var(--faint);font-size:11.5px;line-height:1.65}
+footer a{color:var(--muted)}
+footer .src{margin-top:6px}
+@media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .cta{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:520px){
+  .wrap{padding:0 14px}
+  .panel{padding:16px;border-radius:16px}
+  .kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .kpi{padding:8px}
+  .kpi b{font-size:14.5px}
+  .kpi span{font-size:9px;letter-spacing:.03em}
+  .seg button{flex:1 1 calc(33.33% - 8px);min-width:0;font-size:12.5px;padding:9px 4px}
+  .barrow{grid-template-columns:62px minmax(0,1fr) 78px;gap:8px;font-size:12px}
+  .cta{padding:20px 16px}
+  .brand span.tool{display:none}
+  .brand span.sep{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">SP</div>
+      <b>SheetProof Studio</b><span class="sep">·</span><span class="tool">True Take-Home Check</span>
+    </div>
+    <button class="iconbtn" id="themeBtn" type="button" aria-label="Switch colour theme">◐ <span id="themeLabel">Light</span></button>
+  </header>
+
+  <section class="hero">
+    <span class="eyebrow"><span class="dot"></span> Free 10-second check · Rates verified Jan 2, 2027</span>
+    <h1>You sold it for $24. <em>What did you actually keep?</em></h1>
+    <p class="lede">Etsy, Gumroad, Payhip, Polar and Ko-fi all take their cut in different ways — platform fees, card processing, Offsite Ads, payout FX, fee VAT. Put in your price and see the real number, the <b>3 hidden leaks</b>, and which platform pays you the most.</p>
+  </section>
+
+  <main class="app">
+
+    <!-- INPUTS -->
+    <section class="panel" aria-label="Your sale">
+      <h2>Your sale</h2>
+
+      <label class="lbl" for="price">Product price (USD)</label>
+      <div class="row">
+        <div class="pricefield"><span>$</span><input id="price" type="number" inputmode="decimal" min="1" max="2000" step="1" value="24" aria-label="Product price in US dollars"></div>
+      </div>
+      <input id="priceRange" type="range" min="1" max="200" step="1" value="24" aria-label="Product price slider">
+      <div class="chips" id="priceChips">
+        <button class="chip" type="button" data-price="9">$9 template</button>
+        <button class="chip" type="button" data-price="15">$15 planner</button>
+        <button class="chip active" type="button" data-price="24">$24 toolkit</button>
+        <button class="chip" type="button" data-price="49">$49 bundle</button>
+      </div>
+
+      <label class="lbl" for="units">Sales per month</label>
+      <div class="row">
+        <div class="pricefield" style="height:46px"><input id="units" type="number" inputmode="numeric" min="0" max="10000" step="1" value="10" style="font-size:20px" aria-label="Sales per month"></div>
+        <div class="num" title="Monthly fixed costs (tools, subscriptions)"><span style="color:var(--muted);font-size:12px;margin-right:6px">Fixed costs</span>$<input id="fixedCosts" type="number" inputmode="decimal" min="0" step="1" value="20" aria-label="Monthly fixed costs"><i>/mo</i></div>
+      </div>
+
+      <label class="lbl">Platform</label>
+      <div class="seg" id="platformSeg" role="group" aria-label="Platform">
+        <button type="button" data-platform="Etsy" aria-pressed="true">Etsy<small>marketplace</small></button>
+        <button type="button" data-platform="Gumroad" aria-pressed="false">Gumroad<small>direct</small></button>
+        <button type="button" data-platform="Payhip" aria-pressed="false">Payhip<small>PayPal</small></button>
+        <button type="button" data-platform="Polar" aria-pressed="false">Polar<small>MoR</small></button>
+        <button type="button" data-platform="Kofi" aria-pressed="false">Ko-fi<small>shop</small></button>
+      </div>
+
+      <label class="lbl">Where do you live / get paid?</label>
+      <div class="seg two" id="regionSeg" role="group" aria-label="Seller region">
+        <button type="button" data-region="nonus" aria-pressed="true">Outside the US<small>Payoneer · PayPal · FX</small></button>
+        <button type="button" data-region="us" aria-pressed="false">United States<small>US bank account</small></button>
+      </div>
+
+      <div id="etsyOpts">
+        <div class="mini" style="margin-top:12px">
+          <div class="t">This order came from Etsy Offsite Ads<small>15% while under $10k/yr · 12% after · capped at $100</small></div>
+          <label class="switch"><input id="offsiteAds" type="checkbox" aria-label="Offsite Ads order"><i></i></label>
+        </div>
+        <div class="mini">
+          <div class="t">Etsy charges fee VAT on my seller fees<small>Etsy lists Korea among fee-VAT countries; it does not publish the rate</small></div>
+          <label class="switch"><input id="vatOn" type="checkbox" aria-label="Fee VAT applies"><i></i></label>
+        </div>
+        <div class="mini" id="vatRateRow">
+          <div class="t">Fee VAT rate you see on your invoice<small>Your estimate — not an official rate</small></div>
+          <div class="num"><input id="vatRate" type="number" inputmode="decimal" min="0" max="40" step="0.5" value="10" aria-label="Fee VAT rate percent"><i>%</i></div>
+        </div>
+      </div>
+
+      <div id="gumroadOpts" class="hidden">
+        <div class="mini" style="margin-top:12px">
+          <div class="t">Buyer came through Gumroad Discover<small>30% flat, card processing included — vs 12.9% + $0.80 on your own link</small></div>
+          <label class="switch"><input id="discover" type="checkbox" aria-label="Gumroad Discover sale"><i></i></label>
+        </div>
+      </div>
+
+      <details class="adv">
+        <summary>Assumptions (edit if you know your numbers)</summary>
+        <div class="body">
+          <div class="mini">
+            <div class="t">Tax set-aside<small>Your own reserve for income tax — not tax advice</small></div>
+            <div class="num"><input id="taxRate" type="number" inputmode="decimal" min="0" max="70" step="1" value="25" aria-label="Tax set-aside percent"><i>%</i></div>
+          </div>
+          <div class="mini">
+            <div class="t">FX spread on payouts<small>Payoneer conversion is 1.2–4% · 1.5% is a mid-range estimate</small></div>
+            <div class="num"><input id="fxSpread" type="number" inputmode="decimal" min="0" max="10" step="0.1" value="1.5" aria-label="FX spread percent"><i>%</i></div>
+          </div>
+          <div class="mini">
+            <div class="t">Orders per withdrawal<small>Spreads the fixed withdrawal fee across orders</small></div>
+            <div class="num"><input id="opw" type="number" inputmode="numeric" min="1" max="1000" step="1" value="10" aria-label="Orders per withdrawal"></div>
+          </div>
+          <div class="mini">
+            <div class="t">Etsy Offsite Ads tier<small>Over $10k/yr: 12% and mandatory</small></div>
+            <select id="adsTier" class="inp" aria-label="Offsite Ads tier">
+              <option value="under">Under $10k/yr — 15%</option>
+              <option value="over">Over $10k/yr — 12%</option>
+            </select>
+          </div>
+          <div class="mini">
+            <div class="t">Polar adds +1.5% for non-US cards<small>Most non-US buyers pay with a non-US card</small></div>
+            <label class="switch"><input id="polarIntl" type="checkbox" checked aria-label="Polar international card fee"><i></i></label>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="panel" aria-label="Your take-home" aria-live="polite">
+      <h2>Your take-home — per sale</h2>
+      <div class="res-head">
+        <div class="big"><small>Net before tax</small><span id="netBefore">$19.57</span></div>
+        <div class="big" style="text-align:right"><small>You keep after set-aside</small><span id="takeHome" style="color:var(--good)">$14.68</span></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi warn"><span>Effective fee rate</span><b id="feeRate">18.5%</b></div>
+        <div class="kpi"><span>Fees on this sale</span><b id="feesAbs">$4.43</b></div>
+        <div class="kpi good"><span><span id="kUnits">10</span> sales/mo</span><b id="monthlyTake">$146.80</b></div>
+      </div>
+
+      <div class="breakdown" id="breakdown"></div>
+      <div class="monthly" id="monthlyLine"></div>
+
+      <div class="leaks">
+        <h3>Hidden fee leaks — 3 places money disappears</h3>
+        <div id="leaks"></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="panel compare" aria-label="Platform comparison" style="margin-top:18px">
+    <h3>Same price, five platforms — who pays you the most?</h3>
+    <div class="bars" id="bars"></div>
+    <p class="note" id="compareNote"></p>
+  </section>
+
+  <section class="cta" aria-label="Digital Seller Profit OS 2027">
+    <div>
+      <div class="kicker">One sale is a check. 200 sales is a ledger.</div>
+      <h2>Digital Seller Profit OS 2027</h2>
+      <p>Fee, Payout &amp; Tax Set-Aside Tracker for Etsy · Gumroad · Payhip · Polar · Ko-fi — with Non-US Seller Mode. An 8-sheet Excel workbook that turns this one-off check into a full, audited ledger.</p>
+      <ul>
+        <li>Sales Ledger — 200 rows that calculate every fee automatically</li>
+        <li>Payout Reconciliation — expected vs. what actually hit your bank</li>
+        <li>Tax Set-Aside by quarter · Expenses &amp; Software · Platform Fee Compare ($9–$99)</li>
+        <li>Dashboard with hidden-leak totals and charts · 2027-01-02 rate card with sources</li>
+        <li>Verified Formula Receipt — every number cross-checked, 0 mismatches</li>
+      </ul>
+    </div>
+    <div class="buybox">
+      <div class="price"><span class="now">$16.99</span><span class="was">$24</span><span class="save">LAUNCH PRICE</span></div>
+      <a class="btnbuy" id="buyBtn" href="#buyNotice" aria-describedby="buyNotice">Get Profit OS 2027 →</a>
+      <small>Excel workbook + 8-page PDF guide · Lifetime rate updates<br><span style="color:var(--warn)">Launching soon — bookmark this free calculator; the download link will appear here.</span></small>
+      <div id="buyNotice" hidden style="margin-top:10px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--chip);color:var(--text);font-size:13px;line-height:1.45;text-align:left">The full <b>Digital Seller Profit OS 2027</b> workbook is launching soon — this calculator stays free. Bookmark this page and check back for the download link.</div>
+    </div>
+  </section>
+
+  <footer>
+    <div><b>How this is calculated.</b> Every fee comes from platform help pages checked on <b>2027-01-02</b> (Etsy Fees &amp; Payments, Gumroad fees, Polar docs, Payhip, Ko-fi) and is rounded to cents per fee, the way platforms charge. Fee VAT is a rate <i>you</i> enter — Etsy lists Korea among fee-VAT countries but publishes no rate. FX spread, PayPal’s 4.4% + $0.30 + 3% conversion and Polar’s cross-border 0–1.25% are estimates / third-party summaries — replace them with your own statements.</div>
+    <div class="src">This calculator is a free tool, not tax, legal or accounting advice. · © SheetProof Studio · <a href="https://help.etsy.com/hc/en-us/articles/115014483627-What-are-the-Fees-and-Taxes-for-Selling-on-Etsy" rel="noopener nofollow">Etsy fees</a> · <a href="https://gumroad.com/help/article/66-gumroads-fees" rel="noopener nofollow">Gumroad fees</a> · <a href="https://polar.sh/docs/merchant-of-record/fees" rel="noopener nofollow">Polar fees</a> · <a href="https://help.payhip.com/article/102-billing-and-upgrading" rel="noopener nofollow">Payhip</a> · <a href="https://help.ko-fi.com/hc/en-us/articles/360002506494-Does-Ko-fi-take-a-fee" rel="noopener nofollow">Ko-fi</a> · <a href="https://www.payoneer.com/pricing/" rel="noopener nofollow">Payoneer pricing</a></div>
+  </footer>
+</div>
+
+<noscript><div style="padding:20px;text-align:center">This free calculator needs JavaScript. The full workbook (Digital Seller Profit OS 2027) works in Excel without macros.</div></noscript>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ------------------------------------------------------------------
+     1. THE ENGINE — mirrors build/fee_rules.py (verified 2027-01-02)
+     ------------------------------------------------------------------ */
+  var RULES = {
+    asOf: "2027-01-02",
+    etsy: {listingFee:0.20, txnRate:0.065, procUsRate:0.030, procUsFixed:0.25, procNonusRate:0.065,
+           procNonusFixed:0.30, adsRateUnder10k:0.15, adsRateOver10k:0.12, adsCap:100},
+    gumroad: {directRate:0.10, directFixed:0.50, cardRate:0.029, cardFixed:0.30, discoverRate:0.30},
+    payhip: {freeRate:0.05, plusRate:0.02, plusMonthly:29, proRate:0.00, proMonthly:99},
+    polar: {starterRate:0.05, starterFixed:0.50, intlCardRate:0.015, proRate:0.038, proFixed:0.40,
+            proMonthly:20, payoutRate:0.0025, payoutFixed:0.25},
+    kofi: {shopRate:0.05, tipRate:0.00},
+    payoneer: {withdrawalFixedUsd:1.50},
+    paypalNonus: {receivingRate:0.044, receivingFixed:0.30, fxRate:0.03}
+  };
+  window.FEE_RULES = RULES;
+
+  var PLATFORM_KEYS = ["Etsy (Non-US)", "Etsy (US)", "Gumroad Direct", "Gumroad Discover", "Payhip Free",
+                       "Payhip Plus", "Payhip Pro", "Polar", "Ko-fi Shop", "Ko-fi Tip"];
+
+  function r2(x){
+    var v = Number(x) + 1e-9;
+    if (v >= 0) return Math.floor(v * 100 + 0.5) / 100;
+    return -Math.floor(-v * 100 + 0.5) / 100;
+  }
+  function num(v, d){
+    var n = Number(v);
+    return isFinite(n) ? n : d;
+  }
+  function gn(v){ return String(Math.round(Number(v) * 1e6) / 1e6); }
+  function money(x){
+    var a = Math.abs(x).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+    return (x < 0 ? "\u2212" : "") + "$" + a;
+  }
+  function usd(x){
+    var a = Math.abs(x).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+    return (x < 0 ? "-$" : "$") + a;
+  }
+  function pct(x, d){ return (x * 100).toFixed(d === undefined ? 1 : d) + "%"; }
+
+  function settingsFromInput(raw){
+    raw = raw || {};
+    return {
+      taxRate: num(raw.taxRate, 0.25),
+      fxSpread: num(raw.fxSpread, 0.015),
+      feeVatRate: num(raw.feeVatRate, 0.10),
+      ordersPerWithdrawal: num(raw.ordersPerWithdrawal, 10),
+      adsTier: raw.adsTier === "over" ? "over" : "under",
+      polarIntl: raw.polarIntl !== false,
+      polarCrossBorder: num(raw.polarCrossBorder, 0),
+      paypalRate: num(raw.paypalRate, 0.044),
+      paypalFixed: num(raw.paypalFixed, 0.30),
+      paypalFx: num(raw.paypalFx, 0.03),
+      polarPayoutRate: num(raw.polarPayoutRate, 0.0025),
+      polarWithdrawFixed: num(raw.polarWithdrawFixed, 0.25)
+    };
+  }
+  function offsiteAdsRate(s){
+    return s.adsTier === "over" ? RULES.etsy.adsRateOver10k : RULES.etsy.adsRateUnder10k;
+  }
+  function etsyKeyForRegion(region){
+    return String(region).toLowerCase() === "us" ? "Etsy (US)" : "Etsy (Non-US)";
+  }
+  function platformRates(key, s){
+    var E = RULES.etsy, G = RULES.gumroad, H = RULES.payhip, P = RULES.polar, K = RULES.kofi, PP = RULES.paypalNonus;
+    if (key === "Etsy (Non-US)") {
+      return {platPct:E.txnRate, platFix:0, procPct:E.procNonusRate, procFix:E.procNonusFixed, listing:E.listingFee,
+              fxPct:s.fxSpread, withdrawFix:RULES.payoneer.withdrawalFixedUsd, adsEligible:true, adsPct:offsiteAdsRate(s), vatEligible:true};
+    }
+    if (key === "Etsy (US)") {
+      return {platPct:E.txnRate, platFix:0, procPct:E.procUsRate, procFix:E.procUsFixed, listing:E.listingFee,
+              fxPct:0, withdrawFix:0, adsEligible:true, adsPct:offsiteAdsRate(s), vatEligible:false};
+    }
+    if (key === "Gumroad Direct") {
+      return {platPct:G.directRate, platFix:G.directFixed, procPct:G.cardRate, procFix:G.cardFixed, listing:0,
+              fxPct:0, withdrawFix:0, adsEligible:false, adsPct:0, vatEligible:false};
+    }
+    if (key === "Gumroad Discover") {
+      return {platPct:G.discoverRate, platFix:0, procPct:0, procFix:0, listing:0, fxPct:0, withdrawFix:0,
+              adsEligible:false, adsPct:0, vatEligible:false};
+    }
+    if (key === "Payhip Free" || key === "Payhip Plus" || key === "Payhip Pro") {
+      var rate = key === "Payhip Free" ? H.freeRate : (key === "Payhip Plus" ? H.plusRate : H.proRate);
+      return {platPct:rate, platFix:0, procPct:s.paypalRate, procFix:s.paypalFixed, listing:0,
+              fxPct:s.paypalFx, withdrawFix:0, adsEligible:false, adsPct:0, vatEligible:false};
+    }
+    if (key === "Polar") {
+      return {platPct:P.starterRate, platFix:P.starterFixed, procPct:(s.polarIntl ? P.intlCardRate : 0), procFix:0,
+              listing:0, fxPct:s.polarPayoutRate + s.polarCrossBorder, withdrawFix:s.polarWithdrawFixed,
+              adsEligible:false, adsPct:0, vatEligible:false};
+    }
+    if (key === "Ko-fi Shop" || key === "Ko-fi Tip") {
+      return {platPct:(key === "Ko-fi Shop" ? K.shopRate : K.tipRate), platFix:0, procPct:s.paypalRate, procFix:s.paypalFixed,
+              listing:0, fxPct:s.paypalFx, withdrawFix:0, adsEligible:false, adsPct:0, vatEligible:false};
+    }
+    throw new Error("Unknown platform key: " + key);
+  }
+
+  function computeFor(key, price, offsiteAds, s){
+    price = Number(price);
+    var rt = platformRates(key, s);
+    if (!(price > 0)) {
+      return {platform:key, price:0, listing:0, platform_fee:0, processing:0, ads:0, subtotal:0, fee_vat:0,
+              net_before_payout:0, payout_base:0, fx:0, withdrawal:0, fx_payout:0, total_fees:0,
+              net_before_tax:0, fee_rate:0, tax_set_aside:0, true_take_home:0, all_in_rate:0};
+    }
+    var listing = r2(rt.listing);
+    var platformFee = r2(price * rt.platPct + rt.platFix);
+    var processing = r2(price * rt.procPct + rt.procFix);
+    var ads = (rt.adsEligible && offsiteAds) ? r2(Math.min(price * rt.adsPct, RULES.etsy.adsCap)) : 0;
+    var subtotal = r2(listing + platformFee + processing + ads);
+    var feeVat = rt.vatEligible ? r2(subtotal * s.feeVatRate) : 0;
+    var netBeforePayout = r2(price - subtotal - feeVat);
+    var payoutBase = netBeforePayout;
+    var fx = rt.fxPct ? r2(payoutBase * rt.fxPct) : 0;
+    var withdrawal = rt.withdrawFix ? r2(rt.withdrawFix / s.ordersPerWithdrawal) : 0;
+    var fxPayout = r2(fx + withdrawal);
+    var totalFees = r2(subtotal + feeVat + fxPayout);
+    var net = r2(price - totalFees);
+    var tax = r2(Math.max(0, net) * s.taxRate);
+    var take = r2(net - tax);
+    return {platform:key, price:r2(price), listing:listing, platform_fee:platformFee, processing:processing, ads:ads,
+            subtotal:subtotal, fee_vat:feeVat, net_before_payout:netBeforePayout, payout_base:payoutBase, fx:fx,
+            withdrawal:withdrawal, fx_payout:fxPayout, total_fees:totalFees, net_before_tax:net,
+            fee_rate:(totalFees / price), tax_set_aside:tax, true_take_home:take,
+            all_in_rate:((price - take) / price)};
+  }
+
+  function breakEvenUnits(monthlyFixedCost, gainPerUnit){
+    if (!(monthlyFixedCost > 0)) return 0;
+    if (!(gainPerUnit > 0)) return -1;
+    return Math.ceil(monthlyFixedCost / gainPerUnit - 1e-9);
+  }
+
+  function hiddenLeaks(key, price, offsiteAds, s){
+    var c = computeFor(key, price, offsiteAds, s);
+    var rt = platformRates(key, s);
+    var p = r2(price);
+    var leaks = [];
+    if (key === "Etsy (Non-US)") {
+      var adsAmt = r2(Math.min(p * rt.adsPct, RULES.etsy.adsCap));
+      var rateS = Math.round(rt.adsPct * 100) + "%";
+      leaks.push({title:"Offsite Ads " + rateS, amount:adsAmt, applied:!!offsiteAds,
+        text: offsiteAds ? ("Applied on this order: " + rateS + " of " + usd(p) + " (capped at $100 per order).")
+                         : ("If this order comes from an Etsy ad, Etsy takes " + rateS + " (12% once you pass $10k/yr) \u2014 " + usd(adsAmt) + " on a " + usd(p) + " sale.")});
+      leaks.push({title:"Payoneer payout: $1.50 + FX", amount:c.fx_payout, applied:true,
+        text:("$1.50 per withdrawal (about " + usd(c.withdrawal) + "/order at " + gn(s.ordersPerWithdrawal) +
+              " orders per withdrawal) plus a " + (s.fxSpread * 100).toFixed(1) + "% conversion spread on " + usd(c.payout_base) + ".")});
+      if (s.feeVatRate > 0) {
+        leaks.push({title:"Fee VAT " + gn(s.feeVatRate * 100) + "% on Etsy fees", amount:c.fee_vat, applied:true,
+          text:("Applied: " + gn(s.feeVatRate * 100) + "% fee VAT on " + usd(c.subtotal) + " of Etsy fees. Submit your VAT ID to Etsy to stop it.")});
+      } else {
+        var est = r2(c.subtotal * 0.10);
+        leaks.push({title:"Fee VAT on Etsy fees", amount:est, applied:false,
+          text:("Etsy lists South Korea among fee-VAT countries but publishes no rate. At 10% that is about " + usd(est) + " per order \u2014 enter your rate, or keep 0% if you filed your VAT ID.")});
+      }
+      return leaks;
+    }
+    if (key === "Etsy (US)") {
+      var adsAmtUs = r2(Math.min(p * rt.adsPct, RULES.etsy.adsCap));
+      var rateUs = Math.round(rt.adsPct * 100) + "%";
+      leaks.push({title:"Offsite Ads " + rateUs, amount:adsAmtUs, applied:!!offsiteAds,
+        text: offsiteAds ? ("Applied on this order: " + rateUs + " of " + usd(p) + " (capped at $100 per order).")
+                         : ("If this order comes from an Etsy ad, Etsy takes " + rateUs + " (12% once you pass $10k/yr) \u2014 " + usd(adsAmtUs) + " on a " + usd(p) + " sale.")});
+      leaks.push({title:"Listing auto-renew $0.20", amount:c.listing, applied:true,
+        text:"Every sale auto-renews the listing at $0.20 (already in your fee stack)."});
+      leaks.push({title:"Fee VAT on Etsy fees", amount:0, applied:false,
+        text:"US-based sellers are not charged Etsy fee VAT in this model \u2014 $0."});
+      return leaks;
+    }
+    if (key === "Gumroad Direct") {
+      var disc = r2(p * RULES.gumroad.discoverRate);
+      var dy = computeFor("Gumroad Direct", p, false, s).net_before_tax;
+      var dnet = computeFor("Gumroad Discover", p, false, s).net_before_tax;
+      leaks.push({title:"Gumroad Discover 30%", amount:disc, applied:false,
+        text:("If this sale comes from Gumroad Discover instead of your own link, Gumroad takes 30% flat (card fee included): " + usd(disc) + " on " + usd(p) + " \u2014 you'd keep " + usd(dnet) + " instead of " + usd(dy) + ".")});
+      leaks.push({title:"Card processing 2.9% + $0.30", amount:c.processing, applied:true,
+        text:("Card processing stacks on top of Gumroad's 10% + $0.50: " + usd(c.processing) + " on " + usd(p) + ".")});
+      leaks.push({title:"Payout hold & minimum", amount:0, applied:false,
+        text:"Funds are held 7 days and paid weekly on Wednesdays. Korea minimum payout is \u20A9130,000 (about $98). No FX fee is modeled \u2014 check your bank's rate."});
+      return leaks;
+    }
+    if (key === "Gumroad Discover") {
+      var dy2 = computeFor("Gumroad Direct", p, false, s).net_before_tax;
+      leaks.push({title:"Gumroad Discover 30% flat", amount:c.platform_fee, applied:true,
+        text:("Discover takes 30% with card processing included: " + usd(c.platform_fee) + " on " + usd(p) + ". With your own link (Direct) you'd keep " + usd(dy2) + " instead of " + usd(c.net_before_tax) + ".")});
+      leaks.push({title:"Card processing included", amount:0, applied:false,
+        text:"No separate 2.9% + $0.30 on Discover sales \u2014 it is already inside the 30%."});
+      leaks.push({title:"Payout hold & minimum", amount:0, applied:false,
+        text:"Funds are held 7 days and paid weekly on Wednesdays. Korea minimum payout is \u20A9130,000 (about $98). No FX fee is modeled \u2014 check your bank's rate."});
+      return leaks;
+    }
+    if (key.indexOf("Payhip") === 0) {
+      leaks.push({title:"PayPal receiving fee 4.4% + $0.30", amount:c.processing, applied:true,
+        text:("PayPal (non-US business account) takes 4.4% + $0.30 on every sale: " + usd(c.processing) + " on " + usd(p) + ". Public third-party summary \u2014 confirm in your PayPal account.")});
+      leaks.push({title:"PayPal conversion spread 3%", amount:c.fx, applied:true,
+        text:("PayPal adds a 3% conversion spread when it moves USD into your local currency: " + usd(c.fx) + ".")});
+      if (key === "Payhip Free") {
+        var n = breakEvenUnits(RULES.payhip.plusMonthly, (RULES.payhip.freeRate - RULES.payhip.plusRate) * p);
+        leaks.push({title:"Payhip plan fee 5%", amount:c.platform_fee, applied:true,
+          text:("Payhip Free takes 5%: " + usd(c.platform_fee) + "/order. Plus ($29/mo, 2%) pays off at " + n + " orders/month at this price.")});
+      } else if (key === "Payhip Plus") {
+        leaks.push({title:"Payhip Plus 2% + $29/mo", amount:c.platform_fee, applied:true,
+          text:("Plus takes 2% plus the $29/mo subscription: " + usd(c.platform_fee) + "/order.")});
+      } else {
+        leaks.push({title:"Payhip Pro 0% + $99/mo", amount:0, applied:false,
+          text:"Pro takes 0% (plus the $99/mo subscription): $0 platform fee per order."});
+      }
+      return leaks;
+    }
+    if (key === "Polar") {
+      var intlAmt = r2(p * RULES.polar.intlCardRate);
+      if (s.polarIntl) {
+        leaks.push({title:"International card +1.5%", amount:intlAmt, applied:true,
+          text:("Cards issued outside the US add 1.5%: " + usd(intlAmt) + " on " + usd(p) + ".")});
+      } else {
+        leaks.push({title:"International card +1.5%", amount:intlAmt, applied:false,
+          text:("Off in your settings \u2014 but most non-US buyers pay with non-US cards, so Polar usually charges this 1.5% (" + usd(intlAmt) + " on " + usd(p) + ").")});
+      }
+      leaks.push({title:"Payout 0.25% + $0.25 (+ cross-border)", amount:c.fx_payout, applied:true,
+        text:("Stripe Connect payout costs 0.25% + $0.25 per withdrawal (about " + usd(c.withdrawal) + "/order at " +
+              gn(s.ordersPerWithdrawal) + " orders per withdrawal), plus 0\u20131.25% cross-border. $2 applies after 30 days with no payout.")});
+      var gain = r2((RULES.polar.starterRate - RULES.polar.proRate) * p + (RULES.polar.starterFixed - RULES.polar.proFixed));
+      var np = breakEvenUnits(RULES.polar.proMonthly, gain);
+      leaks.push({title:"Starter vs Pro plan", amount:gain, applied:false,
+        text:("Polar Pro ($20/mo, 3.8% + $0.40) would save " + usd(gain) + "/order at " + usd(p) + " \u2014 it pays off at " + np + " orders/month.")});
+      return leaks;
+    }
+    if (key === "Ko-fi Shop") {
+      leaks.push({title:"PayPal receiving fee 4.4% + $0.30", amount:c.processing, applied:true,
+        text:("PayPal (non-US business account) takes 4.4% + $0.30 on every sale: " + usd(c.processing) + " on " + usd(p) + ". Public third-party summary \u2014 confirm in your PayPal account.")});
+      leaks.push({title:"PayPal conversion spread 3%", amount:c.fx, applied:true,
+        text:("PayPal adds a 3% conversion spread when it moves USD into your local currency: " + usd(c.fx) + ".")});
+      leaks.push({title:"Ko-fi shop fee 5%", amount:c.platform_fee, applied:true,
+        text:("Ko-fi takes 0% on one-off tips but 5% on Shop items and memberships: " + usd(c.platform_fee) + "/order.")});
+      return leaks;
+    }
+    if (key === "Ko-fi Tip") {
+      leaks.push({title:"PayPal receiving fee 4.4% + $0.30", amount:c.processing, applied:true,
+        text:("PayPal (non-US business account) takes 4.4% + $0.30 on every payment: " + usd(c.processing) + " on " + usd(p) + ".")});
+      leaks.push({title:"PayPal conversion spread 3%", amount:c.fx, applied:true,
+        text:("PayPal adds a 3% conversion spread when it moves USD into your local currency: " + usd(c.fx) + ".")});
+      leaks.push({title:"Ko-fi fee on tips: 0%", amount:0, applied:false,
+        text:"No Ko-fi fee on one-off tips \u2014 but Shop items and memberships are charged 5%."});
+      return leaks;
+    }
+    throw new Error("Unknown platform key: " + key);
+  }
+
+  var COMPARE_LABELS = {"Etsy (Non-US)":"Etsy", "Etsy (US)":"Etsy", "Gumroad Direct":"Gumroad",
+                        "Payhip Free":"Payhip", "Polar":"Polar", "Ko-fi Shop":"Ko-fi"};
+  function comparePlatforms(price, region, s, offsiteAds){
+    var keys = [etsyKeyForRegion(region), "Gumroad Direct", "Payhip Free", "Polar", "Ko-fi Shop"];
+    return keys.map(function(k){
+      var c = computeFor(k, price, (k.indexOf("Etsy") === 0) ? offsiteAds : false, s);
+      return {key:k, label:COMPARE_LABELS[k], net_before_tax:c.net_before_tax, total_fees:c.total_fees, fee_rate:c.fee_rate};
+    });
+  }
+
+  var WEB_PLATFORM_TO_KEY = {"Etsy":"Etsy (Non-US)", "Gumroad":"Gumroad Direct", "Payhip":"Payhip Free", "Polar":"Polar", "Kofi":"Ko-fi Shop"};
+  function computeWebCase(input){
+    input = input || {};
+    var s = settingsFromInput(input.settings || {});
+    var region = String(input.region || "nonus").toLowerCase() === "us" ? "us" : "nonus";
+    var platform = input.platform || "Etsy";
+    var key = WEB_PLATFORM_TO_KEY[platform];
+    if (!key) throw new Error("Unknown platform: " + platform);
+    if (platform === "Etsy") key = etsyKeyForRegion(region);
+    if (platform === "Gumroad" && input.discover) key = "Gumroad Discover";
+    var price = num(input.price, 0);
+    var offsite = !!input.offsiteAds && key.indexOf("Etsy") === 0;
+    var vatOn = !!input.vatOn && key.indexOf("Etsy") === 0;
+    if (!vatOn) s.feeVatRate = 0;
+    var c = computeFor(key, price, offsite, s);
+    var leaks = hiddenLeaks(key, price, offsite, s);
+    var comp = comparePlatforms(price, region, s, offsite);
+    var units = num(input.units, 10);
+    var fixed = num(input.fixedCosts, 0);
+    return {
+      key:key, offsite:offsite, vat_on:vatOn,
+      listing:c.listing, platform_fee:c.platform_fee, processing:c.processing, ads:c.ads,
+      subtotal:c.subtotal, fee_vat:c.fee_vat, fx:c.fx, withdrawal:c.withdrawal, fx_payout:c.fx_payout,
+      total_fees:c.total_fees, net_before_tax:c.net_before_tax, fee_rate:c.fee_rate,
+      tax_set_aside:c.tax_set_aside, true_take_home:c.true_take_home, all_in_rate:c.all_in_rate,
+      leaks:leaks.map(function(x){ return {title:x.title, amount:x.amount, applied:x.applied}; }),
+      compare:comp.map(function(x){ return {key:x.key, label:x.label, net_before_tax:x.net_before_tax, total_fees:x.total_fees, fee_rate:x.fee_rate}; }),
+      monthly_take:r2(units * c.true_take_home),
+      monthly_net:r2(units * c.net_before_tax),
+      break_even:breakEvenUnits(fixed, c.true_take_home)
+    };
+  }
+
+  window.TrueTakeHome = {
+    compute: computeWebCase,
+    computeFor: computeFor,
+    hiddenLeaks: hiddenLeaks,
+    comparePlatforms: comparePlatforms,
+    RULES: RULES,
+    PLATFORM_KEYS: PLATFORM_KEYS
+  };
+
+  /* ------------------------------------------------------------------
+     2. UI
+     ------------------------------------------------------------------ */
+  var DEFAULTS = {taxRate:0.25, fxSpread:0.015, feeVatRate:0.10, ordersPerWithdrawal:10, adsTier:"under",
+                  polarIntl:true, polarCrossBorder:0, paypalRate:0.044, paypalFixed:0.30, paypalFx:0.03,
+                  polarPayoutRate:0.0025, polarWithdrawFixed:0.25};
+
+  var state = {
+    platform:"Etsy", price:24, units:10, region:"nonus",
+    offsiteAds:false, discover:false, vatOn:false, fixedCosts:20,
+    settings: JSON.parse(JSON.stringify(DEFAULTS))
+  };
+
+  function $(id){ return document.getElementById(id); }
+  function qsa(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  function readUI(){
+    state.price = Math.max(0, num($("price").value, 0));
+    state.units = Math.max(0, Math.floor(num($("units").value, 0)));
+    state.fixedCosts = Math.max(0, num($("fixedCosts").value, 0));
+    state.offsiteAds = $("offsiteAds").checked;
+    state.discover = $("discover").checked;
+    state.vatOn = $("vatOn").checked;
+    state.settings.taxRate = num($("taxRate").value, 25) / 100;
+    state.settings.fxSpread = num($("fxSpread").value, 1.5) / 100;
+    state.settings.feeVatRate = num($("vatRate").value, 0) / 100;
+    state.settings.ordersPerWithdrawal = Math.max(1, num($("opw").value, 10));
+    state.settings.adsTier = $("adsTier").value === "over" ? "over" : "under";
+    state.settings.polarIntl = $("polarIntl").checked;
+  }
+
+  function currentInput(){
+    return {
+      platform: state.platform, price: state.price, units: state.units, region: state.region,
+      offsiteAds: state.platform === "Etsy" ? state.offsiteAds : false,
+      discover: state.platform === "Gumroad" ? state.discover : false,
+      vatOn: state.platform === "Etsy" ? state.vatOn : false,
+      fixedCosts: state.fixedCosts,
+      settings: state.settings
+    };
+  }
+
+  function row(label, amount, cls, sign){
+    var neg = amount > 0 && sign === "-";
+    return '<div class="brow ' + (cls || "") + (neg ? " neg" : "") + '"><span>' + label + '</span><span>' +
+           (sign === "-" ? "\u2212" : (sign === "+" ? "+" : "")) + money(amount).replace("$", "$") + '</span></div>';
+  }
+
+  function render(){
+    var input = currentInput();
+    var out = window.TrueTakeHome.compute(input);
+    var s = state.settings;
+    var rt = window.TrueTakeHome.computeFor ? null : null;
+
+    $("netBefore").textContent = usd(out.net_before_tax);
+    $("takeHome").textContent = usd(out.true_take_home);
+    $("feeRate").textContent = pct(out.fee_rate, 1);
+    $("feesAbs").textContent = usd(out.total_fees);
+    $("kUnits").textContent = state.units;
+    $("monthlyTake").textContent = usd(out.monthly_take);
+
+    /* breakdown */
+    var html = "";
+    html += '<div class="brow"><span>Order gross</span><span>' + usd(state.price) + '</span></div>';
+    if (out.listing > 0) html += row("Listing renewal", out.listing, "", "-");
+    if (out.platform_fee > 0) html += row("Platform fee", out.platform_fee, "", "-");
+    if (out.processing > 0) html += row(out.platform === "Polar" ? "International card +1.5%" : "Processing / card fee", out.processing, "", "-");
+    if (out.ads > 0) html += row("Offsite Ads fee", out.ads, "", "-");
+    if (out.fee_vat > 0) html += row("Fee VAT on seller fees", out.fee_vat, "", "-");
+    if (out.fx_payout > 0) html += row("FX / payout fee", out.fx_payout, "", "-");
+    html += '<div class="brow sub"><span>Total fees</span><span>\u2212' + usd(out.total_fees) + '</span></div>';
+    html += '<div class="brow"><span>Net before tax</span><span>' + usd(out.net_before_tax) + '</span></div>';
+    html += '<div class="brow soft neg"><span>Tax set-aside (' + pct(s.taxRate, 0) + ')</span><span>\u2212' + usd(out.tax_set_aside) + '</span></div>';
+    html += '<div class="brow total"><span>True take-home</span><span>' + usd(out.true_take_home) + '</span></div>';
+    $("breakdown").innerHTML = html;
+
+    /* monthly line */
+    var mline = "At <b>" + state.units + " sales/month</b>: <b>" + usd(out.monthly_net) + "</b> before tax \u00b7 <b>" + usd(out.monthly_take) + "</b> after set-aside.";
+    if (out.break_even > 0) {
+      mline += " Break-even: sell at least <b>" + out.break_even + " order" + (out.break_even === 1 ? "" : "s") + "/month</b> to cover " + usd(state.fixedCosts) + " of tools.";
+    } else if (out.break_even === -1) {
+      mline += " This price never covers your fixed costs \u2014 raise the price.";
+    } else {
+      mline += " Add your monthly fixed costs to see the break-even order count.";
+    }
+    $("monthlyLine").innerHTML = mline;
+
+    /* leaks */
+    var lk = window.TrueTakeHome.hiddenLeaks(out.key, state.price, out.offsite, (function(){
+      var ss = settingsFromInput(state.settings);
+      if (!out.vat_on) ss.feeVatRate = 0;
+      return ss;
+    })());
+    var lhtml = "";
+    lk.forEach(function(l){
+      lhtml += '<div class="leak' + (l.applied ? " applied" : "") + '">' +
+               '<div class="top"><span class="name">' + l.title + '</span>' +
+               '<span class="amt">' + usd(l.amount) + '<span class="tag">' + (l.applied ? "APPLIED" : "IF IT HITS") + '</span></span></div>' +
+               '<p>' + l.text + '</p></div>';
+    });
+    $("leaks").innerHTML = lhtml;
+
+    /* compare bars */
+    var maxNet = Math.max.apply(null, out.compare.map(function(x){ return x.net_before_tax; }));
+    maxNet = Math.max(maxNet, 1);
+    var bhtml = "";
+    out.compare.forEach(function(x){
+      var isSel = (x.key === out.key) || (out.key === "Gumroad Discover" && x.key === "Gumroad Direct") ||
+                  (out.key === "Ko-fi Tip" && x.key === "Ko-fi Shop") ||
+                  (out.key.indexOf("Payhip") === 0 && x.key === "Payhip Free");
+      var w = Math.max(4, Math.round(x.net_before_tax / maxNet * 1000) / 10);
+      bhtml += '<div class="barrow' + (isSel ? " sel" : "") + '">' +
+               '<span class="pl">' + x.label + (isSel ? " \u25C0" : "") + '</span>' +
+               '<div class="track"><div class="fill" style="width:' + w + '%"></div></div>' +
+               '<span class="val">' + usd(x.net_before_tax) + '<small>fees ' + pct(x.fee_rate, 1) + '</small></span></div>';
+    });
+    $("bars").innerHTML = bhtml;
+    var regionTxt = state.region === "us" ? "United States" : "Outside the US";
+    var winner = out.compare.reduce(function(a, b){ return b.net_before_tax > a.net_before_tax ? b : a; });
+    $("compareNote").textContent = "Net before tax per sale at " + usd(state.price) + ", after every fee modeled (region: " + regionTxt +
+      (out.offsite ? " \u00b7 Offsite Ads ON" : "") + (out.vat_on ? " \u00b7 fee VAT " + num($("vatRate").value, 0) + "%" : "") +
+      "). Highest net here: " + winner.label + " (" + usd(winner.net_before_tax) + "). A platform with traffic can still earn more overall \u2014 Etsy brings buyers, Gumroad/Polar need your own traffic.";
+  }
+
+  function setPlatform(p){
+    state.platform = p;
+    qsa("#platformSeg button").forEach(function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-platform") === p ? "true" : "false"); });
+    $("etsyOpts").classList.toggle("hidden", p !== "Etsy");
+    $("gumroadOpts").classList.toggle("hidden", p !== "Gumroad");
+    render();
+  }
+  function setRegion(r){
+    state.region = r;
+    qsa("#regionSeg button").forEach(function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-region") === r ? "true" : "false"); });
+    render();
+  }
+
+  qsa("#platformSeg button").forEach(function(b){ b.addEventListener("click", function(){ setPlatform(b.getAttribute("data-platform")); }); });
+  qsa("#regionSeg button").forEach(function(b){ b.addEventListener("click", function(){ setRegion(b.getAttribute("data-region")); }); });
+  qsa("#priceChips .chip").forEach(function(b){
+    b.addEventListener("click", function(){
+      var v = num(b.getAttribute("data-price"), 24);
+      $("price").value = v; $("priceRange").value = Math.min(200, v);
+      qsa("#priceChips .chip").forEach(function(c){ c.classList.toggle("active", c === b); });
+      render();
+    });
+  });
+  $("price").addEventListener("input", function(){
+    var v = Math.max(0, num($("price").value, 0));
+    $("priceRange").value = Math.min(200, v);
+    qsa("#priceChips .chip").forEach(function(c){ c.classList.toggle("active", num(c.getAttribute("data-price"), -1) === v); });
+    render();
+  });
+  $("priceRange").addEventListener("input", function(){
+    $("price").value = $("priceRange").value;
+    qsa("#priceChips .chip").forEach(function(c){ c.classList.toggle("active", num(c.getAttribute("data-price"), -1) === num($("priceRange").value, -1)); });
+    render();
+  });
+  ["units","fixedCosts","offsiteAds","discover","vatOn","vatRate","taxRate","fxSpread","opw","adsTier","polarIntl"].forEach(function(id){
+    $(id).addEventListener("input", function(){ readUI(); render(); });
+    $(id).addEventListener("change", function(){ readUI(); render(); });
+  });
+
+  /* theme */
+  function applyTheme(t){
+    document.documentElement.setAttribute("data-theme", t);
+    $("themeLabel").textContent = t === "dark" ? "Light" : "Dark";
+    try { localStorage.setItem("tth-theme", t); } catch (e) {}
+  }
+  (function initTheme(){
+    var t = null;
+    try { t = new URLSearchParams(location.search).get("theme"); } catch (e) {}
+    if (t !== "dark" && t !== "light") {
+      try { t = localStorage.getItem("tth-theme"); } catch (e) {}
+    }
+    if (t !== "dark" && t !== "light") {
+      t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark";
+    }
+    applyTheme(t);
+  })();
+  $("themeBtn").addEventListener("click", function(){
+    applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  var buyBtnEl = $("buyBtn");
+  if (buyBtnEl) buyBtnEl.addEventListener("click", function(e){
+    e.preventDefault();
+    var bn = $("buyNotice");
+    if (bn) { bn.hidden = false; bn.scrollIntoView({block:"nearest", behavior:"smooth"}); }
+  });
+
+  readUI();
+  render();
+})();
+</script>
+</body>
+</html>

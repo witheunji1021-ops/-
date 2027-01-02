@@ -1,0 +1,27 @@
+# True Take-Home Check
+
+A free, no-sign-up calculator that shows what a digital seller actually keeps from one sale — after platform fees, payment processing, payout/FX costs, Offsite Ads and fee VAT.
+
+**Live calculator:** https://witheunji1021-ops.github.io/true-takehome-check/
+
+## What it covers
+
+- **Etsy** — transaction fee, payment processing (US and non-US seller), listing renewal, Offsite Ads 15% / 12% with the $100 cap, Payoneer withdrawal + FX spread, and fee VAT as an input (Etsy lists Korea among fee-VAT countries but does not publish a rate)
+- **Gumroad** — Direct (10% + $0.50, plus 2.9% + $0.30 card) vs. Discover (30% flat)
+- **Payhip** — 5% / 2% / 0% plans plus PayPal fees (4.4% + $0.30 and 3% conversion outside the US)
+- **Polar** — 5% + $0.50, 1.5% non-US card fee, Merchant of Record, payout fees
+- **Ko-fi** — 5% on shop sales, 0% on tips, plus PayPal
+
+Enter a price, pick a platform and region, and the calculator prints the fees, what lands in your bank, three hidden fee leaks, a monthly take-home estimate, and the same price compared across all five platforms.
+
+## How the numbers are calculated
+
+Every fee comes from the platforms' own help pages, checked on **2027-01-02**, and is rounded to cents per fee the way platforms charge. FX spread, PayPal's non-US receiving/conversion fees and Polar's cross-border fee are estimates or third-party summaries — replace them with your own statements. Fee VAT is a rate you enter.
+
+## Disclaimer
+
+This calculator is a free tool, not tax, legal or accounting advice. © SheetProof Studio.
+
+## Run it yourself
+
+The whole app is a single `index.html` file with no build step, no backend and no tracking. Open it in any browser, or host it on GitHub Pages.
