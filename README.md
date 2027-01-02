@@ -4,7 +4,9 @@ A free, no-sign-up calculator that shows what a digital seller actually keeps fr
 
 **Live calculator:** https://witheunji1021-ops.github.io/-/
 
-**Full workbook:** Digital Seller Profit OS 2027 — 8-sheet Excel tracker + 8-page PDF guide. **$4.99 (launch $2.99 with code `PROFITOS`)** → https://sheetproof.gumroad.com/l/profit-os-2027/PROFITOS
+**Full workbook:** Seller Profit OS 2027 — 8-sheet Excel tracker + 8-page PDF guide (Non-US Seller Edition). **Pro $19 · Launch $14.99 with code `SELLERPRO`** → https://sheetproof.gumroad.com/l/profit-os-2027/SELLERPRO
+
+**Free starter:** Seller Fee Starter 2027 — 2027 fee cheat sheet, True Take-Home Check & Target-Net Price Solver (**$0+**) → https://sheetproof.gumroad.com/l/seller-fee-starter-2027
 
 ## What it covers
 
@@ -32,6 +34,10 @@ The whole app is a single `index.html` file with no build step, no backend and n
 
 | Calculator | Live URL | What it does | Full workbook |
 |---|---|---|---|
-| **Seller Fee Check** | https://witheunji1021-ops.github.io/-/ | What you actually keep from one digital sale after Etsy, Gumroad, Payhip, Polar and Ko-fi fees, payout FX and fee VAT (rates verified 2027-01-02) | Digital Seller Profit OS 2027 — **$4.99 (launch $2.99 with code `PROFITOS`)** → https://sheetproof.gumroad.com/l/profit-os-2027/PROFITOS |
+| **Seller Fee Check** | https://witheunji1021-ops.github.io/-/ | What you actually keep from one digital sale after Etsy, Gumroad, Payhip, Polar and Ko-fi fees, payout FX and fee VAT (rates verified 2027-01-02) | Seller Profit OS 2027 — **Pro $19 (launch $14.99 with code `SELLERPRO`)** → https://sheetproof.gumroad.com/l/profit-os-2027/SELLERPRO · **Free Starter $0+** → https://sheetproof.gumroad.com/l/seller-fee-starter-2027 |
 | **Debt Payoff Check** | https://witheunji1021-ops.github.io/-/debt-payoff/ | Minimum Only vs Snowball vs Avalanche on the same monthly budget: months to debt-free, total interest, extra-payment impact, payoff order, 120-month balance chart | 2027 Personal Budget & Debt Payoff OS — **$2.99** → https://sheetproof.gumroad.com/l/budget-payoff-os-2027 |
-| **Airbnb ROI Check** | https://witheunji1021-ops.github.io/-/airbnb-roi/ | Airbnb (STR) vs long-term rental monthly cash flow, TRUE Net Profit after owner hours, DSCR signal, break-even occupancy & nightly rate, cap rate and cash-on-cash | 2027 Airbnb & Rental Property ROI Calculator — **$3.99** → https://sheetproof.gumroad.com/l/airbnb-rental-roi-2027 |
+| **Airbnb ROI Check** | https://witheunji1021-ops.github.io/-/airbnb-roi/ | Airbnb (STR) vs long-term rental monthly cash flow, TRUE Net Profit after owner hours, DSCR signal, break-even occupancy & nightly rate, cap rate and cash-on-cash | 2027 Airbnb & Rental Property ROI Calculator — **$3.99** → https://sheetproof.gumroad.com/l/airbnb-rental-roi-2027<br>**Upsell — Landlord Money OS 2027** (12-tab Landlord OS + Schedule E & 10-Yr Plan): Core $24 · Launch $14.99 with code `HOSTOS` → https://sheetproof.gumroad.com/l/landlord-money-os-2027/HOSTOS · Free Starter $0+ → https://sheetproof.gumroad.com/l/landlord-starter-2027 |
+
+## SheetProof Studio — full lineup
+
+**Seller Profit OS** · **Landlord Money OS** · **Spreadsheet CFO 2027** — all workbooks in the store → https://sheetproof.gumroad.com/

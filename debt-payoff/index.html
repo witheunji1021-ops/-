@@ -232,6 +232,12 @@ html[data-theme="light"] .sig.tight{background:rgba(180,83,9,.12)}
 .btnbuy{display:block;text-align:center;background:#FDE68A;color:#422006;font-weight:800;font-size:15.5px;line-height:1.3;padding:15px 16px;border-radius:14px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.25);overflow-wrap:anywhere}
 .btnbuy:hover{background:#FEF08A}
 .buybox small{display:block;margin-top:9px;color:#CBD5E1;font-size:11.5px;text-align:center}
+.lineup{margin:18px 0 0;border:1px solid var(--line);background:var(--panel2);border-radius:20px;padding:22px 24px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.55fr);gap:18px;align-items:center}
+.lineup .kick{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.lineup h2{font-size:clamp(16px,2vw,19px);line-height:1.3;margin:6px 0;letter-spacing:-.01em;font-weight:800}
+.lineup p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.55}
+.lineupbtn{display:block;text-align:center;border:1.5px solid var(--accent);color:var(--accent);background:rgba(45,212,191,.08);font-weight:800;font-size:13.5px;line-height:1.3;padding:13px 16px;border-radius:13px;text-decoration:none}
+.lineupbtn:hover{background:var(--accent);color:var(--accent-ink)}
 footer{margin-top:26px;padding:18px 0 34px;border-top:1px solid var(--line);color:var(--faint);font-size:11.5px;line-height:1.65}
 footer a{color:var(--muted)}
 footer .src{margin-top:6px}
@@ -239,6 +245,7 @@ footer b{color:var(--muted)}
 @media (max-width:900px){
   .app{grid-template-columns:minmax(0,1fr)}
   .cta{grid-template-columns:minmax(0,1fr)}
+  .lineup{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:560px){
   .debt-head{display:none}
@@ -253,6 +260,7 @@ footer b{color:var(--muted)}
   .wrap{padding:0 14px}
   .panel{padding:16px;border-radius:16px}
   .cta{padding:20px 16px}
+  .lineup{padding:18px 16px;border-radius:16px}
   .brand span.tool{display:none}
   .brand span.sep{display:none}
   .debt-row .num{padding:0 6px}
@@ -282,7 +290,7 @@ footer b{color:var(--muted)}
   </header>
 
   <nav class="toolnav" aria-label="SheetProof Studio free calculators">
-    <a href="../">Seller Fee Check ($2.99)</a>
+    <a href="../">Seller Fee Check ($19)</a>
     <a href="./" aria-current="page">Debt Payoff ($2.99)</a>
     <a href="../airbnb-roi/">Airbnb ROI Check ($3.99)</a>
   </nav>
@@ -444,10 +452,19 @@ footer b{color:var(--muted)}
   </section>
 
   <nav class="toolnav bottom" aria-label="SheetProof Studio free calculators">
-    <a href="../">Seller Fee Check ($2.99)</a>
+    <a href="../">Seller Fee Check ($19)</a>
     <a href="./">Debt Payoff ($2.99)</a>
     <a href="../airbnb-roi/">Airbnb ROI Check ($3.99)</a>
   </nav>
+
+  <section class="lineup" aria-label="SheetProof Studio — full workbook lineup">
+    <div>
+      <div class="kick">SheetProof Studio · Full lineup</div>
+      <h2>Seller Profit OS · Landlord Money OS · Spreadsheet CFO 2027</h2>
+      <p>More Excel + Google Sheets workbooks from SheetProof Studio — fee &amp; tax tracking for digital sellers, a 12-tab rental operating system, and a formula-checked 5-year CFO model.</p>
+    </div>
+    <a class="lineupbtn" href="https://sheetproof.gumroad.com/" target="_blank" rel="noopener">Browse the full store on Gumroad →</a>
+  </section>
 
   <footer>
     <div><b>How this is calculated.</b> The same engine as the workbook, month by month for up to 120 months: monthly interest = ROUND(balance × APR ÷ 1200, 2) on the opening balance; minimum due = MIN(minimum payment, balance + interest); the monthly debt budget = all minimums + your extra payment, paid every month until every debt is clear. Snowball and Avalanche pay every minimum, then pour the leftover budget in priority order onto one debt — <b>Snowball</b> smallest balance first, <b>Avalanche</b> highest APR first (ties go to the table order) — and any overflow rolls to the next debt in the same month. <b>Minimum Only</b> pays each debt's own minimum with no rollover and no extra. A schedule that has not cleared in 120 months is shown as 120+ mo, and its interest figure is a 10-year floor. Assumes on-time payments, steady rates, no fees and no new borrowing.</div>
