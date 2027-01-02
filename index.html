@@ -95,6 +95,12 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:12p
 .brand span.tool{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .iconbtn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;height:36px;padding:0 12px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .iconbtn:hover{border-color:var(--line2)}
+.toolnav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 0}
+.toolnav a{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted);text-decoration:none;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:6px 12px}
+.toolnav a:hover{border-color:var(--line2);color:var(--text)}
+.toolnav a[aria-current=page]{border-color:var(--accent);color:var(--accent);background:rgba(45,212,191,.12)}
+html[data-theme="light"] .toolnav a[aria-current=page]{background:rgba(15,118,110,.10);border-color:rgba(15,118,110,.45)}
+.toolnav.bottom{margin:24px 0 0}
 .hero{padding:22px 0 8px}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--accent);border:1px solid rgba(45,212,191,.35);background:rgba(45,212,191,.08);border-radius:999px;padding:4px 12px;letter-spacing:.02em}
 html[data-theme="light"] .eyebrow{background:rgba(15,118,110,.08);border-color:rgba(15,118,110,.3)}
@@ -234,6 +240,11 @@ footer .src{margin-top:6px}
     </div>
     <button class="iconbtn" id="themeBtn" type="button" aria-label="Switch colour theme">◐ <span id="themeLabel">Light</span></button>
   </header>
+
+  <nav class="toolnav" aria-label="SheetProof Studio free calculators">
+    <a href="./" aria-current="page">Seller Fee Check ($2.99)</a>
+    <a href="airbnb-roi/">Airbnb ROI Check ($3.99)</a>
+  </nav>
 
   <section class="hero">
     <span class="eyebrow"><span class="dot"></span> Free 10-second check · Rates verified Jan 2, 2027</span>
@@ -380,6 +391,11 @@ footer .src{margin-top:6px}
       <small>Excel workbook + 8-page PDF guide · Lifetime rate updates<br><span style="color:var(--warn)">Regular $4.99 · $2.99 with code <b>PROFITOS</b> (applied automatically by this link) · Instant download on Gumroad.</span></small>
     </div>
   </section>
+
+  <nav class="toolnav bottom" aria-label="SheetProof Studio free calculators">
+    <a href="./">Seller Fee Check ($2.99)</a>
+    <a href="airbnb-roi/">Airbnb ROI Check ($3.99)</a>
+  </nav>
 
   <footer>
     <div><b>How this is calculated.</b> Every fee comes from platform help pages checked on <b>2027-01-02</b> (Etsy Fees &amp; Payments, Gumroad fees, Polar docs, Payhip, Ko-fi) and is rounded to cents per fee, the way platforms charge. Fee VAT is a rate <i>you</i> enter — Etsy lists Korea among fee-VAT countries but publishes no rate. FX spread, PayPal’s 4.4% + $0.30 + 3% conversion and Polar’s cross-border 0–1.25% are estimates / third-party summaries — replace them with your own statements.</div>

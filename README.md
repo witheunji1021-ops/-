@@ -27,3 +27,7 @@ This calculator is a free tool, not tax, legal or accounting advice. © SheetPro
 ## Run it yourself
 
 The whole app is a single `index.html` file with no build step, no backend and no tracking. Open it in any browser, or host it on GitHub Pages.
+
+## More free calculators
+
+- **Airbnb ROI Check** — https://witheunji1021-ops.github.io/-/airbnb-roi/ — Airbnb (STR) vs long-term rental monthly cash flow, TRUE Net Profit after owner hours, DSCR signal (PASS / TIGHT / FAIL), break-even occupancy & nightly rate, cap rate and cash-on-cash. Full workbook: 2027 Airbnb & Rental Property ROI Calculator — **$3.99** → https://sheetproof.gumroad.com/l/airbnb-rental-roi-2027
